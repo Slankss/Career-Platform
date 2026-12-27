@@ -29,6 +29,7 @@ yoktur, yalnız verisini içe aktaran bir komut vardır (bkz. [Eski araçtan ver
 - [Yedekleme](#yedekleme)
 - [Yükseltme](#yükseltme)
 - [Eski araçtan veri aktarma](#eski-araçtan-veri-aktarma)
+- [Sorun giderme](#sorun-giderme)
 - [Güvenlik notları](#güvenlik-notları)
 - [Testler ve kod denetimi](#testler-ve-kod-denetimi)
 - [Proje yapısı](#proje-yapısı)
@@ -443,6 +444,39 @@ açar ve e-posta göndermez.
 - Docker kurulumunda eski dosyaların kopyasını `data/` altına koyun (kapsayıcıda `/app/data/...`) ve komutu
   `docker compose run --rm web flask --app wsgi legacy-import run --db /app/data/... --user ...` biçiminde
   çalıştırın.
+
+## Sorun giderme
+
+### Girişte "Geçersiz istek: Oturum doğrulaması başarısız oldu" (hata 400)
+
+**Belirti:** Giriş ya da kayıt formunu gönderince 400 hata sayfası açılır; sayfayı yenilemek işe yaramaz.
+Kapsayıcı günlüğünde (`docker compose logs web`) her denemede şu satır görülür:
+
+```
+INFO flask_wtf.csrf The CSRF session token is missing.
+```
+
+**Neden:** `SESSION_COOKIE_SECURE=1` iken (üretimde varsayılan) siteye şifresiz `http://` adresinden
+giriyorsunuz. Oturum çerezi yalnız HTTPS için işaretlendiğinden tarayıcı onu saklamaz ve form denetimi her
+seferinde başarısız olur. Genellikle ters vekil kurmadan `http://127.0.0.1:8000` adresi açıldığında yaşanır.
+
+**Çözüm (internete açık kurulum):** Siteye ters vekilinizin HTTPS adresinden girin; ayarlara dokunmayın.
+
+**Çözüm (ters vekil olmadan, yalnız aynı makineden deneme):** `.env` içinde şu iki satırı yazın:
+
+```
+SESSION_COOKIE_SECURE=0
+PROXY_FIX=0
+```
+
+Ardından kapsayıcıları yeniden oluşturun (yalnız `restart` yetmez, `.env` yeniden okunmalıdır):
+
+```bash
+docker compose up -d --force-recreate
+```
+
+Bu iki ayar internete açık kurulumda kullanılmaz: oturum çerezi şifresiz taşınır. HTTPS arkasına
+geçtiğinizde ikisini de yeniden `1` yapın.
 
 ## Güvenlik notları
 

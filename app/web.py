@@ -391,6 +391,15 @@ def init_app(app: Flask) -> None:
         # CSRF denetimi giriş kapısından önce çalışır; oturumu düşmüş kullanıcı hata yerine girişe gitsin.
         if not current_user.is_authenticated and not is_public_endpoint(request.endpoint):
             return _login_redirect()
+        if app.config["SESSION_COOKIE_SECURE"] and not request.is_secure:
+            # Yalnız-HTTPS çerezi düz http'de tarayıcıya hiç yazılmaz; "sayfayı yenileyin" çözmez.
+            return _error_response(
+                400,
+                "Bu adrese şifresiz (http) bağlandınız, oturum çerezi ise yalnız HTTPS üzerinden "
+                "gönderiliyor. Siteyi HTTPS adresinden açın; ters vekil olmadan aynı makineden "
+                "deniyorsanız .env içinde SESSION_COOKIE_SECURE=0 yazıp uygulamayı yeniden başlatın.",
+                code="csrf_insecure",
+            )
         return _error_response(
             400, "Oturum doğrulaması başarısız oldu. Sayfayı yenileyip yeniden deneyin.", code="csrf"
         )

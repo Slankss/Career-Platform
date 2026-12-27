@@ -483,6 +483,20 @@ class TestCsrfWhenLoggedOut:
     def test_public_form_still_gets_csrf_error(self, csrf_client):
         response = csrf_client.post("/auth/login", data={"email": "a@example.com", "password": "x"})
         assert response.status_code == 400
+        assert "SESSION_COOKIE_SECURE" not in response.get_data(as_text=True)
+
+    def test_secure_cookie_over_plain_http_explains_cause(self, app_factory):
+        application = app_factory(WTF_CSRF_ENABLED=True, SESSION_COOKIE_SECURE=True)
+        client = application.test_client()
+        data = {"email": "a@example.com", "password": "x"}
+
+        plain = client.post("/auth/login", data=data)
+        assert plain.status_code == 400
+        assert "SESSION_COOKIE_SECURE=0" in plain.get_data(as_text=True)
+
+        encrypted = client.post("/auth/login", data=data, base_url="https://localhost")
+        assert encrypted.status_code == 400
+        assert "SESSION_COOKIE_SECURE" not in encrypted.get_data(as_text=True)
 
 
 # --- Yapılandırma ve başlıklar -------------------------------------------------------------------
