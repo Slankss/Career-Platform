@@ -1,5 +1,10 @@
 # Kariyer Workbench
 
+> **Bu README `v2` dalını anlatır:** deponun varsayılan dalı ve geliştirilen güncel uygulama.
+> Önceki tek kullanıcılı toplu e-posta aracı (Mail Scheduler) artık geliştirilmiyor; kodu ve kendi README'si
+> [`v1` dalındadır](https://github.com/Slankss/Career-Platform/tree/v1).
+> Bu dal: [`v2`](https://github.com/Slankss/Career-Platform/tree/v2).
+
 Her meslekten iş arayanlar için çok kullanıcılı iş arama ve başvuru platformu. İlanları toplar, başvuruları
 izler, CV ve ön yazı hazırlamaya, mülakata çalışmaya ve şirketlere e-posta göndermeye yardım eder. Kendi
 sunucunuzda çalışır; veriler tek bir klasörde (SQLite veritabanı ve dosyalar) durur.
@@ -7,8 +12,9 @@ sunucunuzda çalışır; veriler tek bir klasörde (SQLite veritabanı ve dosyal
 Arayüz Türkçedir. Platform belirli bir mesleği varsaymaz: alan, hedef unvan, kıdem, beceri ve konum tercihleri
 her kullanıcının kariyer profilinde tutulur; ilan önerisi, eşleşme ve içerik üretimi bu profile göre çalışır.
 
-Bu depo, eski tek kullanıcılı toplu e-posta aracının (Mail Scheduler) yeniden yazımıdır. Eski kod depodan
-kaldırıldı; gerekirse git geçmişinden (`main` dalının eski sürümleri) okunabilir.
+Deponun adı Career-Platform, uygulamanın arayüzde görünen adı Kariyer Workbench'tir (`APP_NAME` ile
+değiştirilebilir). Uygulama, `v1` dalındaki aracın sıfırdan yeniden yazımıdır; bu dalda eski araçtan kod
+yoktur, yalnız verisini içe aktaran bir komut vardır (bkz. [Eski araçtan veri aktarma](#eski-araçtan-veri-aktarma)).
 
 ## İçindekiler
 
@@ -65,8 +71,8 @@ kaldırıldı; gerekirse git geçmişinden (`main` dalının eski sürümleri) o
 
 **Şirketler ve e-posta gönderimi**
 
-- Şirket ve kişi kayıtları, etiketler, notlar; Excel (`.xlsx`) dosyasından içe aktarma, yinelenen kayıt
-  bulma, isteğe bağlı adres doğrulama (Zeruh; kullanıcı kendi anahtarını girer).
+- Şirket ve kişi kayıtları, etiketler, notlar; Excel (`.xlsx`) ya da CSV dosyasından içe aktarma, yinelenen
+  kayıt bulma, isteğe bağlı adres doğrulama (Zeruh; kullanıcı kendi anahtarını girer).
 - Kampanyalar: şablon, ek, gönderim aralığı, parti büyüklüğü ve posta hesabı başına günlük limit ile
   zamanlanmış gönderim.
 - Yanıt takibi (IMAP), geri dönen iletilerin ayrılması ve "Gönderilmeyecekler" listesi.
@@ -92,7 +98,7 @@ Yayınlanabilen türler ve yayınlandığında paylaşılanlar:
 | Şirket | Ad, alan adı, şehir, web sitesi, kariyer sayfası, tanım, araçlar ve teknolojiler, başvuru sistemi; etkin ve geçersiz çıkmamış kişi adresleri (adres ve rol) | Notlar, öncelik, etiketler, kişi adları, gönderim geçmişi, yanıtlar |
 | Şirket notu | Başlık, not metni, kaynak bağlantısı, şirketin adı | Şirketin diğer kayıtları |
 | E-posta şablonu | Dil, konu, ileti metni | Ekler, posta hesabı, kullanım bilgisi |
-| İlan (elle eklenen) | İlanın kendi içeriği: kurum, konum, çalışma biçimi, kıdem, beceriler, ilan metni, kaynak | Kendi notunuz, kayıt durumu, eşleşme özeti, bağlı şirket kaydı ve başvurular |
+| İlan (size özel olan) | İlanın kendi içeriği: kurum, konum, çalışma biçimi, kıdem, beceriler, ilan metni, kaynak | Kendi notunuz, kayıt durumu, eşleşme özeti, bağlı şirket kaydı ve başvurular |
 | Kayıtlı arama | Sorgu ve süzgeçler | Bildirim tercihi |
 | Ön yazı | Metin, dil, ton, uzunluk | Bağlı ilan, şirket ve başvuru; sürüm geçmişi; bekleyen yapay zekâ önerisi |
 | Soru seti | Açıklama, dil, sorular | Yanıt notları, hikâye bağlantıları, tekrar durumu, hazırlık listesi, şirket araştırması, bağlı başvuru |
@@ -108,9 +114,11 @@ görüneceğini gösterir.
 Gerekenler: Docker ve Docker Compose. Kurulum HTTPS sonlandıran bir ters vekil (nginx, Caddy, Traefik)
 varsayar; `web` servisi yalnız `127.0.0.1:8000` üzerinde dinler.
 
-1. Ortam dosyasını oluşturun:
+1. Depoyu `v2` dalıyla indirin ve ortam dosyasını oluşturun:
 
    ```bash
+   git clone -b v2 https://github.com/Slankss/Career-Platform.git
+   cd Career-Platform
    cp .env-example .env
    ```
 
@@ -177,6 +185,8 @@ bağlantısı üretir ya da yukarıdaki `set-password` komutunu kullanır.
 Gerekenler: Python 3.12 ya da üstü ve [uv](https://docs.astral.sh/uv/).
 
 ```bash
+git clone -b v2 https://github.com/Slankss/Career-Platform.git
+cd Career-Platform
 uv venv .venv
 uv pip install -r requirements.txt
 uv pip install -e . --no-deps
@@ -208,8 +218,8 @@ Ardından `http://127.0.0.1:5055` adresini açın.
 - Kuyruklu kipi denemek için `TASKS_IMMEDIATE=0` yapın ve ayrı bir terminalde işçiyi başlatın:
   `.venv/bin/huey_consumer wsgi.huey -w 2`.
 - Geliştirme ve test ortamında gerçek e-posta gönderilmez (bkz. [E-posta güvenliği](#e-posta-güvenliği)).
-`requirements.txt`, `pyproject.toml` içindeki bağımlılık listesinden üretilir:
-`uv pip compile pyproject.toml -o requirements.txt`.
+- `requirements.txt`, `pyproject.toml` içindeki bağımlılık listesinden üretilir:
+  `uv pip compile pyproject.toml -o requirements.txt`.
 
 Ayrıntılı geliştirici bilgisi: [docs/DEVELOPING.md](docs/DEVELOPING.md). Bağlayıcı mimari sözleşme:
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Tasarım dili: [docs/DESIGN.md](docs/DESIGN.md).
@@ -257,9 +267,9 @@ kapatmak ve anahtar girmek yöneticinin işidir.
 - Şirket panoları: Greenhouse, Lever (ABD ve AB), Ashby, Workable, SmartRecruiters, Teamtailor, Personio,
   Recruitee. Bunlar şirket başına bir pano ister; panolar **İlanlar > Şirket panoları** sayfasından eklenir
   (kariyer sayfası adresinden başvuru sistemi bulunabilir). Recruitee için anahtar zorunlu değildir, yönetici
-  isterse girebilir.
+  isterse girebilir; kaynağın koddaki açıklamasına göre 10 Şubat 2027'den sonra anahtar isteyecektir.
 - Toplu beslemeler: Arbeitnow, Himalayas, Jobicy, Remote OK, Remotive, Working Nomads. Himalayas anahtarsız
-  çalışır; ücretsiz anahtar girilirse istek sınırı yükselir.
+  çalışır; isteğe bağlı anahtar girilirse istek sınırı yükselir.
 - Hacker News "Who is hiring?": yalnız teknoloji şirketlerinin ilanlarını içerir ve bu yüzden "teknoloji"
   kaynağı olarak işaretlidir.
 
@@ -270,7 +280,7 @@ girilmeden bu kaynaklar çalışmaz.
 
 | Kaynak | Kapsam | Anahtar nereden alınır | Girilen alanlar |
 |---|---|---|---|
-| Jooble | Çok ülkeli; Türkiye ilanları için tr.jooble.org anahtarı gerekir | https://jooble.org/api/about | API anahtarı, sunucu adı |
+| Jooble | Çok ülkeli; Türkiye ilanları için tr.jooble.org anahtarı gerekir | https://jooble.org/api/about | API anahtarı, alan adı |
 | Adzuna | Avrupa ve bazı başka ülkeler; Türkiye kapsam dışı | https://developer.adzuna.com | Uygulama kimliği, uygulama anahtarı, ülke |
 | Careerjet | Çok ülkeli, Türkiye dahil; sonuçlar saklanmaz | https://www.careerjet.com.tr/partners/api | API anahtarı, yerel ayar |
 | Reed | Yalnız Birleşik Krallık | https://www.reed.co.uk/developers/jobseeker | API anahtarı |
@@ -371,7 +381,7 @@ Docker Compose:
 
 ```bash
 # önce yedek alın (bkz. Yedekleme)
-git pull
+git pull origin v2
 docker compose up -d --build
 ```
 
@@ -393,35 +403,46 @@ Geliştiriciler için: model değişikliği yeni bir göç dosyasıyla gelir
 
 ## Eski araçtan veri aktarma
 
-Eski tek kullanıcılı aracın SQLite veritabanındaki veriler, yeni platformdaki bir kullanıcının alanına
-`legacy-import` komutuyla aktarılır:
+Eski tek kullanıcılı aracın kodu [`v1` dalındadır](https://github.com/Slankss/Career-Platform/tree/v1); bu
+dalda yoktur. O aracın SQLite veritabanındaki (`mailer.db`) veriler, bu platformdaki var olan bir hesaba
+`legacy-import run` komutuyla aktarılır. Komut eski aracın kodunu çalıştırmaz, kaynak dosyayı salt-okunur
+açar ve e-posta göndermez.
+
+Önce eski aracı durdurun, veritabanının bir kopyasını alın ve yeni kurulumu yedekleyin. Sonra:
 
 ```bash
-# önce deneme: hiçbir şey yazmaz, neyin aktarılacağını raporlar
-.venv/bin/flask --app wsgi legacy-import run --db /yol/eski-veritabani.db --user siz@example.com --dry-run
+# deneme: aynı özeti yazdırır, hiçbir şey yazmaz
+.venv/bin/flask --app wsgi legacy-import run --db /yol/kopya/mailer.db --user siz@example.com --dry-run
 
-# sonra gerçek aktarım
-.venv/bin/flask --app wsgi legacy-import run --db /yol/eski-veritabani.db --user siz@example.com
+# gerçek aktarım
+.venv/bin/flask --app wsgi legacy-import run --db /yol/kopya/mailer.db --user siz@example.com \
+       --uploads /yol/kopya/uploads
 ```
 
-- `--db`: eski aracın veritabanı dosyası. `--user`: verinin aktarılacağı, önceden oluşturulmuş hesabın
-  e-posta adresi. `--dry-run`: yazmadan deneme.
-- `--uploads`: eski ek dosyalarının klasörü (eski `data/uploads`). Verilmezse şablon ekleri atlanır.
-- `--timezone`: eski kayıtlardaki dilimsiz saatlerin saat dilimi. Varsayılan, hesabın saat dilimidir. Eski
-  araç Docker içinde `TZ` tanımlanmadan çalıştıysa `--timezone UTC` verin; yanlış dilimle aktarılan saatler
-  yeniden çalıştırmayla düzelmez.
-- `--verbose`: atlanan kayıtları adres ve adlarıyla listeler; verilmezse çıktı kişisel veri içermez.
-- Şirketler, adresler, etiketler, şablonlar ve gönderim geçmişi aktarılır; eski araçta daha önce yazılmış
-  ya da yanıt vermiş adreslere yeni kampanyalar yeniden yazmaz. Komut e-posta göndermez, iki kez
-  çalıştırıldığında yeni kayıt oluşturmaz ve hata olursa hiçbir şey yazmaz.
-- Aktarılmayanlar: gönderilen iletilerin gövdesi (eski araç saklamıyordu), zamanlanmış gönderimler,
-  gönderim aralığı ayarları ve API anahtarları.
-- **Posta parolaları aktarılmaz.** Aktarımdan sonra posta hesabının parolasını
-  **Outreach > Posta hesapları** sayfasından yeniden girin.
-- Aktarımdan önce yeni kurulumun yedeğini alın ve eski veritabanının bir kopyası üzerinde çalışın.
-- Docker kurulumunda eski veritabanı dosyasını kapsayıcının görebileceği bir yola (ör. `data/` altına)
-  koyup komutu `docker compose run --rm web flask --app wsgi legacy-import run ...` biçiminde çalıştırın.
-- Seçeneklerin güncel listesi: `.venv/bin/flask --app wsgi legacy-import run --help`.
+| Seçenek | Açıklama |
+|---|---|
+| `--db` (zorunlu) | Eski aracın SQLite dosyası (`mailer.db`). |
+| `--user` (zorunlu) | Verinin aktarılacağı, önceden oluşturulmuş hesabın e-posta adresi. |
+| `--dry-run` | Aynı özeti yazdırır, hiçbir şey yazmaz. |
+| `--uploads` | Eski ek dosyalarının klasörü (eski `data/uploads`). Verilmezse şablon ekleri atlanır. |
+| `--timezone` | Eski kayıtlardaki dilimsiz saatlerin saat dilimi. Varsayılan, hesabın saat dilimidir. Eski araç Docker içinde `TZ` tanımlanmadan çalıştıysa `UTC` verin. |
+| `--verbose` | Atlanan kayıtları adres ve adlarıyla listeler. Verilmezse çıktı adres ve ad içermez. |
+
+- **Aktarılanlar:** şirketler, kişi adresleri, etiketler, e-posta şablonları ve ekleri, gönderim geçmişi,
+  yanıt işaretleri, adres önekleri. Gönderim geçmişi olan şirketler için başvuru kaydı açılır.
+- **Posta hesabı parolasız aktarılır; parola ve API anahtarları aktarılmaz.** Eski uygulama parolasını
+  sağlayıcınızda iptal edip yenisini üretin ve **Outreach > Posta hesapları** sayfasından girin; parola
+  girilene kadar o hesaptan gönderim ve yanıt taraması yapılmaz. Adres doğrulama (Zeruh) anahtarı da
+  **Ayarlar > Entegrasyonlar** sayfasından yeniden girilir.
+- **Aktarılmayanlar:** bekleyen gönderimler (adresler kişi olarak gelir, ileti kuyruğa alınmaz), zamanlanmış
+  başlatmalar, gönderim aralığı ve parti büyüklüğü (yeni platformda kampanya başına ayarlanır), gönderilmiş
+  iletilerin metni (geçmiş kayıtları metinsiz oluşur).
+- Komut tek işlemdir: hata olursa hiçbir şey yazılmaz. Yinelenebilir: ikinci çalıştırma yeni kayıt açmaz.
+  Yanlış saat dilimiyle aktarılmış saatler ise yeniden çalıştırmayla düzelmez; `--timezone` değerini ilk
+  aktarımdan önce `--dry-run` ile netleştirin.
+- Docker kurulumunda eski dosyaların kopyasını `data/` altına koyun (kapsayıcıda `/app/data/...`) ve komutu
+  `docker compose run --rm web flask --app wsgi legacy-import run --db /app/data/... --user ...` biçiminde
+  çalıştırın.
 
 ## Güvenlik notları
 
@@ -475,25 +496,27 @@ app/
   core/                 # ortak yardımcılar: kiracı yalıtımı, görevler, dosyalar, beceri sözlüğü, HTTP
   models/               # veri modeli
   integrations/         # dış dünya: mail/, llm/, job_sources/, verification/
+  legacy_import/        # v1 aracının veritabanını içe aktaran komutun kodu (v1 kodunu içermez)
   tasks/                # Huey örneği ve periyodik iş kaydı
   modules/              # auth, dashboard, companies, outreach, jobs, applications, cv, ats,
                         # cover_letters, interviews, reminders, community, settings, admin, system
   templates/, static/   # ortak şablonlar, CSS, JS, yazı tipleri, ikonlar (derleme adımı yok)
-tests/                  # foundation/, modules/<ad>/, integration/
+tests/                  # foundation/, modules/<ad>/, integration/, legacy_import/
 docs/                   # ARCHITECTURE.md, DESIGN.md, DEVELOPING.md, research/
-scripts/                # yardımcı betikler
+scripts/                # build_icon_sprite.py (ikon dosyasını üretir)
 data/                   # çalışma zamanı verisi; depoya girmez
 ```
 
-Teknoloji: Python 3.12+, Flask 3.1, SQLAlchemy 2 ve SQLite, Flask-Migrate (Alembic), Flask-Login, Flask-WTF,
-Huey, Jinja2 ile sunucu taraflı şablonlar, HTMX ve Bootstrap (depoda gömülü), Typst (PDF), gunicorn.
+Teknoloji: Python 3.12+ (Docker imajı `python:3.14-slim` tabanlıdır), Flask 3.1, SQLAlchemy 2 ve SQLite,
+Flask-Migrate (Alembic), Flask-Login, Flask-WTF, Huey, Jinja2 ile sunucu taraflı şablonlar, HTMX ve Bootstrap
+(depoda gömülü), Typst (PDF), gunicorn.
 
 ## Doğrulanmamış noktalar
 
 - **Docker imajı geliştirme makinesinde derlenmedi.** `Dockerfile` ve `docker-compose.yml` okunarak gözden
   geçirildi; ilk derlemede `docker compose build` çıktısını ve `docker compose ps` ile servislerin durumunu
   denetleyin.
-- `legacy-import run` yalnızca eski şemayla kurulmuş yapay veritabanlarıyla sınandı; gerçek bir eski
+- `legacy-import run` yalnızca `v1` şemasıyla kurulmuş yapay veritabanlarıyla sınandı; gerçek bir `v1`
   veritabanıyla çalıştırılmadı. Her zaman önce `--dry-run` ile çalıştırın ve özeti denetleyin.
 - İlan kaynakları ve yapay zekâ sağlayıcıları testlerde sahte yanıtlarla sınanır; gerçek servislere karşı
   otomatik test yoktur. Bir kaynağın adresi ya da yanıt biçimi değişirse o kaynak hata verir, diğerleri
