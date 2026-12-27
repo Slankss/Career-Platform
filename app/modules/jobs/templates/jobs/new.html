@@ -1,0 +1,38 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}İlan ekle{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/jobs.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "İlanlar", "href": url_for("jobs.index")}, {"label": "Eklediklerim", "href": url_for("jobs.mine")}, {"label": "İlan ekle"}]) }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header("İlan ekle", subtitle="Başka bir sitede gördüğünüz ilanı kendi alanınıza alın. Yayınlamadıkça yalnız siz görürsünüz.") }}
+
+<div class="grid-2">
+  {% call ui.card("Metni yapıştır", subtitle="Her sitede çalışır: ilan metnini kopyalayıp yapıştırın") %}
+    <form method="post" action="{{ url_for('jobs.new') }}" novalidate>
+      {{ form.hidden_tag() }}
+      {{ ui.field(form.text, attrs={"rows": 12, "autofocus": tab == "text"}) }}
+      {{ ui.field(form.title, help="Boş bırakırsanız metnin ilk satırından alınır.") }}
+      {{ ui.field(form.company) }}
+      {{ ui.field(form.location) }}
+      {{ ui.field(form.url, mono=True) }}
+      {% call ui.form_actions() %}
+        {{ ui.button("İlanı ekle", type="submit", variant="primary", icon="plus") }}
+        {{ ui.button("Vazgeç", href=url_for("jobs.mine"), variant="ghost") }}
+      {% endcall %}
+    </form>
+  {% endcall %}
+
+  {% call ui.card("Adresten ekle", subtitle="Sayfa arka planda okunur; ilan bilgisi bulunursa eklenir") %}
+    <form method="post" action="{{ url_for('jobs.new_url') }}" novalidate>
+      {{ url_form.hidden_tag() }}
+      {{ ui.field(url_form.url, mono=True, attrs={"placeholder": "https://", "autofocus": tab == "url"}) }}
+      <p class="field-help">Bazı siteler (LinkedIn, Indeed, kariyer.net gibi) sayfalarının otomatik okunmasına izin vermez. Bu durumda ilan metnini soldaki alana yapıştırmanız istenir.</p>
+      {% call ui.form_actions() %}
+        {{ ui.button("Adresten ekle", type="submit", icon="link") }}
+      {% endcall %}
+    </form>
+  {% endcall %}
+</div>
+{% endblock %}

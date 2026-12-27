@@ -1,0 +1,83 @@
+{# İlan listelerinin ortak parçaları. Tüm liste sayfaları aynı tabloyu çizer. #}
+{% import "components/ui.html" as ui %}
+
+{# Yayınlama onayında türe göre neyin paylaşılıp neyin paylaşılmadığı söylenir. #}
+{% set publish_job_message = "İlan tüm kullanıcılara salt-okunur görünecek ve kendi alanlarına kopyalanabilecek. İlana yazdığınız not, kayıt durumunuz ve başvurularınız paylaşılmaz." %}
+{% set publish_search_message = "Aramanın adı, sorgusu ve süzgeçleri tüm kullanıcılara görünecek. Bildirim tercihiniz ve aramanın size getirdiği ilanlar paylaşılmaz." %}
+
+{# İlanın kısa özellik çipleri (çalışma biçimi, Türkiye'den başvuru, kıdem, tür). #}
+{% macro facts(job) -%}
+<span class="cluster jb-facts">
+  {% if job.workplace_type and job.workplace_type.value != "unknown" %}{{ ui.status_chip("workplace", job.workplace_type.value) }}{% endif %}
+  {% if job.tr_eligible and job.tr_eligible.value != "unknown" %}{{ ui.status_chip("tr_eligible", job.tr_eligible.value) }}{% endif %}
+  {% if job.seniority %}{{ ui.status_chip("seniority", job.seniority.value) }}{% endif %}
+  {% if job.employment_type %}{{ ui.status_chip("employment_type", job.employment_type.value) }}{% endif %}
+  {% if job.status.value == "closed" %}{{ ui.status_chip("job", "closed") }}{% endif %}
+  {% if job.owner_user_id == current_user.id %}{% if job.is_published %}{{ ui.status_chip("visibility", "published") }}{% else %}{{ ui.chip("Yalnız siz görürsünüz", icon="lock") }}{% endif %}{% elif job.owner_user_id %}{{ ui.chip("Topluluk ilanı", icon="users", tone="purple") }}{% endif %}
+</span>
+{%- endmacro %}
+
+{% macro salary(job) -%}
+{% if job.salary_min or job.salary_max -%}
+<span class="mono">{% if job.salary_min %}{{ job.salary_min|number }}{% endif %}{% if job.salary_min and job.salary_max and job.salary_max != job.salary_min %}–{% endif %}{% if job.salary_max and job.salary_max != job.salary_min %}{{ job.salary_max|number }}{% endif %} {{ job.salary_currency or "" }}</span>{% if job.salary_period %} / {{ {"year": "yıl", "month": "ay", "day": "gün", "hour": "saat"}.get(job.salary_period.value, "") }}{% endif %}
+{%- endif %}
+{%- endmacro %}
+
+{# Satır menüsü: durumuna göre kaydet / çıkar / gizle. `next` işlem sonrası dönülecek adres. #}
+{% macro row_menu(job, saved, next) -%}
+{% set state = saved.state.value if saved else none %}
+{% set menu = [{"label": "Aç", "href": url_for("jobs.detail", id=job.id), "icon": "arrow-right"}] %}
+{% if not state %}
+  {% set _ = menu.append({"label": "Kaydet", "post": url_for("jobs.save", id=job.id, next=next), "icon": "bookmark"}) %}
+  {% set _ = menu.append({"label": "Gizle", "post": url_for("jobs.hide", id=job.id, next=next), "icon": "eye-off"}) %}
+{% elif state == "hidden" %}
+  {% set _ = menu.append({"label": "Gizlemeyi kaldır", "post": url_for("jobs.clear", id=job.id, next=next), "icon": "eye"}) %}
+{% else %}
+  {% set _ = menu.append({"label": "Listemden çıkar", "post": url_for("jobs.clear", id=job.id, next=next), "icon": "x", "confirm": "İlan kaydedilenlerden çıkarılacak; yazdığınız not da silinir."}) %}
+{% endif %}
+{% if job.url %}{% set _ = menu.append({"label": "İlanı kaynağında aç", "href": job.url, "icon": "external-link", "attrs": {"rel": "noopener noreferrer", "target": "_blank"}}) %}{% endif %}
+{{ ui.dropdown(job.title ~ " için eylemler", menu, icon="ellipsis", icon_only=True) }}
+{%- endmacro %}
+
+{# İlan tablosu. `matches` doluysa "Uygunluk" sütunu eklenir. Mobilde satırlar karta dönüşür. #}
+{% macro job_table(page, states, matches, source_label, caption="İlanlar", show_match=False) -%}
+{% set next = request.full_path %}
+{% set columns = [{"label": "İlan"}, {"label": "Konum", "low": True}] %}
+{% if show_match %}{% set _ = columns.append({"label": "Uygunluk"}) %}{% endif %}
+{% set _ = columns.extend([{"label": "Tarih", "low": True}, {"label": "Durum"}, {"label": "Eylemler", "hidden": True}]) %}
+{% call ui.data_table(columns, caption=caption) %}
+  {% for job in page %}
+  {% set saved = states.get(job.id) %}
+  {% set match = matches.get(job.id) %}
+  <tr>
+    <td class="cell-primary">
+      <a href="{{ url_for('jobs.detail', id=job.id) }}">{{ job.title }}</a>
+      <span class="jb-sub">{{ job.company_name or "Kurum belirtilmemiş" }} · <span class="mono">{{ source_label(job.source) }}</span></span>
+      {{ facts(job) }}
+    </td>
+    <td class="col-low">{{ job.city or job.location_raw or "—" }}{% if job.country and job.country not in (job.location_raw or "") %} <span class="mono">{{ job.country }}</span>{% endif %}</td>
+    {% if show_match %}
+    <td class="cell-wide">
+      {% if match %}
+      <span class="jb-match">{{ match.summary }}</span>
+      {# Yalnız sözlük becerileri "eksik" sayılır; ilan metninden çıkarılan sözcükler beceri diye sunulmaz. #}
+      {% set gaps = match.missing_skills %}
+      {% if gaps %}<span class="jb-sub">Eksik: {{ gaps[:3]|join(", ") }}{% if gaps|length > 3 %} ve {{ gaps|length - 3 }} beceri daha{% endif %}</span>
+      {% elif match.missing %}<span class="jb-sub">CV'nizde geçmeyen ilan sözcükleri: {{ match.missing[:3]|join(", ") }}{% if match.missing|length > 3 %} ve {{ match.missing|length - 3 }} sözcük daha{% endif %}</span>{% endif %}
+      {% else %}<span class="text-muted">—</span>{% endif %}
+    </td>
+    {% endif %}
+    <td class="col-low mono">{{ ui.time(job.posted_at or job.first_seen_at) }}</td>
+    <td>{% if saved %}{{ ui.status_chip("saved_job", saved.state.value) }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+    <td class="cell-actions">{{ row_menu(job, saved, next) }}</td>
+  </tr>
+  {% endfor %}
+{% endcall %}
+{%- endmacro %}
+
+{# Uygunluk sıralamasının sınırını dürüstçe söyler. #}
+{% macro pool_note(pool_limited, pool_size) -%}
+{% if pool_limited %}
+<p class="field-help jb-note">Uygunluk sıralaması, süzgece uyan en yeni {{ pool_size|number }} ilan içinden yapıldı. Daha eski ilanlar için süzgeci daraltın.</p>
+{% endif %}
+{%- endmacro %}

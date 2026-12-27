@@ -1,0 +1,52 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "outreach/_macros.html" as parts %}
+{% block title %}Posta hesapları{% endblock %}
+{% block head %}{{ parts.assets() }}{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Outreach", "href": url_for("outreach.index")}, {"label": "Posta hesapları"}]) }}{% endblock %}
+{% block actions %}
+  {{ ui.button("Posta hesabı ekle", href=url_for("outreach.account_new"), variant="primary", icon="plus", attrs={"data-shortcut": "n"}) }}
+{% endblock %}
+{% block content %}
+{% call ui.page_header("Posta hesapları", subtitle="Kampanyalar bu hesaplardan gönderilir, yanıtlar bu hesapların gelen kutusundan okunur. Parolalar şifreli saklanır ve bir daha gösterilmez.") %}{% endcall %}
+{% if run %}{{ ui.task_log(run) }}{% endif %}
+{% if quotas %}
+  {% call ui.data_table([{"label": "Hesap"}, {"label": "Sunucular", "low": True}, {"label": "Bugünkü gönderim"}, {"label": "Bağlantı"}, {"label": "Eylemler", "hidden": True}], caption="Posta hesapları") %}
+    {% for quota in quotas %}
+    {% set account = quota.account %}
+    {% set active = usage.get(account.id, 0) %}
+    <tr>
+      <td class="cell-primary">
+        <a href="{{ url_for('outreach.account_edit', id=account.id) }}" data-shortcut-row="e">{{ account.label or account.email }}</a>
+        <span class="outreach-sub mono">{{ account.email }}</span>
+      </td>
+      <td class="col-low">
+        <span class="mono">{{ account.smtp_host }}:{{ account.smtp_port }}</span>
+        <span class="outreach-sub">{% if account.imap_host %}<span class="mono">{{ account.imap_host }}:{{ account.imap_port }}</span>{% else %}Gelen posta sunucusu yok; yanıt takibi yapılmaz{% endif %}</span>
+      </td>
+      <td>{{ ui.progress(quota.used, quota.limit, label=account.email ~ " için bugünkü gönderim", text=quota.used ~ " / " ~ quota.limit, tone=("yellow" if quota.remaining == 0 else none), size="sm") }}</td>
+      <td>
+        {% if account.id in unusable %}{{ ui.chip("Parola yeniden girilmeli", tone="red", icon="key-round") }}
+        {% elif account.verified_at %}{{ ui.chip("Bağlantı doğrulandı", tone="green", icon="circle-check") }}<span class="outreach-sub">{{ ui.time(account.verified_at) }}</span>
+        {% else %}{{ ui.chip("Henüz sınanmadı", tone="yellow", icon="circle-help") }}
+        {% endif %}
+      </td>
+      <td class="cell-actions">
+        {{ ui.dropdown("Eylemler: " ~ account.email, [
+          {"label": "Bağlantıyı sına", "post": url_for("outreach.account_test", id=account.id), "icon": "plug-zap", "disabled": account.id in unusable},
+          {"label": "Düzenle", "href": url_for("outreach.account_edit", id=account.id), "icon": "pencil"},
+          {"divider": True},
+          {"label": "Sil", "post": url_for("outreach.account_delete", id=account.id), "icon": "trash-2", "danger": True,
+           "confirm": account.email ~ " hesabı silinecek. Bu hesabı kullanan " ~ active ~ " etkin kampanya duraklatılır; gönderim geçmişi silinmez.",
+           "attrs": {"data-confirm-title": "Posta hesabını sil", "data-confirm-label": "Sil"}},
+        ], icon="ellipsis", icon_only=True) }}
+      </td>
+    </tr>
+    {% endfor %}
+  {% endcall %}
+  <p class="outreach-help">“Bağlantıyı sına” yalnız kayıtlı parolayı ve kayıtlı sunucuyu kullanır. Günlük limit, takvim gününe göre sizin saat diliminizde sayılır.</p>
+{% else %}
+  {{ ui.empty_state("Henüz posta hesabı yok", "E-posta gönderebilmek için kendi posta hesabınızı ekleyin. Gmail kullanıyorsanız sunucu ayarları tek tıkla dolar.", icon="at-sign",
+                    action_label="Posta hesabı ekle", action_href=url_for("outreach.account_new")) }}
+{% endif %}
+{% endblock %}

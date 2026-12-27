@@ -1,0 +1,104 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Beceri boşluğu trendi{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/jobs.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "İlanlar", "href": url_for("jobs.index")}, {"label": "Beceri boşluğu trendi"}]) }}{% endblock %}
+
+{% block actions %}
+{% if running %}
+  {{ ui.button("Süren hesaplamayı izle", href=url_for("jobs.task", run_id=running.id, next=url_for("jobs.trend")), icon="refresh-cw") }}
+{% elif profile_ready %}
+<form method="post" action="{{ url_for('jobs.trend_refresh') }}">
+  {{ ui.csrf() }}
+  {{ ui.button("Yeniden hesapla", type="submit", icon="refresh-cw") }}
+</form>
+{% endif %}
+{% endblock %}
+
+{% macro trend_mark(row) -%}
+{% if row.trend == "up" %}<span class="jb-trend">{{ ui.icon("trending-up", size="sm") }}<span>artıyor</span></span>
+{% elif row.trend == "down" %}<span class="jb-trend">{{ ui.icon("trending-down", size="sm") }}<span>azalıyor</span></span>
+{% elif row.trend == "flat" %}<span class="jb-trend"><span>sabit</span></span>
+{% else %}<span class="jb-trend text-muted"><span>veri az</span></span>{% endif %}
+{%- endmacro %}
+
+{% block content %}
+{{ ui.page_header("Beceri boşluğu trendi", subtitle="Hedeflerinize uyan ilanlarda en çok istenen beceriler ve bunlardan hangilerinin CV'nizde olmadığı. Son " ~ weeks ~ " hafta.") }}
+
+{% if not profile_ready %}
+  {{ ui.empty_state("Trend için kariyer profiliniz boş", "Hangi ilanların sizin için sayılacağını hedef unvanlarınız ve becerileriniz belirler.", icon="trending-up", action_label="Kariyer profilini doldur" if endpoint_exists("settings.career_profile") else none, action_href=url_for("settings.career_profile") if endpoint_exists("settings.career_profile") else none, action_icon="arrow-right") }}
+{% elif view.is_empty %}
+  {% call ui.empty_state("Trend henüz hesaplanmadı", "Hesaplama günde bir kez kendiliğinden yapılır. Beklemeden şimdi başlatabilirsiniz.", icon="trending-up") %}
+    <form method="post" action="{{ url_for('jobs.trend_refresh') }}">{{ ui.csrf() }}{{ ui.button("Şimdi hesapla", type="submit", variant="primary", icon="refresh-cw") }}</form>
+  {% endcall %}
+{% elif not view.sample_total %}
+  {{ ui.empty_state("Hedeflerinize uyan ilan bulunamadı", "Son " ~ weeks ~ " haftada katalogda hedef unvanlarınıza ya da becerilerinize uyan ilan yok. Kaynakların durumuna bakın ya da ilgilendiğiniz kurumların panolarını ekleyin.", icon="trending-up", action_label="Kaynaklara bak", action_href=url_for("jobs.sources"), action_icon="rss") }}
+{% else %}
+  <p class="cluster jb-active-filters">
+    <span><strong class="mono">{{ view.sample_total|number }}</strong> ilan incelendi</span>
+    <span class="text-muted">Son hesaplama: {{ ui.time(view.computed_at) }}</span>
+    {{ ui.chip_group([
+        {"label": "Haftalık", "href": url_for("jobs.trend"), "active": period == "week"},
+        {"label": "Aylık", "href": url_for("jobs.trend", period="month"), "active": period == "month"},
+      ], label="Dönem") }}
+  </p>
+
+  {% if view.is_small %}
+    {{ ui.alert("Yalnız " ~ view.sample_total ~ " ilan incelenebildi. " ~ small_sample ~ " ilandan az örnekle sayılar rastlantıya açıktır; eğilim olarak okumayın.", tone="warning", title="Örnek küçük") }}
+  {% endif %}
+
+  <div class="grid-2">
+    {% call ui.card("CV'nizde olmayan, sık istenen beceriler", subtitle="Çubuk: beceriyi isteyen ilan sayısı") %}
+      {% if view.missing %}
+        {% set rows = [] %}
+        {% for row in view.missing[:15] %}{% set _ = rows.append({"label": row.skill, "value": row.count, "display": row.count ~ " / " ~ view.sample_total, "tone": "orange", "href": url_for("jobs.trend_skill", skill=row.skill)}) %}{% endfor %}
+        {{ ui.bar_list(rows, caption="CV'de olmayan beceriler ve isteyen ilan sayısı", label_header="Beceri", value_header="İlan") }}
+      {% else %}
+        <p class="text-muted">Sık istenen becerilerin tümü profilinizde ya da CV'nizde var.</p>
+      {% endif %}
+    {% endcall %}
+
+    {% call ui.card("Sizde olan, sık istenen beceriler", subtitle="Başvurularda öne çıkarmaya değer") %}
+      {% set rows = [] %}
+      {% for row in view.skills if row.in_cv %}{% if rows|length < 15 %}{% set _ = rows.append({"label": row.skill, "value": row.count, "display": row.count ~ " / " ~ view.sample_total, "tone": "green", "href": url_for("jobs.trend_skill", skill=row.skill)}) %}{% endif %}{% endfor %}
+      {% if rows %}
+        {{ ui.bar_list(rows, caption="CV'de olan beceriler ve isteyen ilan sayısı", label_header="Beceri", value_header="İlan") }}
+      {% else %}
+        <p class="text-muted">İlanlarda istenen becerilerden profilinizde bulunan yok.</p>
+      {% endif %}
+    {% endcall %}
+  </div>
+
+  {% call ui.card("Uygun ilanların günlere dağılımı") %}
+    {{ ui.heatmap(view.days, label="Hedeflerinize uyan yeni ilanlar", unit="uygun ilan") }}
+  {% endcall %}
+
+  {% if series %}
+  {% call ui.card("Dönemlere göre", subtitle="Her hücre: o dönemde beceriyi isteyen ilan sayısı / o dönemin uygun ilan sayısı") %}
+    <div class="table-wrap">
+      <table class="data-table jb-series">
+        <caption class="visually-hidden">Becerilerin dönemlere göre istenme sayısı</caption>
+        <thead>
+          <tr>
+            <th scope="col">Beceri</th>
+            <th scope="col">Eğilim</th>
+            {% for start in view.periods %}<th scope="col" class="num">{{ start|dt("date") }}</th>{% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in series %}
+          <tr>
+            <th scope="row"><a href="{{ url_for('jobs.trend_skill', skill=row.skill) }}">{{ row.skill }}</a>{% if not row.in_cv %} {{ ui.chip("CV'de yok", tone="orange") }}{% endif %}</th>
+            <td>{{ trend_mark(row) }}</td>
+            {% for start in view.periods %}<td class="num mono">{{ row.series.get(start, 0) }}<span class="text-muted"> / {{ view.samples.get(start, 0) }}</span></td>{% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="field-help">Eğilim, dönemin ilk ve son yarısındaki oranların farkına bakar; yarılardan biri {{ (small_sample // 2) }} ilandan azsa “veri az” yazılır.</p>
+  {% endcall %}
+  {% endif %}
+{% endif %}
+{% endblock %}

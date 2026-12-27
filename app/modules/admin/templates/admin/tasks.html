@@ -1,0 +1,34 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Arka plan işleri · Yönetim{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Yönetim", "href": url_for("admin.index")}, {"label": "Arka plan işleri"}]) }}{% endblock %}
+
+{% block content %}
+{% call ui.page_header("Arka plan işleri", subtitle="Tüm kullanıcıların işleri. Yalnız tür, durum ve süre gösterilir; işin başlığı, günlüğü ve sonucu sahibine özeldir.") %}{% endcall %}
+
+{% set chips = [{"label": "Tümü", "href": url_for("admin.tasks"), "active": not status}] %}
+{% for value, label in status_choices("task") %}
+  {% set _ = chips.append({"label": label, "href": url_for("admin.tasks", status=value), "count": counts.get(value, 0), "active": status == value}) %}
+{% endfor %}
+{{ ui.chip_group(chips, label="Duruma göre süz") }}
+
+{% if page.items %}
+  {% call ui.data_table([{"label": "İş"}, "Durum", {"label": "Kullanıcı", "low": True}, {"label": "Başlangıç", "low": True}, {"label": "Süre", "numeric": True}], caption="Arka plan işleri") %}
+    {% for run in page.items %}
+    <tr>
+      <td class="cell-primary">{{ kind_label(run.kind) }}<br><span class="mono text-muted">#{{ run.id }} · {{ run.kind }}</span></td>
+      <td>{{ ui.status_chip("task", run.status) }}</td>
+      <td class="col-low mono">{{ run.owner_email or "sistem" }}</td>
+      <td class="col-low">{{ ui.time(run.started_at or run.created_at) }}</td>
+      <td class="num">{% if run.started_at and run.finished_at %}{{ (run.finished_at - run.started_at).total_seconds()|number(1) }} sn{% else %}—{% endif %}</td>
+    </tr>
+    {% endfor %}
+  {% endcall %}
+  {{ ui.pagination(page) }}
+{% elif status %}
+  {{ ui.empty_state("Bu durumda iş yok", "Başka bir durum seçin.", icon="terminal", action_label="Tümünü göster", action_href=url_for("admin.tasks"), action_icon="list") }}
+{% else %}
+  {{ ui.empty_state("Henüz arka plan işi yok", "İçe aktarma, gönderim ve ilan çekme gibi uzun işler başladığında burada listelenir.", icon="terminal") }}
+{% endif %}
+{% endblock %}

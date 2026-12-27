@@ -1,0 +1,381 @@
+/*
+  Bileşen kılavuzu (/system/styleguide) sayfasının kendi düzeni. Uygulama ekranları bu sınıfları kullanmaz.
+  Modül stil dosyası örneğidir: yalnız tokens.css değişkenleri kullanılır, sabit renk ya da ölçü yazılmaz.
+*/
+
+.sg-section {
+  margin-bottom: var(--sp-48);
+  scroll-margin-top: var(--sp-16);
+}
+
+.sg-title {
+  padding-bottom: var(--sp-8);
+  border-bottom: var(--bw) solid var(--border-default);
+}
+
+.sg-lead,
+.sg-note {
+  max-width: var(--measure);
+  color: var(--text-secondary);
+}
+
+.sg-note {
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+}
+
+.sg-example {
+  margin-bottom: var(--sp-24);
+}
+
+.sg-example-title {
+  margin-bottom: var(--sp-8);
+  color: var(--text-secondary);
+}
+
+.sg-demo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-8);
+  padding: var(--sp-16);
+  border: var(--bw) solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-1);
+}
+
+.sg-demo-stack {
+  display: block;
+}
+
+.sg-demo-stack > :last-child,
+.sg-demo-stack > form > :last-child {
+  margin-bottom: var(--sp-0);
+}
+
+.sg-code {
+  margin: var(--sp-0);
+  padding: var(--sp-8) var(--sp-12);
+  overflow-x: auto;
+  border: var(--bw) solid var(--border-subtle);
+  border-top: 0;
+  border-radius: var(--sp-0) var(--sp-0) var(--radius-md) var(--radius-md);
+  background: var(--bg-0);
+  color: var(--text-secondary);
+  line-height: var(--lh-mono);
+}
+
+.sg-example:has(.sg-code) .sg-demo {
+  border-radius: var(--radius-md) var(--radius-md) var(--sp-0) var(--sp-0);
+}
+
+.sg-static {
+  min-width: 0;
+  margin: var(--sp-0);
+  padding: var(--sp-0);
+  border: 0;
+}
+
+.sg-narrow {
+  display: grid;
+  gap: var(--sp-12);
+  max-width: var(--form-max);
+}
+
+/* --- Renkler: iki tema yan yana ---------------------------------------------------------------- */
+
+.sg-themes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--dialog-w-sm)), 1fr));
+  gap: var(--sp-16);
+}
+
+.sg-theme {
+  padding: var(--sp-16);
+  border: var(--bw) solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-1);
+  color: var(--text-primary);
+}
+
+.sg-palette h4 {
+  margin: var(--sp-16) var(--sp-0) var(--sp-8);
+}
+
+.sg-palette .cluster {
+  margin: var(--sp-16) var(--sp-0);
+}
+
+.sg-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--stat-min-w), 1fr));
+  gap: var(--sp-8);
+  margin: var(--sp-0);
+  padding: var(--sp-0);
+  list-style: none;
+}
+
+.sg-swatch {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-2) var(--sp-8);
+}
+
+.sg-swatch-chip {
+  grid-row: span 2;
+  width: var(--sp-32);
+  height: var(--sp-32);
+  border: var(--bw) solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--swatch);
+}
+
+.sg-swatch-label {
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+}
+
+.sg-swatch .chip {
+  width: fit-content;
+}
+
+/* --- Yazı ---------------------------------------------------------------------------------------- */
+
+.sg-type {
+  margin-bottom: var(--sp-24);
+}
+
+.sg-type-row {
+  display: grid;
+  grid-template-columns: var(--bar-label-w) minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--sp-16);
+  margin: var(--sp-0);
+  padding: var(--sp-8) var(--sp-0);
+  border-bottom: var(--bw) solid var(--border-subtle);
+}
+
+.sg-h1 {
+  font-size: var(--fs-h1);
+  line-height: var(--lh-h1);
+  font-weight: var(--weight-semibold);
+}
+
+.sg-h2 {
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2);
+  font-weight: var(--weight-semibold);
+}
+
+.sg-turkish {
+  font-size: var(--fs-long);
+  line-height: var(--lh-long);
+}
+
+.sg-turkish p {
+  margin: var(--sp-0);
+}
+
+.sg-turkish .mono,
+.sg-turkish .overline {
+  font-size: var(--fs-long);
+}
+
+.sg-w400 {
+  font-weight: var(--weight-regular);
+}
+
+.sg-w500 {
+  font-weight: var(--weight-medium);
+}
+
+.sg-w600 {
+  font-weight: var(--weight-semibold);
+}
+
+/* --- Boşluk, köşe, ikonlar -------------------------------------------------------------------------- */
+
+.sg-spacing {
+  display: grid;
+  gap: var(--sp-4);
+  margin: var(--sp-0) var(--sp-0) var(--sp-16);
+  padding: var(--sp-0);
+  list-style: none;
+}
+
+.sg-spacing li {
+  display: grid;
+  grid-template-columns: var(--bar-label-w) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-16);
+}
+
+.sg-space-bar {
+  width: var(--size);
+  height: var(--sp-12);
+  border-radius: var(--sp-2);
+  background: var(--accent);
+}
+
+.sg-radius {
+  display: grid;
+  place-items: center;
+  width: var(--sp-64);
+  height: var(--sp-48);
+  margin-bottom: var(--sp-16);
+  border: var(--bw) solid var(--border-strong);
+  background: var(--bg-3);
+}
+
+.sg-radius-sm {
+  border-radius: var(--radius-sm);
+}
+
+.sg-radius-md {
+  border-radius: var(--radius-md);
+}
+
+.sg-radius-lg {
+  border-radius: var(--radius-lg);
+}
+
+.sg-icon-group {
+  margin-top: var(--sp-16);
+}
+
+.sg-icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--bar-label-w), 1fr));
+  gap: var(--sp-2) var(--sp-8);
+  margin: var(--sp-0) var(--sp-0) var(--sp-16);
+  padding: var(--sp-0);
+  list-style: none;
+}
+
+.sg-icons li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  min-width: 0;
+  min-height: var(--control-h-sm);
+  color: var(--text-secondary);
+}
+
+.sg-icons .icon {
+  color: var(--text-primary);
+}
+
+.sg-icons .mono {
+  overflow: hidden;
+  font-size: var(--fs-overline);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- Kabuk şeması ---------------------------------------------------------------------------------- */
+
+.sg-shell {
+  display: grid;
+  grid-template-columns: var(--sp-64) minmax(0, 1fr) minmax(0, 3fr);
+  grid-template-areas:
+    "activity sidebar crumb"
+    "activity sidebar tabs"
+    "activity sidebar main"
+    "status status status";
+  gap: var(--bw);
+  max-width: var(--form-max);
+  margin-bottom: var(--sp-16);
+  overflow: hidden;
+  border: var(--bw) solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--border-default);
+  font-family: var(--font-mono);
+  font-size: var(--fs-overline);
+  line-height: var(--lh-overline);
+}
+
+.sg-shell span {
+  padding: var(--sp-8);
+  background: var(--bg-2);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.sg-shell-activity {
+  grid-area: activity;
+}
+
+.sg-shell-sidebar {
+  grid-area: sidebar;
+}
+
+.sg-shell-crumb {
+  grid-area: crumb;
+}
+
+.sg-shell-tabs {
+  grid-area: tabs;
+}
+
+.sg-shell .sg-shell-main {
+  grid-area: main;
+  min-height: var(--sp-64);
+  background: var(--bg-1);
+}
+
+.sg-shell .sg-shell-activity,
+.sg-shell .sg-shell-status,
+.sg-shell .sg-shell-tabs {
+  background: var(--bg-0);
+}
+
+.sg-shell-status {
+  grid-area: status;
+}
+
+/* --- Durum türleri, bildirim örnekleri ---------------------------------------------------------------- */
+
+.sg-status-kinds {
+  margin: var(--sp-0);
+}
+
+.sg-status-kinds > div {
+  display: grid;
+  grid-template-columns: var(--bar-label-w) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--sp-8) var(--sp-16);
+  padding: var(--sp-8) var(--sp-0);
+  border-bottom: var(--bw) solid var(--border-subtle);
+}
+
+.sg-status-kinds dt {
+  color: var(--text-secondary);
+  font-weight: var(--weight-regular);
+  line-height: var(--chip-h);
+  overflow-wrap: anywhere;
+}
+
+.sg-status-kinds dd {
+  margin: var(--sp-0);
+}
+
+.sg-toasts {
+  display: grid;
+  gap: var(--sp-8);
+  max-width: var(--toast-w);
+}
+
+.sg-toasts .toast-item {
+  animation: none;
+}
+
+@media (max-width: 767.98px) {
+  .sg-type-row,
+  .sg-spacing li,
+  .sg-status-kinds > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-4);
+  }
+}

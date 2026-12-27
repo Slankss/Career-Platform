@@ -1,0 +1,143 @@
+# Siber güvenlik alan bilgisi havuzu.
+
+@ fundamentals | Güvenlik temelleri | technical | Bilgi güvenliği, Siber güvenlik, Kriptografi, SSL/TLS, PKI
+Gizlilik, bütünlük ve erişilebilirlik ilkelerini birer örnekle açıklar mısınız? || Can you explain confidentiality, integrity and availability with an example of each?
+Simetrik ve asimetrik şifreleme arasındaki fark nedir, hangisi nerede kullanılır? || What is the difference between symmetric and asymmetric encryption, and where is each used?
+Özetleme (hash), şifreleme ve kodlama arasındaki farkı anlatın. || Explain the difference between hashing, encryption and encoding.
+Bir TLS el sıkışmasında neler olur? || What happens during a TLS handshake? || Sürüm ve şifre takımı anlaşması, sertifika doğrulama, anahtar değişimi, oturum anahtarı.
+Zafiyet, tehdit ve risk kavramlarını birbirinden nasıl ayırırsınız? || How do you distinguish between a vulnerability, a threat and a risk?
+Derinlemesine savunma ve en az yetki ilkelerini bir örnekle anlatın. || Explain defence in depth and least privilege with an example.
+Parolalar nasıl saklanmalı? Tuzlama neden gerekir? || How should passwords be stored? Why is salting needed?
+[ms] Sıfır güven (Zero Trust) yaklaşımını bir kuruma nasıl anlatırdınız ve nereden başlardınız? || How would you explain Zero Trust to an organisation, and where would you start?
+
+@ soc | Güvenlik operasyonları (SOC) | technical | SOC, SIEM, Alarm analizi, Log analizi, Güvenlik izleme, MITRE ATT&CK, Cyber Kill Chain, IOC, Phishing
+Bir alarmı incelerken izlediğiniz adımları baştan sona anlatır mısınız? || Walk me through how you triage an alert from start to finish. || Bağlam (varlık, kullanıcı), doğrulama, kapsam, sınıflandırma, yükseltme ya da kapatma, kayıt.
+Yanlış pozitif ile gerçek pozitifi nasıl ayırırsınız? Yanlış pozitifleri azaltmak için ne yaparsınız? || How do you tell a false positive from a true positive, and how do you reduce false positives?
+Şüpheli bir oltalama e-postası bildirildiğinde hangi incelemeleri yaparsınız? || A suspicious phishing email is reported. What do you examine? || Başlıklar (SPF, DKIM, DMARC), bağlantı ve ek analizi, kimler aldı, kim tıkladı, engelleme ve temizleme.
+MITRE ATT&CK çerçevesini günlük işinizde nasıl kullanıyorsunuz? || How do you use the MITRE ATT&CK framework in your day-to-day work?
+Bir Windows sisteminde hangi olay kimliklerini (Event ID) izlersiniz ve neden? || Which Windows Event IDs do you monitor and why? || 4624/4625 oturum, 4688 süreç, 4720 hesap, 4672 ayrıcalık, 7045 servis, 1102 günlük silme.
+IOC ile IOA arasındaki fark nedir? || What is the difference between an IOC and an IOA?
+Aynı kullanıcı için kısa sürede çok sayıda başarısız, ardından başarılı oturum açma görüyorsunuz. Nasıl ilerlersiniz? || You see many failed logons followed by a success for the same user. How do you proceed?
+[j] Bir SOC'ta seviye 1, 2 ve 3 analistlerin sorumlulukları nasıl ayrılır? || How are responsibilities split between L1, L2 and L3 analysts in a SOC?
+[ms] Vardiya devrinde bilgi kaybını önlemek için nasıl bir düzen kurarsınız? || How do you organise shift handover so that no information is lost?
+[s] Bir SOC'un etkinliğini hangi ölçütlerle izlersiniz? || Which metrics do you use to track the effectiveness of a SOC? || MTTD, MTTR, yanlış pozitif oranı, kapsanan teknik sayısı, yükseltme oranı; ölçütün yanlış teşvik yaratmaması.
+
+@ siem | SIEM ve tespit mühendisliği | technical | SIEM, Splunk, IBM QRadar, Microsoft Sentinel, Elastic Security, Wazuh, Detection engineering, Sigma kuralları, KQL, Splunk SPL, SOAR, UEBA, Cortex XSOAR
+Yeni bir korelasyon kuralını fikirden canlıya nasıl taşırsınız? || How do you take a new detection rule from idea to production? || Tehdit varsayımı, veri kaynağı, sorgu, geçmiş veride sınama, gürültü ayarı, belgeleme, gözden geçirme.
+Bir SIEM'e yeni bir log kaynağı eklerken nelere dikkat edersiniz? || What do you pay attention to when onboarding a new log source to a SIEM?
+Kimlik avıyla ele geçirilmiş bir hesabı tespit edecek bir kural nasıl tasarlarsınız? || How would you design a detection for an account compromised through phishing?
+Kullandığınız sorgu dilinde (SPL, KQL, AQL) yazdığınız karmaşık bir sorguyu anlatın. || Describe a complex query you wrote in the query language you use (SPL, KQL, AQL).
+Log hacmi ve lisans maliyeti arttığında hangi kaynakları nasıl önceliklendirirsiniz? || When log volume and licence cost grow, how do you prioritise sources?
+SOAR ile otomatikleştirdiğiniz ya da otomatikleştirmek isteyeceğiniz bir süreci anlatın. || Describe a process you automated, or would automate, with SOAR.
+[ms] Sigma kuralı nedir, farklı SIEM ürünleri arasında nasıl taşınır? || What is a Sigma rule and how is it ported between SIEM products?
+[s] Tespit kapsamınızdaki boşlukları nasıl ölçer ve kapatırsınız? || How do you measure and close gaps in your detection coverage?
+
+@ incident_response | Olay müdahalesi | technical | Incident response, DFIR, Tabletop exercise, EDR, XDR, CrowdStrike Falcon, Microsoft Defender for Endpoint, SentinelOne
+Olay müdahale yaşam döngüsünün aşamalarını anlatır mısınız? || Can you walk me through the phases of the incident response lifecycle? || Hazırlık, tespit ve analiz, sınırlama, temizleme, kurtarma, olay sonrası değerlendirme.
+Bir sunucuda fidye yazılımı etkinliği tespit ettiniz. İlk bir saatte ne yaparsınız? || You detect ransomware activity on a server. What do you do in the first hour? || Yalıtım, kapsam, yedeklerin durumu, kanıtın korunması, iletişim zinciri; makineyi kapatmadan önce bellek.
+Sınırlama (containment) kararını verirken iş sürekliliği ile güvenliği nasıl dengelersiniz? || How do you balance business continuity and security when deciding on containment?
+Bir çalışanın hesabından gece saatlerinde büyük miktarda veri dışarı aktarıldığını görüyorsunuz. Nasıl ilerlersiniz? || You notice a large data transfer out from an employee account at night. How do you proceed?
+Yönettiğiniz ya da içinde olduğunuz en zor olayı anlatın. Neyi farklı yapardınız? || Tell me about the hardest incident you handled or took part in. What would you do differently?
+Bir uç noktayı EDR ile incelerken hangi verilere bakarsınız? || What data do you look at when investigating an endpoint with EDR?
+[ms] Olay sonrası değerlendirmeyi (lessons learned) nasıl yürütürsünüz? || How do you run a post-incident review?
+[s] Bir veri ihlalinde hukuk, iletişim ve üst yönetimle koordinasyonu nasıl sağlarsınız? || How do you coordinate with legal, communications and senior management during a data breach? || Bildirim yükümlülükleri (KVKK 72 saat), tek iletişim kanalı, karar kaydı.
+[s] Olay müdahale planını ve masa başı tatbikatlarını nasıl tasarlarsınız? || How do you design the incident response plan and tabletop exercises?
+
+@ threat_hunting | Tehdit avcılığı ve istihbaratı | technical | Threat hunting, Threat intelligence, MISP, YARA, IOC, OSINT, Sysmon, Velociraptor
+Bir tehdit avı çalışmasına nasıl başlarsınız? Bir varsayım örneği verin. || How do you start a threat hunt? Give an example of a hypothesis.
+"Living off the land" tekniklerini nasıl avlarsınız? || How do you hunt for living-off-the-land techniques?
+Tehdit istihbaratını operasyonel hale nasıl getirirsiniz? || How do you make threat intelligence operational?
+Kalıcılık (persistence) yöntemlerinden üçünü ve nasıl tespit edileceklerini anlatın. || Describe three persistence techniques and how you would detect them.
+[ms] Komuta kontrol (C2) trafiğini ağda nasıl fark edersiniz? || How would you spot command-and-control traffic on a network? || Düzenli aralıklı bağlantı, nadir alan adı, DNS tünelleme, JA3, uzun süreli oturumlar.
+[s] İstihbarat kaynaklarının değerini nasıl ölçersiniz? || How do you assess the value of your intelligence sources?
+
+@ network_security | Ağ güvenliği | technical | Network security, Firewall, NGFW, IDS/IPS, WAF, VPN, IPsec, NAC, Palo Alto Networks, Fortinet, Check Point, Suricata, Zeek, Snort, Wireshark, Paket analizi, Ağ segmentasyonu, DDoS koruması, Zscaler
+OSI katmanlarını ve her katmanda görülebilecek bir saldırıyı anlatır mısınız? || Can you go through the OSI layers and name an attack at each?
+TCP üçlü el sıkışmasını ve SYN flood saldırısını açıklayın. || Explain the TCP three-way handshake and a SYN flood attack.
+IDS ile IPS arasındaki fark nedir? İmza tabanlı ve davranış tabanlı tespitin artı ve eksileri neler? || What is the difference between IDS and IPS? What are the trade-offs of signature-based and behaviour-based detection?
+Durum bilgili güvenlik duvarı ile yeni nesil güvenlik duvarı arasındaki fark nedir? || What is the difference between a stateful firewall and a next-generation firewall?
+Bir ağı nasıl bölümlere ayırırsınız ve bu neyi önler? || How would you segment a network, and what does that prevent?
+DNS üzerinden veri sızdırma nasıl çalışır ve nasıl tespit edilir? || How does data exfiltration over DNS work and how is it detected?
+Bir paket yakalama dosyasında şüpheli etkinliği ararken nereden başlarsınız? || Where do you start when looking for suspicious activity in a packet capture?
+[ms] Güvenlik duvarı kural tabanını nasıl gözden geçirir ve sadeleştirirsiniz? || How do you review and clean up a firewall rule base?
+[ms] Bir DDoS saldırısı sırasında hangi adımları atarsınız? || What steps do you take during a DDoS attack?
+[s] Uzaktan çalışan bir kurum için VPN'den sıfır güven ağ erişimine geçişi nasıl planlarsınız? || How would you plan a move from VPN to zero trust network access for a remote workforce?
+
+@ cloud_security | Bulut güvenliği | technical | Cloud security, CSPM, CWPP, CNAPP, CASB, AWS Security Hub, AWS GuardDuty, Microsoft Defender for Cloud, Prisma Cloud, Wiz, Container security, Trivy, Falco, HashiCorp Vault, AWS, Microsoft Azure, Google Cloud, Kubernetes, Docker
+Paylaşılan sorumluluk modelini açıklar mısınız? || Can you explain the shared responsibility model?
+Bulutta en sık gördüğünüz yanlış yapılandırmalar neler ve nasıl önlenir? || What are the most common cloud misconfigurations you see, and how are they prevented? || Herkese açık depolama, geniş IAM izinleri, açık yönetim kapıları, kapalı günlükleme, uzun ömürlü anahtarlar.
+Bir erişim anahtarının herkese açık bir depoya sızdığını öğrendiniz. Ne yaparsınız? || You learn that an access key was leaked in a public repository. What do you do? || Anahtarı iptal, kullanım günlükleri, oluşturulan kaynaklar, kalıcılık denetimi, kök neden ve tarama.
+Bulut ortamında IAM rollerini ve izinlerini nasıl tasarlarsınız? || How do you design IAM roles and permissions in a cloud environment?
+Bulutta hangi günlükleri toplar ve nasıl izlersiniz? || Which logs do you collect in the cloud and how do you monitor them?
+Konteyner ve Kubernetes ortamını güvenli kılmak için neler yaparsınız? || What do you do to secure a container and Kubernetes environment? || İmaj tarama, en az yetkili pod, ağ politikaları, gizli bilgi yönetimi, kabul denetimi, çalışma zamanı izleme.
+[ms] Çok hesaplı ya da çok bulutlu bir yapıda güvenlik görünürlüğünü nasıl sağlarsınız? || How do you get security visibility across multiple accounts or clouds?
+[s] Altyapının kodla tanımlandığı bir ortamda güvenlik denetimlerini sürece nasıl yerleştirirsiniz? || How do you build security controls into the pipeline when infrastructure is defined as code?
+
+@ appsec | Uygulama güvenliği | technical | Application security, Web application security, API security, OWASP, OWASP ASVS, SAST, DAST, Software composition analysis, Secure SDLC, DevSecOps, Burp Suite, OWASP ZAP, Snyk, Checkmarx, Fortify, Veracode, Kaynak kod analizi, Mobile application security
+OWASP Top 10'dan üç zafiyeti ve nasıl önleneceklerini anlatın. || Describe three vulnerabilities from the OWASP Top 10 and how to prevent them.
+SQL enjeksiyonu nasıl çalışır ve kalıcı çözümü nedir? || How does SQL injection work and what is the durable fix?
+XSS türlerini ve CSRF ile farkını açıklayın. || Explain the types of XSS and how it differs from CSRF.
+Kimlik doğrulama ile yetkilendirme arasındaki farkı ve en sık görülen yetkilendirme hatasını anlatın. || Explain the difference between authentication and authorisation, and the most common authorisation flaw. || IDOR / bozuk erişim denetimi: her istekte sunucu tarafında sahiplik denetimi.
+Bir API'yi güvenlik açısından nasıl incelersiniz? || How do you review an API from a security point of view?
+SAST, DAST ve bileşen analizi (SCA) neyi bulur, neyi bulamaz? || What do SAST, DAST and SCA find, and what do they miss?
+SSRF nedir, bulut ortamında neden özellikle tehlikelidir? || What is SSRF and why is it especially dangerous in cloud environments?
+[ms] Geliştirme ekipleriyle bulguların giderilmesi konusunda nasıl çalışırsınız? || How do you work with development teams to get findings fixed?
+[ms] Üçüncü taraf kütüphanelerdeki zafiyetleri nasıl yönetirsiniz? || How do you manage vulnerabilities in third-party libraries?
+[s] Güvenli yazılım geliştirme yaşam döngüsünü bir kuruma nasıl yerleştirirsiniz? || How would you introduce a secure development lifecycle into an organisation?
+
+@ pentest | Sızma testi ve zafiyet yönetimi | technical | Penetration testing, Red teaming, Purple team, Vulnerability management, Vulnerability assessment, Metasploit, Nmap, Nessus, Qualys, Tenable, Kali Linux, Privilege escalation, Lateral movement, Social engineering, Exploit development, Bug bounty, CTF
+Bir sızma testinin aşamalarını ve her aşamada kullandığınız araçları anlatın. || Describe the phases of a penetration test and the tools you use in each.
+Zafiyet taraması ile sızma testi arasındaki fark nedir? || What is the difference between a vulnerability scan and a penetration test?
+Linux ya da Windows'ta yetki yükseltme için ilk baktığınız şeyler nelerdir? || What do you check first for privilege escalation on Linux or Windows?
+Bulguları nasıl önceliklendirirsiniz? CVSS tek başına yeterli mi? || How do you prioritise findings? Is CVSS enough on its own? || Varlığın önemi, internete açıklık, istismar edilebilirlik (EPSS, KEV), telafi edici kontroller.
+İyi bir sızma testi raporunda neler bulunur? || What does a good penetration test report contain?
+Test sırasında canlı sistemi etkileyebilecek bir bulguyla karşılaştınız. Ne yaparsınız? || During a test you find something that could affect production. What do you do?
+[ms] Yamalanamayan kritik bir zafiyet için nasıl bir yol izlersiniz? || What do you do about a critical vulnerability that cannot be patched?
+[s] Zafiyet yönetimi programının başarısını nasıl ölçersiniz? || How do you measure the success of a vulnerability management programme?
+
+@ identity | Kimlik ve Active Directory güvenliği | technical | IAM, PAM, Active Directory, Active Directory security, Microsoft Entra ID, Kerberos, LDAP, SSO, MFA, SAML, CyberArk, Okta, BloodHound, Mimikatz, RBAC, Zero Trust
+Kerberos kimlik doğrulaması nasıl çalışır? || How does Kerberos authentication work?
+Kerberoasting ve pass-the-hash saldırılarını ve nasıl tespit edileceklerini anlatın. || Explain Kerberoasting and pass-the-hash, and how to detect them.
+Ayrıcalıklı hesapları nasıl korursunuz? || How do you protect privileged accounts?
+Çok etkenli kimlik doğrulama hangi yollarla atlatılabilir ve buna karşı ne yapılır? || In what ways can MFA be bypassed, and what can be done about it? || MFA yorgunluğu, oturum çerezi hırsızlığı, SIM değişimi; oltalamaya dayanıklı etkenler ve koşullu erişim.
+SAML ve OpenID Connect arasındaki farkı anlatın. || Explain the difference between SAML and OpenID Connect.
+[ms] Bir etki alanının ele geçirildiğinden şüpheleniyorsunuz. Kurtarma için hangi adımlar gerekir? || You suspect a domain has been compromised. What does recovery involve?
+[s] İşe giriş, görev değişikliği ve işten çıkışta erişim yönetimini nasıl kurgularsınız? || How do you design access management for joiners, movers and leavers?
+
+@ dfir | Adli bilişim ve zararlı yazılım analizi | technical | Digital forensics, DFIR, Memory forensics, Disk forensics, Network forensics, Volatility, Autopsy, KAPE, Malware analysis, Reverse engineering, Ghidra, IDA Pro, Delil zinciri
+Delil zinciri nedir ve neden önemlidir? || What is chain of custody and why does it matter?
+Ele geçirildiğinden şüphelenilen bir Windows makinesinden hangi kanıtları, hangi sırayla toplarsınız? || Which artefacts do you collect from a suspected compromised Windows host, and in what order? || Uçuculuk sırası: bellek, ağ bağlantıları, süreçler, sonra disk; prefetch, amcache, kayıt defteri, olay günlükleri.
+Bellek analizinde neleri ararsınız? || What do you look for in memory analysis?
+Durağan ve dinamik zararlı yazılım analizi arasındaki fark nedir? || What is the difference between static and dynamic malware analysis?
+Şüpheli bir dosyayı güvenli biçimde nasıl incelersiniz? || How do you safely examine a suspicious file?
+[ms] Olayın zaman çizelgesini nasıl çıkarırsınız? || How do you build the timeline of an incident?
+
+@ grc | Yönetişim, risk ve uyum | technical | GRC, ISO 27001, ISO 27002, NIST CSF, NIST, PCI DSS, KVKK, GDPR, SOC 2, COBIT, CIS Controls, Bilgi güvenliği risk yönetimi, Güvenlik denetimi, Güvenlik politikaları, Güvenlik farkındalığı, İş sürekliliği, Felaket kurtarma, Üçüncü taraf risk yönetimi, Veri sınıflandırma, BDDK mevzuatı, NIS2
+ISO 27001 kapsamında bir bilgi güvenliği yönetim sistemi nasıl kurulur? || How is an information security management system established under ISO 27001? || Kapsam, risk değerlendirme, uygulanabilirlik bildirgesi, kontroller, iç denetim, yönetim gözden geçirmesi.
+Bir risk değerlendirmesini baştan sona nasıl yaparsınız? || How do you carry out a risk assessment from start to finish?
+Riski kabul etme, azaltma, aktarma ve kaçınma seçeneklerini örnekle açıklayın. || Explain accepting, mitigating, transferring and avoiding risk, with examples.
+KVKK ve GDPR kapsamında bir veri ihlali olduğunda yükümlülükler nelerdir? || What are the obligations under KVKK and GDPR when a data breach occurs?
+Bir tedarikçinin güvenlik düzeyini nasıl değerlendirirsiniz? || How do you assess the security posture of a supplier?
+Politika, standart, prosedür ve kılavuz arasındaki fark nedir? || What is the difference between a policy, a standard, a procedure and a guideline?
+İç denetimde bulduğunuz bir uygunsuzluğu nasıl takip edersiniz? || How do you follow up a non-conformity found in an internal audit?
+[ms] Güvenlik farkındalığı programının işe yaradığını nasıl ölçersiniz? || How do you measure whether a security awareness programme works?
+[ms] İş sürekliliği planında RTO ve RPO nasıl belirlenir? || How are RTO and RPO determined in a business continuity plan?
+[s] Güvenlik risklerini teknik olmayan üst yönetime nasıl sunarsınız? || How do you present security risk to non-technical senior management?
+[s] Birden çok çerçeveye (ISO 27001, PCI DSS, SOC 2) aynı anda uyumu nasıl yönetirsiniz? || How do you manage compliance with several frameworks at once?
+
+@ threat_modeling | Tehdit modelleme ve güvenlik mimarisi | technical | Threat modeling, Güvenlik mimarisi, Secure SDLC, Zero Trust, Saldırı yüzeyi yönetimi, Sıkılaştırma, Yama yönetimi, OT güvenliği, IoT güvenliği
+Tehdit modelleme nedir, hangi yöntemi kullanıyorsunuz? || What is threat modelling and which method do you use? || STRIDE: kimlik sahteciliği, kurcalama, inkâr, bilgi ifşası, hizmet engelleme, yetki yükseltme; veri akış şeması ve güven sınırları.
+İnternete açık, ödeme alan bir web uygulaması için tehdit modelini birlikte çıkaralım. Nereden başlarsınız? || Let's threat model an internet-facing web application that takes payments. Where do you start?
+Yeni bir sistemin tasarımını güvenlik açısından incelerken hangi soruları sorarsınız? || Which questions do you ask when reviewing the design of a new system?
+Bir sunucuyu sıkılaştırırken izlediğiniz adımlar nelerdir? || What steps do you follow when hardening a server?
+[ms] Güvenlik gereksinimi ile kullanım kolaylığı çatıştığında nasıl karar verirsiniz? || How do you decide when a security requirement conflicts with usability?
+[s] Sıfırdan bir güvenlik programı kuracak olsanız ilk yılın önceliklerini nasıl belirlersiniz? || If you were building a security programme from scratch, how would you set first-year priorities?
+
+@ scenarios | Senaryo soruları | technical | SOC, Incident response, Siber güvenlik, Bilgi güvenliği
+Bir kullanıcı bilgisayarının yavaşladığını ve tanımadığı pencerelerin açıldığını söylüyor. Nasıl ilerlersiniz? || A user says their computer is slow and unfamiliar windows keep opening. How do you proceed?
+Üst düzey bir yönetici, güvenlik kuralının kendisi için esnetilmesini istiyor. Ne yaparsınız? || A senior executive asks for a security rule to be relaxed for them. What do you do?
+Pazartesi sabahı kritik bir sıfırıncı gün zafiyeti duyuruldu. İlk gününüz nasıl geçer? || A critical zero-day is announced on Monday morning. What does your first day look like? || Etkilenen varlıkların dökümü, geçici önlem, tespit kuralı, yama planı, yönetime durum bilgisi.
+Tarayıcıya bir adres yazıp Enter'a bastığınızda neler olur? Güvenlik açısından hangi noktalar önemlidir? || What happens when you type a URL into a browser and press Enter? Which points matter for security?
+Bir geliştirici canlı ortam parolasını ekip sohbetine yazdı. Adımlarınız neler? || A developer pasted a production password into the team chat. What are your steps?
+[ms] Güvenlik ekibi dışındaki bir birim, onay almadan bir bulut hizmeti kullanmaya başlamış. Nasıl ele alırsınız? || A business unit has started using a cloud service without approval. How do you handle it?
+[s] Bütçeniz yarıya indi. Hangi güvenlik yatırımlarını korur, hangilerini ertelersiniz? || Your budget is cut in half. Which security investments do you keep and which do you postpone?

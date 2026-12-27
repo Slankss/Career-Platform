@@ -1,0 +1,42 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% block title %}CV sürümleri{% endblock %}
+{% block breadcrumb %}
+  {{ ui.breadcrumb([{"label": "CV", "href": url_for("cv.index")}, {"label": "Sürümler"}]) }}
+{% endblock %}
+{% block content %}
+{% call ui.page_header("CV sürümleri", subtitle="Her sürüm, CV'nin oluşturulduğu andaki halinin değişmez kopyası ve PDF'idir.") %}{% endcall %}
+{% if resume %}
+  <p class="cluster">{{ ui.chip("CV: " ~ resume.name, tone="blue", icon="file-text") }} <a href="{{ url_for('cv.versions') }}">Tüm CV'lerin sürümlerini göster</a></p>
+{% endif %}
+{% if page.total or q %}
+  {% call ui.filter_bar(q=q, placeholder="Etiket ya da CV adıyla ara") %}
+    {% if resume %}<input type="hidden" name="resume_id" value="{{ resume.id }}">{% endif %}
+  {% endcall %}
+{% endif %}
+{% if page.items %}
+  {% call ui.data_table([{"label": "Sürüm"}, {"label": "CV"}, {"label": "Oluşturulma"}, {"label": "PDF"},
+                         {"label": "Eylemler", "hidden": True}], caption="CV sürümleri") %}
+    {% for version in page.items %}
+    <tr>
+      <td class="cell-primary"><a href="{{ url_for('cv.version_detail', id=version.id) }}">{{ version.label }}</a></td>
+      <td><a href="{{ url_for('cv.edit', id=version.resume_id) }}">{{ version.resume.name }}</a></td>
+      <td>{{ ui.time(version.created_at, mode="datetime") }}</td>
+      <td>{% if version.pdf_file %}{{ ui.chip("Hazır", tone="green", icon="file-check") }}{% else %}{{ ui.chip("Üretilmedi", icon="file-x") }}{% endif %}</td>
+      <td class="cell-actions">
+        {% if version.pdf_file %}
+          {{ ui.button("PDF indir", href=url_for("cv.version_pdf", id=version.id), icon="download", size="sm", icon_only=True) }}
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  {% endcall %}
+  {{ ui.pagination(page) }}
+{% elif q %}
+  {{ ui.empty_state("Eşleşen sürüm yok", "Başka bir sözcükle arayın ya da aramayı temizleyin.", icon="search",
+                    action_label="Aramayı temizle", action_href=url_for("cv.versions"), action_icon="x") }}
+{% else %}
+  {{ ui.empty_state("Henüz sürüm yok", "CV'nizin önizleme sayfasından bir sürüm oluşturun; PDF'i orada üretilir.", icon="history",
+                    action_label="CV'lerime git", action_href=url_for("cv.index"), action_icon="arrow-right") }}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% block title %}CV{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/cv.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "CV"}]) }}{% endblock %}
+{% block actions %}
+  {{ ui.button("Dosyadan içe aktar", href=url_for("cv.uploads"), icon="upload") }}
+  {{ ui.button("Yeni CV", href=url_for("cv.new"), variant="primary", icon="plus", attrs={"data-shortcut": "n"}) }}
+{% endblock %}
+{% block content %}
+{% call ui.page_header("CV'lerim", subtitle="Bir temel CV tutun; her ilan için ondan uyarlanmış kopya çıkarın.") %}{% endcall %}
+{% if page.total or q %}
+  {% call ui.filter_bar(q=q, placeholder="CV adıyla ara") %}{% endcall %}
+{% endif %}
+{% if page.items %}
+  {% call ui.data_table([{"label": "CV"}, {"label": "Dil", "low": True}, {"label": "Şablon", "low": True},
+                         {"label": "Güncelleme"}, {"label": "Eylemler", "hidden": True}], caption="CV'ler") %}
+    {% for resume in page.items %}
+    {% set parent = parents.get(resume.parent_id) if resume.parent_id else None %}
+    <tr>
+      <td class="cell-primary">
+        <a href="{{ url_for('cv.edit', id=resume.id) }}" data-shortcut-row="e">{{ resume.name }}</a>
+        <div class="cluster cv-row-chips">
+          {% if resume.is_base %}{{ ui.chip("Temel CV", tone="green", icon="star") }}{% endif %}
+          {% if resume.parent_id %}{{ ui.chip("Uyarlanmış" ~ (": " ~ parent.name if parent else ""), tone="purple", icon="git-branch", href=url_for("cv.diff", id=resume.id) if parent else None) }}{% endif %}
+        </div>
+      </td>
+      <td class="col-low">{{ languages.get(resume.language|string, resume.language) }}</td>
+      <td class="col-low">{{ templates[resume.template_key].label if resume.template_key in templates else "Klasik" }}</td>
+      <td>{{ ui.time(resume.updated_at) }}</td>
+      <td class="cell-actions">
+        {% set menu = [
+          {"label": "Düzenle", "href": url_for("cv.edit", id=resume.id), "icon": "pencil"},
+          {"label": "Önizle ve indir", "href": url_for("cv.preview", id=resume.id), "icon": "eye"},
+          {"label": "İlana özel kopya oluştur", "href": url_for("cv.tailor", id=resume.id), "icon": "git-branch"},
+          {"label": "Çoğalt", "post": url_for("cv.duplicate", id=resume.id), "icon": "copy"},
+        ] %}
+        {% if endpoint_exists("ats.new") %}
+          {% set _ = menu.insert(2, {"label": "Bir ilana göre denetle (ATS)", "href": url_for("ats.new", resume_id=resume.id), "icon": "scan-search"}) %}
+        {% endif %}
+        {% if not resume.is_base and not resume.parent_id %}
+          {% set _ = menu.append({"label": "Temel CV yap", "post": url_for("cv.make_base", id=resume.id), "icon": "star"}) %}
+        {% endif %}
+        {{ ui.dropdown(resume.name ~ " için eylemler", menu, icon="ellipsis", icon_only=True) }}
+      </td>
+    </tr>
+    {% endfor %}
+  {% endcall %}
+  {{ ui.pagination(page) }}
+{% elif q %}
+  {{ ui.empty_state("Eşleşen CV yok", "Başka bir adla arayın ya da aramayı temizleyin.", icon="search",
+                    action_label="Aramayı temizle", action_href=url_for("cv.index"), action_icon="x") }}
+{% else %}
+  {% call ui.empty_state("Henüz CV'niz yok", "Sıfırdan oluşturun ya da elinizdeki PDF veya DOCX dosyasını içe aktarın.",
+                         icon="file-text", action_label="CV oluştur", action_href=url_for("cv.new")) %}
+    {{ ui.button("Dosyadan içe aktar", href=url_for("cv.uploads"), icon="upload") }}
+  {% endcall %}
+{% endif %}
+{% endblock %}

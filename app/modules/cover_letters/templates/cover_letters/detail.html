@@ -1,0 +1,158 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "cover_letters/_macros.html" as parts %}
+
+{% set noun = "Şablon" if letter.is_template else "Ön yazı" %}
+{% set list_endpoint = "cover_letters.templates" if letter.is_template else "cover_letters.index" %}
+
+{% block title %}{{ letter.title }}{% endblock %}
+{% block head %}{{ parts.assets(script=True) }}{% endblock %}
+{% block breadcrumb %}
+{% if letter.is_template %}
+{{ ui.breadcrumb([{"label": "Ön yazı", "href": url_for("cover_letters.index")}, {"label": "Şablonlar", "href": url_for("cover_letters.templates")}, {"label": letter.title}]) }}
+{% else %}
+{{ ui.breadcrumb([{"label": "Ön yazı", "href": url_for("cover_letters.index")}, {"label": letter.title}]) }}
+{% endif %}
+{% endblock %}
+
+{% block actions %}
+{{ ui.copy_button(target="#body", label="Metni kopyala", icon_only=False, variant="secondary", size=None) }}
+{% set export_items = [] %}
+{% for fmt, meta in formats.items() %}
+{% set _ = export_items.append({"label": meta[0], "href": url_for("cover_letters.export", id=letter.id, fmt=fmt), "icon": "download", "attrs": {"data-letter-export": ""}}) %}
+{% endfor %}
+{{ ui.dropdown("Dışa aktar", export_items, icon="download", variant="secondary") }}
+{% set more = [{"label": "Kopyasını oluştur", "post": url_for("cover_letters.duplicate", id=letter.id), "icon": "copy"}] %}
+{% if letter.is_template %}
+{% set _ = more.append({"label": "Bu şablondan ön yazı oluştur", "href": url_for("cover_letters.new", template_id=letter.id), "icon": "plus"}) %}
+{% else %}
+{% set _ = more.append({"label": "Şablon olarak kaydet", "post": url_for("cover_letters.save_as_template", id=letter.id), "icon": "file-text"}) %}
+{% endif %}
+{% set _ = more.extend([{"divider": True}, {"label": "Sil", "post": url_for("cover_letters.delete", id=letter.id), "icon": "trash-2", "danger": True, "confirm": parts.delete_message(letter, delete_counts.applications)}]) %}
+{{ ui.dropdown("Diğer işlemler", more, icon="ellipsis", icon_only=True) }}
+{% endblock %}
+
+{% block content %}
+{% call ui.page_header(letter.title, overline=noun) %}
+  {% if letter.generated_by == "llm" %}{{ ui.chip("Yapay zekâ önerisinden", tone="purple", icon="sparkles") }}{% endif %}
+  {{ ui.status_chip("visibility", "published" if letter.is_published else "private") }}
+{% endcall %}
+
+<div class="letter-editor">
+  <div class="stack letter-main">
+    <form method="post" action="{{ url_for('cover_letters.save', id=letter.id) }}" class="stack" novalidate data-letter-form data-letter-autosave="{{ url_for('cover_letters.autosave', id=letter.id) }}">
+      {{ form.hidden_tag() }}
+      {{ ui.field(form.title, attrs={"data-letter-title": ""}) }}
+      {{ ui.code_block(form.body.data, mode="edit", name="body", id="body", label="Metin", rows=22, variables=variables, copy=False, attrs={"data-letter-body": "", "maxlength": "20000", "lang": letter.language|string}) }}
+      <p class="letter-meter">
+        <span><span class="mono" data-letter-words>{{ review.stats.words|number }}</span> sözcük</span>
+        <span><span class="mono" data-letter-chars>{{ review.stats.chars|number }}</span> karakter</span>
+        {{ ui.spacer() }}
+        <span class="letter-status" role="status" data-letter-status>Değişiklikler yazarken kendiliğinden kaydedilir.</span>
+      </p>
+
+      <div class="letter-style">
+        {{ ui.field(form.language) }}
+        {{ ui.field(form.tone) }}
+        {{ ui.field(form.length) }}
+      </div>
+
+      {% call ui.form_actions() %}
+        {{ ui.button("Kaydet", type="submit", variant="primary", icon="check") }}
+        {% if not letter.is_template %}
+        <button type="submit" class="btn btn-secondary" formaction="{{ url_for('cover_letters.regenerate', id=letter.id) }}" {{ ui.confirm("Metin, seçili dil, ton ve uzunlukla CV'nizden yeniden oluşturulacak. Şimdiki metin sürüm geçmişinde saklanır (en çok 10 sürüm tutulur).", title="Taslağı yeniden oluştur", label="Yeniden oluştur") }}>{{ ui.icon("refresh-cw") }}<span class="btn-label">Taslağı yeniden oluştur</span></button>
+        {% endif %}
+      {% endcall %}
+
+      {% if not letter.is_template %}
+      <section class="letter-assist" aria-labelledby="letter-assist-title">
+        <h2 class="overline" id="letter-assist-title">Yapay zekâ yardımı</h2>
+        {% if llm_enabled %}
+        <div class="cluster">
+          {{ ui.button(action_labels[actions.GENERATE], type="submit", icon="sparkles", attrs={"formaction": url_for("cover_letters.assist", id=letter.id), "name": "action", "value": actions.GENERATE}) }}
+          {% for action in edit_actions %}
+          {{ ui.button(action_labels[action], type="submit", icon="wand-sparkles", attrs={"formaction": url_for("cover_letters.assist", id=letter.id), "name": "action", "value": action}) }}
+          {% endfor %}
+        </div>
+        <p class="letter-side-note">Modele kanıt olarak yalnız CV'nizdeki bilgiler gönderilir; iletişim bilgileriniz gönderilmez. Sonuç öneri olarak gösterilir, CV'nizde bulunmayan iddialar işaretlenir ve siz onaylamadan metne yazılmaz.</p>
+        {% else %}
+        <p class="letter-side-note">Yapay zekâ yardımı kapalı. Ön yazı onsuz da çalışır: taslak CV'nizden oluşturulur. Yeniden yazma, kısaltma ve resmîleştirme için {% if endpoint_exists("settings.ai") %}<a href="{{ url_for('settings.ai') }}">yapay zekâ ayarlarından</a>{% else %}ayarlardan{% endif %} bir dil modeli tanımlayabilirsiniz.</p>
+        {% endif %}
+      </section>
+      {% endif %}
+    </form>
+
+    {% include "cover_letters/_proposal.html" %}
+  </div>
+
+  <aside class="stack letter-side" aria-label="Ön yazı yan paneli">
+    {% include "cover_letters/_coverage.html" %}
+
+    {% if not letter.is_template %}
+    {% call ui.card("Bağlı kayıtlar") %}
+      {% set pairs = [] %}
+      {% if links.job %}{% set _ = pairs.append({"label": "İlan", "value": links.job.title, "href": url_for("jobs.detail", id=links.job.id) if endpoint_exists("jobs.detail") else None}) %}{% endif %}
+      {% if links.company %}{% set _ = pairs.append({"label": "Şirket ya da kurum", "value": links.company.name, "href": url_for("companies.detail", id=links.company.id) if endpoint_exists("companies.detail") else None}) %}{% endif %}
+      {% if links.application %}{% set _ = pairs.append({"label": "Başvuru", "value": links.application.title, "href": url_for("applications.detail", id=links.application.id) if endpoint_exists("applications.detail") else None}) %}{% endif %}
+      {% if pairs %}{{ ui.meta_list(pairs) }}{% else %}<p class="text-muted">Bu ön yazı bir ilana, şirkete ya da başvuruya bağlı değil.</p>{% endif %}
+      {% if links.application and links.application.cover_letter_id == letter.id %}
+      <p class="letter-side-note">{{ ui.icon("paperclip", size="sm") }} Bu ön yazı başvurunun belgesi olarak ekli.</p>
+      {% endif %}
+
+      {% if attach_form.application_id.choices|length > 1 %}
+      <form method="post" action="{{ url_for('cover_letters.attach', id=letter.id) }}" class="stack letter-attach">
+        {{ ui.csrf() }}
+        {{ ui.field(attach_form.application_id, label="Başvuruya ekle", help="Seçtiğiniz başvurunun ön yazısı bu yazı olur. Hiçbir şey gönderilmez.") }}
+        {{ ui.button("Başvuruya ekle", type="submit", icon="paperclip", size="sm") }}
+      </form>
+      {% else %}
+      <p class="letter-side-note">Henüz başvurunuz yok. Bir başvuru kaydettiğinizde ön yazıyı ona ekleyebilirsiniz.</p>
+      {% if endpoint_exists("applications.index") %}{{ ui.button("Başvurularım", href=url_for("applications.index"), size="sm", icon="briefcase") }}{% endif %}
+      {% endif %}
+    {% endcall %}
+    {% endif %}
+
+    {% call ui.card("Toplulukla paylaş", id="letter-publish") %}
+      {% if letter.is_published %}
+      <p>Bu {{ noun|tr_lower }} yayında; tüm kullanıcılar salt-okunur görebilir ve metnini kendi alanına kopyalayabilir.</p>
+      {% else %}
+      <p>Yayınladığınız metni tüm kullanıcılar görür. Yayınlamadan önce adınızı, e-posta adresinizi, telefonunuzu ve adresinizi metinden çıkarın.</p>
+      {% endif %}
+      {% if personal.total %}
+      {% call ui.alert(tone="warning", title="Metinde kişisel bilgi bulundu") %}
+        <p>{{ personal.summary() }}.</p>
+        <form method="post" action="{{ url_for('cover_letters.redact', id=letter.id) }}">
+          {{ ui.csrf() }}
+          <button type="submit" class="btn btn-secondary btn-sm" {{ ui.confirm(personal.total ~ " kişisel bilgi yer tutucuyla değiştirilecek (" ~ personal.summary() ~ "). Şimdiki metin sürüm geçmişinde saklanır.", title="Kişisel bilgileri temizle", label="Temizle") }}>{{ ui.icon("shield", size="sm") }}<span class="btn-label">Kişisel bilgileri temizle</span></button>
+        </form>
+      {% endcall %}
+      {% else %}
+      <p class="letter-side-note">Otomatik denetim ad, e-posta, telefon ya da adres bulmadı. Her biçimi yakalayamayabilir; metni bir kez de siz okuyun.</p>
+      {% endif %}
+      {{ ui.publish_button("cover_letter", letter, confirm_message="Bu " ~ noun|tr_lower ~ " tüm kullanıcılara salt-okunur olarak görünecek ve metni kopyalanabilecek. Bağlı ilan, şirket ve başvuru ile sürüm geçmişi paylaşılmaz. Metinde adınız, e-posta adresiniz, telefonunuz ya da adresiniz kalmadığından emin olun.") }}
+    {% endcall %}
+
+    {% call ui.card("Sürüm geçmişi", subtitle="Son 10 sürüm saklanır") %}
+      {% if versions %}
+      <ul class="letter-versions">
+        {% for version in versions %}
+        <li class="letter-version">
+          <div class="letter-version-text">
+            <p>{{ version.source }}</p>
+            <p class="letter-side-note">{{ ui.time(version.at, mode="datetime") }} · {{ version.words|number }} sözcük</p>
+          </div>
+          <form method="post" action="{{ url_for('cover_letters.restore', id=letter.id) }}">
+            {{ ui.csrf() }}
+            <input type="hidden" name="version" value="{{ version.index }}">
+            <button type="submit" class="btn btn-ghost btn-sm" {{ ui.confirm(version.words ~ " sözcüklük eski sürüme dönülecek. Şimdiki " ~ review.stats.words ~ " sözcüklük metin sürüm geçmişine eklenir.", title="Sürüme dön", label="Bu sürüme dön") }}>{{ ui.icon("rotate-ccw", size="sm") }}<span class="btn-label">Geri yükle</span></button>
+          </form>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="text-muted">Metni değiştirdiğinizde önceki hali burada saklanır.</p>
+      {% endif %}
+    {% endcall %}
+  </aside>
+</div>
+{% endblock %}

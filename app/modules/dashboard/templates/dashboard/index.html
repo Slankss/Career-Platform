@@ -1,0 +1,126 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% macro today_group(title, icon, items, empty) -%}
+<section class="dash-today-group" aria-label="{{ title }}">
+  <h3 class="overline">{{ ui.icon(icon, size="sm") }} {{ title }} <span class="mono">{{ items|length }}</span></h3>
+  {% if items %}
+  <ul class="list-rows">
+    {% for item in items %}
+    <li data-row>
+      <div class="dash-today-item">
+        <span class="dash-today-title">{% if item.url %}<a href="{{ item.url }}">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}</span>
+        {% if item.detail %}<span class="text-secondary">{{ item.detail }}</span>{% endif %}
+        <span class="dash-today-when">
+          {% if item.overdue %}{{ ui.chip("Gecikti", tone="red", icon="clock") }}{% endif %}
+          {% if item.at %}{{ ui.time(item.at) }}{% endif %}
+        </span>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="text-muted">{{ empty }}</p>
+  {% endif %}
+</section>
+{%- endmacro %}
+
+{% block title %}Pano{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/dashboard.css') }}">{% endblock %}
+
+{% block content %}
+{% call ui.page_header("Pano", subtitle="Bugün ilgilenmeniz gerekenler ve iş arayışınızın genel durumu.") %}{% endcall %}
+
+{% if onboarding.visible %}
+{% set hide_action %}
+<form method="post" action="{{ url_for('dashboard.onboarding_hide') }}">
+  {{ ui.csrf() }}
+  {{ ui.button("Gizle", type="submit", variant="ghost", size="sm", icon="eye-off") }}
+</form>
+{% endset %}
+{% call ui.card("Başlangıç adımları", subtitle=onboarding.steps|length ~ " adımdan " ~ onboarding.done_count ~ " tamamlandı", actions=hide_action, id="baslangic") %}
+  {{ ui.progress(onboarding.done_count, onboarding.steps|length, label="Başlangıç adımları", text=onboarding.done_count ~ " / " ~ onboarding.steps|length, tone="green") }}
+  <ol class="list-rows dash-steps">
+    {% for step in onboarding.steps %}
+    <li data-row class="dash-step{% if step.done %} is-done{% endif %}">
+      {{ ui.icon("circle-check" if step.done else "circle", label="Tamamlandı" if step.done else "Bekliyor") }}
+      <div class="dash-step-body">
+        <span class="dash-step-title">{% if step.url and not step.done %}<a href="{{ step.url }}">{{ step.label }}</a>{% else %}{{ step.label }}{% endif %}</span>
+        <span class="text-secondary">{{ step.hint }}</span>
+      </div>
+      {% if step.url and not step.done %}{{ ui.button("Başla", href=step.url, size="sm", icon_end="arrow-right") }}{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+{% endcall %}
+{% endif %}
+
+{% call ui.card("Bugün", subtitle="Vadesi gelenler, yaklaşan mülakatlar ve yeni yanıtlar", id="bugun") %}
+  {% if not today.total %}
+    {{ ui.empty_state("Bugün için bekleyen iş yok", "Vadesi gelen hatırlatma, bu hafta mülakat ya da yeni yanıt görünmüyor.", icon="circle-check", compact=True) }}
+  {% else %}
+  <div class="dash-today">
+    {{ today_group("Hatırlatmalar", "alarm-clock", today.reminders, "Bugün vadesi gelen hatırlatma yok.") }}
+    {{ today_group("Mülakatlar (7 gün)", "calendar", today.interviews, "Önümüzdeki 7 günde mülakat yok.") }}
+    {{ today_group("Gelen yanıtlar (3 gün)", "reply", today.replies, "Son 3 günde yanıt gelmedi.") }}
+    {{ today_group("Sıradaki adımlar", "list-checks", today.actions, "Bugün için planlı adım yok.") }}
+  </div>
+  {% endif %}
+  {% if not today.reminders_available %}<p class="text-muted">Hatırlatmalar şu an gösterilemiyor.</p>{% endif %}
+{% endcall %}
+
+{% if suggestions or dismissed_count %}
+{% set restore_action %}
+{% if dismissed_count %}
+<form method="post" action="{{ url_for('dashboard.suggestions_restore') }}">
+  {{ ui.csrf() }}
+  {{ ui.button("Gizlenen " ~ dismissed_count ~ " öneriyi göster", type="submit", variant="ghost", size="sm", icon="rotate-ccw") }}
+</form>
+{% endif %}
+{% endset %}
+{% call ui.card("Öneriler", subtitle="Profilinize ve kayıtlarınıza göre sıradaki adımlar", actions=restore_action, id="oneriler", flush=True) %}
+  {% if suggestions %}
+  <ul class="list-rows">
+    {% for item in suggestions %}
+    <li data-row class="dash-suggestion">
+      {{ ui.icon(item.icon) }}
+      <div class="dash-step-body">
+        <span class="dash-step-title">{{ item.title }}</span>
+        <span class="text-secondary">{{ item.body }}</span>
+      </div>
+      <div class="cluster">
+        {% if item.url %}{{ ui.button(item.action_label, href=item.url, size="sm", icon_end="arrow-right") }}{% endif %}
+        <form method="post" action="{{ url_for('dashboard.suggestion_dismiss', key=item.key) }}">
+          {{ ui.csrf() }}
+          {{ ui.button("“" ~ item.title ~ "” önerisini gizle", type="submit", variant="ghost", size="sm", icon="x", icon_only=True) }}
+        </form>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="text-secondary dash-pad">Şu an gösterilecek öneri yok.</p>
+  {% endif %}
+{% endcall %}
+{% endif %}
+
+<div class="dash-grid">
+  {% for name, title in widgets %}
+  <section class="card dash-widget" id="widget-{{ name }}" aria-busy="true"
+           hx-get="{{ url_for('dashboard.widget', name=name) }}" hx-trigger="load" hx-swap="outerHTML">
+    <header class="card-header"><div class="card-heading"><h2 class="card-title">{{ title }}</h2></div></header>
+    <div class="card-body">
+      {{ ui.skeleton(4) }}
+      <p class="text-muted"><a href="{{ url_for('dashboard.widget', name=name) }}">Yüklenmezse bu kutuyu ayrı sayfada açın</a></p>
+    </div>
+  </section>
+  {% endfor %}
+</div>
+
+{% if onboarding.hidden and not onboarding.complete %}
+<form method="post" action="{{ url_for('dashboard.onboarding_show') }}">
+  {{ ui.csrf() }}
+  {{ ui.button("Başlangıç adımlarını yeniden göster", type="submit", variant="ghost", size="sm", icon="list-checks") }}
+</form>
+{% endif %}
+{% endblock %}

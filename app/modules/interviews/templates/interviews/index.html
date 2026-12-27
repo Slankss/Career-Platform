@@ -1,0 +1,86 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% block title %}Mülakat{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/interviews.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Mülakat"}]) }}{% endblock %}
+{% block actions %}
+  {% if stats.due %}{{ ui.button("Bugünkü tekrar", href=url_for("interviews.review"), icon="repeat") }}{% endif %}
+  {{ ui.button("Yeni soru seti", href=url_for("interviews.new_set"), variant="primary", icon="plus", attrs={"data-shortcut": "n"}) }}
+{% endblock %}
+{% block content %}
+{{ ui.page_header("Mülakat", subtitle="Soru setleri, günlük tekrar ve yaklaşan görüşmeleriniz.") }}
+<div class="grid-cards">
+  {{ ui.stat("Bugün tekrar edilecek", stats.due|number, hint="Zamanı gelen sorular", icon="repeat", tone="purple" if stats.due else None, href=url_for("interviews.review")) }}
+  {{ ui.stat("Henüz çalışılmamış", stats.new|number, hint=stats.total|number ~ " sorunun içinde", icon="circle-dashed") }}
+  {{ ui.stat("Bugün çalışılan", stats.today_done|number, hint="soru", icon="check") }}
+  {{ ui.stat("Seri", stats.streak|number ~ " gün", hint="Art arda çalışılan gün", icon="activity", tone="green" if stats.streak else None) }}
+</div>
+
+{% if upcoming or recent %}
+{% call ui.card("Görüşmeler", subtitle="Başvurularınıza eklediğiniz mülakatlar: yaklaşanlar ve son 30 günde yapılanlar", flush=True, class_="iv-section") %}
+  <ul class="list-rows iv-interviews">
+    {% for interview in upcoming %}
+    <li data-row>
+      <div class="iv-row-main">
+        <p class="iv-row-title"><a href="{{ url_for('interviews.day', interview_id=interview.id) }}">{{ interview.application.title }}</a>
+          {% if interview.application.company_label %}<span class="text-secondary">· {{ interview.application.company_label }}</span>{% endif %}</p>
+        <p class="iv-row-meta">{{ ui.status_chip("interview_kind", interview.kind) }}
+          <span class="mono">{{ interview.scheduled_at|dt }}</span> <span class="text-secondary">{{ ui.time(interview.scheduled_at) }}</span></p>
+      </div>
+      {{ ui.button("Görüşme günü", href=url_for("interviews.day", interview_id=interview.id), size="sm", icon="calendar-check") }}
+    </li>
+    {% endfor %}
+    {% for interview in recent %}
+    <li data-row>
+      <div class="iv-row-main">
+        <p class="iv-row-title"><a href="{{ url_for('interviews.day', interview_id=interview.id) }}">{{ interview.application.title }}</a>
+          {% if interview.application.company_label %}<span class="text-secondary">· {{ interview.application.company_label }}</span>{% endif %}</p>
+        <p class="iv-row-meta">{{ ui.status_chip("interview_outcome", interview.outcome) }}
+          <span class="mono">{{ interview.scheduled_at|dt }}</span> <span class="text-secondary">yapıldı</span></p>
+      </div>
+      {{ ui.button("Değerlendirme yaz", href=url_for("interviews.day", interview_id=interview.id) ~ "#degerlendirme", size="sm", variant="ghost", icon="notebook-pen") }}
+    </li>
+    {% endfor %}
+  </ul>
+{% endcall %}
+{% endif %}
+
+{% call ui.filter_bar(q=q, placeholder="Soru seti ara", label="Soru setlerinde ara") %}{% endcall %}
+
+{% if page.items %}
+  {% call ui.data_table([{"label": "Set"}, {"label": "Soru", "numeric": True}, {"label": "Bugün tekrar", "numeric": True},
+                         {"label": "İyi bilinen", "numeric": True, "low": True}, {"label": "Güncelleme", "low": True},
+                         "Görünürlük", {"label": "Eylemler", "hidden": True}], caption="Soru setleri") %}
+    {% for row in page.items %}
+    {% set numbers = set_stats[row.id] %}
+    <tr>
+      <td class="cell-primary"><a href="{{ url_for('interviews.set_detail', id=row.id) }}">{{ row.title }}</a></td>
+      <td class="num">{{ numbers.total|number }}</td>
+      <td class="num">{{ numbers.due|number }}</td>
+      <td class="num col-low">{{ numbers.mastered|number }}</td>
+      <td class="col-low">{{ ui.time(row.updated_at) }}</td>
+      <td>{{ ui.status_chip("visibility", row.visibility) }}</td>
+      <td class="cell-actions">
+        {{ ui.dropdown("Set eylemleri: " ~ row.title, [
+            {"label": "Çalış", "href": url_for("interviews.practice", id=row.id, mode="all"), "icon": "play"},
+            {"label": "Şirket araştırması ve hazırlık", "href": url_for("interviews.brief", id=row.id), "icon": "building-2"},
+            {"label": "Düzenle", "href": url_for("interviews.edit_set", id=row.id), "icon": "pencil", "attrs": {"data-shortcut-row": "e"}},
+            {"divider": True},
+            {"label": "Sil", "post": url_for("interviews.delete_set", id=row.id), "icon": "trash-2", "danger": True,
+             "confirm": "«" ~ row.title ~ "» seti ve içindeki " ~ numbers.total ~ " soru, yanıt notlarınızla birlikte kalıcı olarak silinecek."},
+          ], icon="ellipsis", icon_only=True, size="sm") }}
+      </td>
+    </tr>
+    {% endfor %}
+  {% endcall %}
+  {{ ui.pagination(page) }}
+{% elif q %}
+  {{ ui.empty_state("Aramaya uyan set yok", "Arama sözcüğünü değiştirin.", icon="search",
+                    action_label="Aramayı temizle", action_href=url_for("interviews.index"), action_icon="x") }}
+{% else %}
+  {% call ui.empty_state("Henüz soru setiniz yok", "Başvurduğunuz ilana ve alanınıza göre hazır bir soru seti oluşturun; ardından her gün birkaç dakikada tekrar edin.",
+                         icon="messages-square", action_label="Yeni soru seti", action_href=url_for("interviews.new_set")) %}
+    {{ ui.button("Önce bir STAR hikâyesi yaz", href=url_for("interviews.new_story"), variant="ghost", icon="star") }}
+  {% endcall %}
+{% endif %}
+{% endblock %}

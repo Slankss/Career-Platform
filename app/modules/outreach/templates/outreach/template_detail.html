@@ -1,0 +1,110 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "outreach/_macros.html" as parts %}
+{% block title %}{{ template.name }}{% endblock %}
+{% block head %}{{ parts.assets() }}{% endblock %}
+{% block breadcrumb %}
+{% if is_owner %}
+{{ ui.breadcrumb([{"label": "Outreach", "href": url_for("outreach.index")}, {"label": "Şablonlar ve ekler", "href": url_for("outreach.templates")}, {"label": template.name}]) }}
+{% else %}
+{{ ui.breadcrumb([{"label": "Outreach", "href": url_for("outreach.index")}, {"label": "Yayınlanan şablon"}, {"label": template.name}]) }}
+{% endif %}
+{% endblock %}
+{% block actions %}
+  {% if is_owner %}{{ ui.button("Düzenle", href=url_for("outreach.template_edit", id=template.id), variant="primary", icon="pencil", attrs={"data-shortcut": "e"}) }}{% endif %}
+{% endblock %}
+{% block content %}
+{% call ui.page_header(template.name, overline="E-posta şablonu") %}
+  {% if is_owner and template.is_default %}{{ ui.chip("Varsayılan", tone="blue", icon="star") }}{% endif %}
+  {{ ui.chip("İngilizce" if template.language == "en" else "Türkçe", tone="gray", icon="languages") }}
+  {{ ui.publish_button("mail_template", template, confirm_message="Şablonun adı, konusu ve metni tüm kullanıcılara salt-okunur görünecek. Ekleriniz, posta hesabınız ve gönderim geçmişiniz paylaşılmaz; metinde kişisel bilgi kalmadığından emin olun.") }}
+{% endcall %}
+
+{% if not is_owner %}
+  {{ ui.alert("Bu şablonu başka bir kullanıcı yayınladı; salt-okunur görüyorsunuz. Kullanmak için kendi alanınıza kopyalayın. Kopyaya yalnız metin gelir, ekler gelmez.", tone="info") }}
+{% endif %}
+{% if unknown %}
+  {% call ui.alert(tone="warning", title="Tanınmayan değişken var") %}
+    <p>{% for name in unknown %}<span class="mono">{{ "{{" ~ name ~ "}}" }}</span>{% if not loop.last %}, {% endif %}{% endfor %} tanınmıyor. Bu şablonla ileti gönderilmez; değişkeni düzeltin.</p>
+  {% endcall %}
+{% endif %}
+{% if missing %}
+  {% call ui.alert(tone="danger", title="Ek dosyası bulunamıyor") %}
+    <p>{% for item in missing %}<span class="mono">{{ item.filename }}</span>{% if not loop.last %}, {% endif %}{% endfor %} diskte yok. Bu şablonla giden iletiler eksiz gönderilmez, başarısız olur. Dosyayı <a href="{{ url_for('outreach.templates') }}#ekler">yeniden yükleyin</a> ve şablona ekleyin.</p>
+  {% endcall %}
+{% endif %}
+
+<div class="outreach-editor">
+  <div class="stack">
+    {{ ui.code_block(template.subject, mode="source", title="Konu") }}
+    {{ ui.code_block(template.body, mode="source", title="İleti metni") }}
+  </div>
+  <div class="stack">
+    {% call ui.card("Önizleme") %}
+      {% if companies %}
+      <form method="get" class="field">
+        <label class="field-label" for="preview-company">Şu şirkete göre göster</label>
+        <select class="form-select" id="preview-company" name="company_id" data-autosubmit>
+          <option value="">Örnek değerler</option>
+          {% for company in companies %}<option value="{{ company.id }}"{% if company.id == company_id %} selected{% endif %}>{{ company.name }}</option>{% endfor %}
+        </select>
+      </form>
+      {% endif %}
+      <div class="outreach-preview">{% include "outreach/_preview.html" %}</div>
+      {% if can_suggest_opening and companies %}
+      {% if company_id and companies|selectattr("id", "equalto", company_id)|list %}
+      <form method="post" action="{{ url_for('outreach.template_opening', id=template.id) }}" class="outreach-opening">
+        {{ ui.csrf() }}
+        <input type="hidden" name="company_id" value="{{ company_id }}">
+        {{ ui.button("Giriş cümlesi öner", type="submit", icon="sparkles", size="sm") }}
+        <span class="field-help">Bu şirkete özel tek cümlelik bir giriş hazırlanır. Kendiliğinden gönderilmez; beğenirseniz şablona siz eklersiniz.</span>
+      </form>
+      {% else %}
+      <p class="field-help outreach-opening">Bir şirket seçerseniz o şirkete özel tek cümlelik giriş önerisi de alabilirsiniz.</p>
+      {% endif %}
+      {% endif %}
+      {% if opening_run %}
+        {% if opening_run.result and opening_run.result.opening %}
+        {{ ui.code_block(opening_run.result.opening, title="Önerilen giriş cümlesi") }}
+        <p class="field-help">Öneri CV'niz ve şirket kaydınızdan üretildi; göndermeden önce okuyun ve doğruluğunu kendiniz denetleyin.</p>
+        {% else %}
+        {{ ui.task_log(opening_run) }}
+        {% endif %}
+      {% endif %}
+    {% endcall %}
+
+    {% if is_owner %}
+    {% call ui.card("Ekler ve kullanım") %}
+      {% if template.attachments %}
+      <ul class="outreach-list">
+        {% for item in template.attachments %}
+        <li class="outreach-attachment">{{ ui.icon("paperclip") }}<a class="mono" href="{{ url_for('outreach.attachment_download', id=item.id) }}">{{ item.filename }}</a><span class="text-muted mono">{{ parts.file_size(item.size) }}</span></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="text-muted">Bu şablona ek bağlı değil.</p>
+      {% endif %}
+      {{ ui.meta_list([("Kullanan kampanya", usage.campaigns|number), ("Bağlı etiket", usage.tags|number), ("Son değişiklik", template.updated_at|dt)]) }}
+      <div class="cluster">
+        <form method="post" action="{{ url_for('outreach.template_duplicate', id=template.id) }}">
+          {{ ui.csrf() }}
+          {{ ui.button("Çoğalt", type="submit", icon="copy", size="sm") }}
+        </form>
+        {% if not template.is_default %}
+        <form method="post" action="{{ url_for('outreach.template_default', id=template.id) }}">
+          {{ ui.csrf() }}
+          <input type="hidden" name="next" value="{{ url_for('outreach.template_detail', id=template.id) }}">
+          {{ ui.button("Varsayılan yap", type="submit", icon="star", size="sm") }}
+        </form>
+        {% endif %}
+        {{ ui.spacer() }}
+        <form method="post" action="{{ url_for('outreach.template_delete', id=template.id) }}">
+          {{ ui.csrf() }}
+          {{ ui.button("Sil", type="submit", variant="danger", icon="trash-2", size="sm", attrs={"data-confirm": "“" ~ template.name ~ "” şablonu silinecek. Bu şablonu " ~ usage.campaigns ~ " kampanya ve " ~ usage.tags ~ " etiket kullanıyor; onlar varsayılan şablona döner. Gönderilmiş iletiler etkilenmez.", "data-confirm-title": "Şablonu sil", "data-confirm-label": "Sil", "data-confirm-danger": ""}) }}
+        </form>
+      </div>
+    {% endcall %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

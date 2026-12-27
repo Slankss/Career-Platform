@@ -1,0 +1,24 @@
+{% extends "layouts/auth.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Giriş yap{% endblock %}
+
+{% block content %}
+<section class="auth-card" aria-labelledby="auth-title">
+  <p class="overline" aria-hidden="true">// oturum</p>
+  <h1 id="auth-title">Giriş yap</h1>
+  {% if error %}{{ ui.alert(error, tone="danger", role="alert", class_="form-error") }}{% endif %}
+  <form method="post" action="{{ url_for('auth.login') }}" novalidate class="auth-form">
+    {{ form.hidden_tag() }}
+    {{ ui.field(form.email, attrs={"autofocus": True}, mono=True) }}
+    {{ ui.field(form.password) }}
+    {{ ui.button("Giriş yap", type="submit", variant="primary", class_="btn-block") }}
+  </form>
+  {% if registration_mode == "open" %}
+  <p class="auth-alt">Hesabınız yok mu? <a href="{{ url_for('auth.register') }}">Kayıt olun</a></p>
+  {% elif registration_mode == "invite" %}
+  <p class="auth-alt">Kayıt yalnızca davet bağlantısıyla yapılır.</p>
+  {% endif %}
+  <p class="auth-alt">Parolanızı mı unuttunuz? Yöneticinizden parola sıfırlama bağlantısı isteyin.</p>
+</section>
+{% endblock %}

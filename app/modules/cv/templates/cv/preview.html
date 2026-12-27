@@ -1,0 +1,73 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "cv/_macros.html" as cv %}
+{% block title %}Önizleme · {{ resume.name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/cv.css') }}">{% endblock %}
+{% block breadcrumb %}
+  {{ ui.breadcrumb([{"label": "CV", "href": url_for("cv.index")},
+                    {"label": resume.name, "href": url_for("cv.edit", id=resume.id)}, {"label": "Önizleme"}]) }}
+{% endblock %}
+{% block actions %}
+  {{ ui.button("Düzenle", href=url_for("cv.edit", id=resume.id), icon="pencil", attrs={"data-shortcut": "e"}) }}
+{% endblock %}
+{% block content %}
+{% call ui.page_header(resume.name, subtitle="İçeriği denetleyin, görünümü seçin, sonra PDF sürümü oluşturun.", overline="Önizleme ve çıktı") %}{% endcall %}
+<div class="cv-preview">
+  <div class="cv-preview-main">
+    {{ cv.document_preview(document) }}
+    <p class="field-help">Bu önizleme içeriği ve bölüm sırasını gösterir. Sayfa düzeni, yazı tipi ve renk PDF'te «{{ template.label }}» şablonuna göre oluşur.</p>
+  </div>
+  <div class="cv-preview-side stack">
+    {% call ui.card("PDF sürümü oluştur", subtitle="Sürüm, CV'nin o anki halinin değişmez kopyasıdır; başvurularınıza bu sürümü bağlarsınız.") %}
+      <form method="post" action="{{ url_for('cv.version_create', id=resume.id) }}" novalidate>
+        {{ version_form.hidden_tag() }}
+        {{ ui.field(version_form.label, attrs={"placeholder": "Örnek: Mart başvuruları"}) }}
+        {% call ui.form_actions() %}
+          {{ ui.button("Sürüm oluştur ve PDF üret", type="submit", variant="primary", icon="file-check") }}
+        {% endcall %}
+      </form>
+      {% if versions %}
+      <h3 class="cv-subhead">Son sürümler</h3>
+      <ul class="list-rows">
+        {% for version in versions %}
+        <li>
+          <a href="{{ url_for('cv.version_detail', id=version.id) }}">{{ version.label }}</a>
+          <span class="text-secondary">{{ ui.time(version.created_at) }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      <p><a href="{{ url_for('cv.versions', resume_id=resume.id) }}">Tüm sürümler</a></p>
+      {% endif %}
+    {% endcall %}
+
+    {% call ui.card("Diğer biçimler", subtitle="Kaydedilmiş son halden, hemen indirilir.") %}
+      <div class="cluster">
+        {{ ui.button("Word (DOCX)", href=url_for("cv.export", id=resume.id, fmt="docx"), icon="file-down") }}
+        {{ ui.button("Düz metin", href=url_for("cv.export", id=resume.id, fmt="txt"), icon="text") }}
+        {{ ui.button("JSON Resume", href=url_for("cv.export", id=resume.id, fmt="json"), icon="file-json") }}
+      </div>
+      <p class="field-help">DOCX sade ve tek sütunludur; başvuru formlarına metin yapıştırmak için düz metni kullanın.</p>
+    {% endcall %}
+
+    {% call ui.card("Görünüm") %}
+      <form method="post" action="{{ url_for('cv.settings', id=resume.id) }}" novalidate>
+        {{ form.hidden_tag() }}
+        {{ ui.field(form.name) }}
+        {{ ui.field(form.language) }}
+        {{ ui.field(form.template_key, help=template.description) }}
+        {{ ui.field(form.accent, help="Başlıklarda kullanılır; Klasik ve Kompakt şablonlar siyah kalır.") }}
+        {{ ui.field(form.font, help="Serifli ve akademik seçenekler her sunucuda aynı çıkar.") }}
+        {% call ui.form_actions() %}
+          {{ ui.button("Görünümü kaydet", type="submit", variant="primary") }}
+        {% endcall %}
+      </form>
+    {% endcall %}
+
+    {% if hints.hints %}
+    {% call ui.card("Doluluk ipuçları", subtitle="Öneridir; puan değildir.") %}
+      {{ cv.hints_panel(resume, hints) }}
+    {% endcall %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

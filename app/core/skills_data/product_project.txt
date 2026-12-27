@@ -1,0 +1,59 @@
+# Ürün ve proje yönetimi
+
+[Yöntemler]
+Proje yönetimi | project management, proje yöneticiliği
+Program yönetimi | program management
+Proje portföy yönetimi | project portfolio management
+Ürün yönetimi | product management, ürün yöneticiliği
+Ürün sahipliği | product ownership, product owner, ürün sahibi
+Agile | çevik metodolojiler, agile methodologies, çevik yöntemler, çevik yazılım geliştirme
+Scrum | scrum master
+Kanban
+Waterfall | şelale modeli, waterfall methodology
+Yalın yönetim | lean management, lean methodology, =~Lean
+OKR | okrs, objectives and key results
+KPI | kpi takibi, kpis, performans göstergeleri, anahtar performans göstergeleri
+=PMO | proje yönetim ofisi
+Dijital dönüşüm | digital transformation
+
+[Planlama ve analiz]
+Yol haritası | roadmap, product roadmap, ürün yol haritası, roadmapping
+Backlog yönetimi | backlog management, product backlog, backlog grooming
+Kullanıcı hikâyeleri | user stories, kullanıcı hikayeleri, user story
+Gereksinim analizi | requirements analysis, ihtiyaç analizi, requirements gathering
+İş analizi | business analysis, iş analistliği
+Paydaş yönetimi | stakeholder management
+Risk yönetimi | risk management
+Değişim yönetimi | change management, değişiklik yönetimi
+Kapsam yönetimi | scope management
+Bütçe yönetimi | budget management, bütçe takibi
+Kaynak planlama | resource planning, kaynak yönetimi, resource management
+Sprint planlama | sprint planning
+Sürüm yönetimi | release management
+Ürün keşfi | product discovery
+Ürün stratejisi | product strategy
+Pazara giriş stratejisi | go-to-market, go to market, gtm stratejisi
+Rakip analizi | competitive analysis, rekabet analizi
+Ürün analitiği | product analytics, mixpanel, amplitude
+=MVP | minimum viable product
+Fizibilite çalışması | feasibility study, fizibilite
+UAT | user acceptance testing, kullanıcı kabul testi
+Süreç iyileştirme | process improvement, süreç geliştirme, process optimization
+İş süreçleri yönetimi | business process management, süreç yönetimi
+BPMN | business process modeling, iş süreçleri modelleme
+Gantt şeması | gantt chart, gantt
+Maliyet-fayda analizi | cost benefit analysis, fayda maliyet analizi
+Önceliklendirme | prioritization, prioritisation
+
+[Araçlar]
+MS Project | microsoft project
+Asana
+Trello
+Monday.com
+ClickUp
+=~Notion
+=Miro
+Smartsheet
+Primavera | primavera p6, oracle primavera
+Azure Boards
+Productboard

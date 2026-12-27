@@ -1,0 +1,56 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}{{ company.name }} · Şirketler{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/companies.css') }}">{% endblock %}
+
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Şirketler", "href": url_for("companies.index")}, {"label": company.name}]) }}{% endblock %}
+
+{% block actions %}
+{{ ui.dropdown("Şirket işlemleri", [
+    {"label": "Gönderime kapat" if company.is_enabled else "Gönderime aç", "post": url_for("companies.toggle", id=company.id), "icon": "circle-slash" if company.is_enabled else "circle-check"},
+    {"label": "Benzer kayıtları bul", "href": url_for("companies.duplicates"), "icon": "git-merge"},
+    {"divider": True},
+    {"label": "Sil", "post": url_for("companies.delete", id=company.id), "icon": "trash-2", "danger": True,
+     "confirm": "“" ~ company.name ~ "”, " ~ counts.contacts ~ " kişisi ve " ~ counts.notes ~ " notuyla birlikte kalıcı olarak silinecek. Gönderim geçmişi korunur."},
+  ], icon="ellipsis") }}
+{{ ui.button("Düzenle", href=url_for("companies.edit", id=company.id), variant="primary", icon="pencil", attrs={"data-shortcut": "e"}) }}
+{% endblock %}
+
+{% block tabs %}
+{{ ui.tabs([
+    {"key": "overview", "label": "Özet", "href": url_for("companies.detail", id=company.id), "icon": "building-2"},
+    {"key": "contacts", "label": "Kişiler", "href": url_for("companies.detail", id=company.id, tab="contacts"), "count": counts.contacts, "icon": "contact"},
+    {"key": "outreach", "label": "Gönderim geçmişi", "href": url_for("companies.detail", id=company.id, tab="outreach"), "count": counts.messages, "icon": "send"},
+    {"key": "applications", "label": "Başvurular ve ilanlar", "href": url_for("companies.detail", id=company.id, tab="applications"), "count": counts.applications + counts.jobs, "icon": "briefcase"},
+    {"key": "notes", "label": "Araştırma notları", "href": url_for("companies.detail", id=company.id, tab="notes"), "count": counts.notes, "icon": "sticky-note"},
+  ], active=tab, label="Şirket bölümleri") }}
+{% endblock %}
+
+{% block content %}
+{% call ui.page_header(company.name, subtitle=company.city) %}
+  {% if not company.is_enabled %}{{ ui.status_chip("message", "disabled", label="Gönderime kapalı") }}{% endif %}
+  {% if counts.replies %}{{ ui.status_chip("message", "replied") }}{% endif %}
+  {{ ui.publish_button("company", company, next=request.full_path, confirm_message="Kurum bilgisi ve " ~ shared_addresses ~ " e-posta adresi tüm kullanıcılara salt-okunur görünecek. Notlarınız, etiketleriniz, önceliğiniz, kişi adları ve gönderim geçmişiniz paylaşılmaz.") }}
+{% endcall %}
+
+{% if not company.is_enabled %}
+{{ ui.alert("Bu şirketin sonradan eklenenler dahil hiçbir adresine toplu e-posta gönderilmez. Başvuru ve not tutmaya devam edebilirsiniz.", tone="warning", title="Şirket gönderime kapalı") }}
+{% endif %}
+
+{% if company.is_published %}
+{% call ui.alert("Kurum bilgisi ve " ~ shared_addresses ~ " etkin adres tüm kullanıcılara görünüyor. Notlarınız, etiketleriniz, önceliğiniz, kişi adları ve gönderim geçmişiniz paylaşılmaz; araştırma notları yalnız siz yayınlarsanız görünür.", tone="info", title="Bu şirket yayında") %}
+  {% if private_notes %}
+  <form method="post" action="{{ url_for('companies.notes_publish', id=company.id) }}" class="co-inline-form">
+    {{ ui.csrf() }}
+    <input type="hidden" name="action" value="publish">
+    <input type="hidden" name="next" value="{{ request.full_path }}">
+    <button type="submit" class="btn btn-secondary btn-sm" {{ ui.confirm(private_notes ~ " araştırma notu başlığı, metni ve kaynak bağlantısıyla tüm kullanıcılara salt-okunur görünecek.", title="Notları da yayınla", label="Yayınla") }}>{{ ui.icon("share-2", size="sm") }}<span class="btn-label">Notları da yayınla</span></button>
+    <span class="field-help">Yayında olmayan {{ private_notes }} araştırma notunuz var.</span>
+  </form>
+  {% endif %}
+{% endcall %}
+{% endif %}
+
+{% include "companies/_tab_" ~ tab ~ ".html" %}
+{% endblock %}

@@ -1,0 +1,12 @@
+{# Terminal görünümlü etkinlik günlüğü. Satır: service.ActivityLine (at, label, level, message, url). #}
+{% macro activity_log(lines, label="Etkinlik günlüğü") -%}
+<ol class="task-log-lines dash-log" role="list" aria-label="{{ label }}">
+  {% for line in lines %}
+  <li class="log-line dash-log-line log-{{ line.level }}">
+    <time class="log-time" datetime="{{ line.at|dt_iso }}" title="{{ line.at|dt }}" data-reltime>{{ line.at|reltime }}</time>
+    <span class="log-level">{{ line.label }}</span>
+    <span class="log-message">{% if line.url %}<a href="{{ line.url }}">{{ line.message }}</a>{% else %}{{ line.message }}{% endif %}</span>
+  </li>
+  {% endfor %}
+</ol>
+{%- endmacro %}

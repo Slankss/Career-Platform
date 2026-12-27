@@ -1,0 +1,29 @@
+{
+  "totalCount": 2,
+  "jobs": [
+    {
+      "title": "<b>Muhasebe</b> Uzmanı",
+      "location": "İstanbul",
+      "snippet": "Genel <b>muhasebe</b> kayıtlarını tutacak, e-fatura süreçlerini yürütecek ...",
+      "salary": "45.000 - 60.000 TL",
+      "source": "ornek-ilan-sitesi.com",
+      "type": "Tam zamanlı",
+      "link": "https://tr.jooble.org/desc/1234567890123456789?ckey=muhasebe&utm_source=api",
+      "company": "Örnek Mali Müşavirlik",
+      "updated": "2026-12-20T00:00:00.0000000",
+      "id": 1234567890123456789
+    },
+    {
+      "title": "Ön Muhasebe Elemanı",
+      "location": "Ankara",
+      "snippet": "Cari hesap takibi ...",
+      "salary": "",
+      "source": "baska-site.com",
+      "type": "",
+      "link": "https://tr.jooble.org/desc/-987654321",
+      "company": "",
+      "updated": "2026-12-01T00:00:00.0000000",
+      "id": -987654321
+    }
+  ]
+}

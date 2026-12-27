@@ -1,0 +1,34 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "interviews/_macros.html" as parts %}
+{% set heading = "Soruyu düzenle" if question else "Yeni soru" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/interviews.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Mülakat", "href": url_for("interviews.index")}, {"label": question_set.title, "href": url_for("interviews.set_detail", id=question_set.id)}, {"label": heading}]) }}{% endblock %}
+{% block content %}
+{% call ui.page_header(heading) %}{% if question %}{{ parts.source_chip(question) }}{% endif %}{% endcall %}
+<form method="post" novalidate class="stack">
+  {{ form.hidden_tag() }}
+  <input type="hidden" name="next" value="{{ back_url }}">
+  {% call ui.card("Soru") %}
+    {{ ui.field(form.text, attrs={"rows": 3, "autofocus": True, "placeholder": "ör. Önceliklerinizi nasıl belirlersiniz?"}) }}
+    <div class="grid-2">
+      {{ ui.field(form.category) }}
+      {{ ui.field(form.topic, attrs={"placeholder": "ör. Takım çalışması"}) }}
+    </div>
+  {% endcall %}
+  {% call ui.card("Yanıt", subtitle="İskelet sorularla birlikte paylaşılabilir; notlarınız ve bağladığınız hikâye yalnız sizindir.") %}
+    {{ ui.field(form.hint, attrs={"rows": 4}) }}
+    {{ ui.field(form.answer_notes, attrs={"rows": 8}) }}
+    {{ ui.field(form.story_id, help="Davranışsal sorularda yanıtınızı bir STAR hikâyesine bağlayın; çalışırken hikâye yanıtla birlikte açılır.") }}
+    {% if form.story_id.choices|length <= 1 %}
+    <p class="form-text">Henüz hikâyeniz yok. {{ ui.button("STAR hikâyesi yaz", href=url_for("interviews.new_story"), variant="ghost", size="sm", icon="star") }}</p>
+    {% endif %}
+  {% endcall %}
+  {% call ui.form_actions() %}
+    {{ ui.button("Kaydet", type="submit", variant="primary", attrs={"data-shortcut": "save"}) }}
+    {% if not question %}{{ ui.button("Kaydet ve yeni soru ekle", type="submit", attrs={"name": "again", "value": "1"}) }}{% endif %}
+    {{ ui.button("Vazgeç", href=back_url, variant="ghost") }}
+  {% endcall %}
+</form>
+{% endblock %}

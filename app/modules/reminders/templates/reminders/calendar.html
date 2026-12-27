@@ -1,0 +1,26 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% block title %}Takvim bağlantısı{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/reminders.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Hatırlatmalar", "href": url_for("reminders.index")}, {"label": "Takvim bağlantısı"}]) }}{% endblock %}
+{% block content %}
+{% call ui.page_header("Takvim bağlantısı", subtitle="Hatırlatmalarınızı ve mülakatlarınızı telefonunuzdaki ya da bilgisayarınızdaki takvim uygulamasında görün.") %}{% endcall %}
+
+{% call ui.card("Abonelik adresi") %}
+  <p>Takvim uygulamanızda “adresle takvim ekle” ya da “takvime abone ol” seçeneğine bu adresi yapıştırın. Takvim, değişiklikleri kendiliğinden alır.</p>
+  <div class="feed-url">
+    <code class="mono" id="feed-url">{{ feed_url }}</code>
+    {{ ui.copy_button(target="#feed-url", label="Adresi kopyala") }}
+  </div>
+  <p class="text-secondary">Beslemede son 30 günün ve sonrasının hatırlatmaları ile iptal edilmemiş mülakatlar bulunur. Takvim uygulamaları adresi genellikle birkaç saatte bir yeniler.</p>
+{% endcall %}
+
+{% call ui.card("Bağlantıyı yenile") %}
+  {{ ui.alert("Bu adresi bilen herkes hatırlatma ve mülakat başlıklarınızı görebilir; oturum açmak gerekmez. Adresi başkasıyla paylaşmayın.", tone="warning", title="Adres gizli tutulmalı") }}
+  <p>Adresin başkasının eline geçtiğini düşünüyorsanız yenileyin. Yeni adresi takvim uygulamanıza yeniden eklemeniz gerekir.</p>
+  <form method="post" action="{{ url_for('reminders.calendar_regenerate') }}">
+    {{ ui.csrf() }}
+    <button type="submit" class="btn btn-danger" {{ ui.confirm("1 takvim bağlantısı yenilenecek. Eski adres hemen çalışmaz olur; bu adrese abone olan takvimler güncelleme alamaz.", title="Takvim bağlantısını yenile", danger=True, label="Yenile") }}>{{ ui.icon("refresh-cw") }}<span class="btn-label">Bağlantıyı yenile</span></button>
+  </form>
+{% endcall %}
+{% endblock %}

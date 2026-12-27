@@ -1,0 +1,22 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "dashboard/_log.html" as logs %}
+
+{% block title %}Son etkinlikler · Pano{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/dashboard.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Pano", "href": url_for("dashboard.index")}, {"label": "Son etkinlikler"}]) }}{% endblock %}
+
+{% block content %}
+{% call ui.page_header("Son etkinlikler", subtitle="Başvuru olayları, gönderilen e-postalar, gelen yanıtlar ve biten arka plan işleri; yeniden eskiye.") %}{% endcall %}
+
+{% if lines %}
+  {% call ui.card(flush=True) %}
+    {{ logs.activity_log(lines, label="Etkinlik günlüğü, " ~ page.total ~ " satır") }}
+  {% endcall %}
+  {{ ui.pagination(page) }}
+{% else %}
+  {{ ui.empty_state("Henüz etkinlik yok", "İlk başvurunuzu eklediğinizde ya da bir e-posta gönderdiğinizde günlük dolmaya başlar.", icon="activity",
+                    action_label="Başvuru ekle" if endpoint_exists("applications.new") else none,
+                    action_href=url_for("applications.new") if endpoint_exists("applications.new") else none) }}
+{% endif %}
+{% endblock %}

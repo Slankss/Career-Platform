@@ -1,0 +1,22 @@
+# Finans ve muhasebe alan bilgisi havuzu (başlangıç).
+
+@ accounting | Muhasebe | technical | Muhasebe, Maliyet muhasebesi, Yönetim muhasebesi, Borç hesapları, Alacak hesapları, Mutabakat, Faturalama, E-fatura, Dönem sonu kapanış, Mali tablolar, Tek düzen hesap planı, Vergi mevzuatı, VUK, Logo Tiger, Netsis, Luca, Mikro Yazılım
+Ay sonu kapanışında hangi adımları, hangi sırayla yaparsınız? || Which steps do you take at month-end close, and in what order? || Mutabakatlar, tahakkuklar, amortisman, kur değerleme, kontrol listesi, raporlama.
+Banka ve cari hesap mutabakatında fark çıktığında nasıl ilerlersiniz? || How do you proceed when a bank or account reconciliation does not match?
+Bilanço, gelir tablosu ve nakit akış tablosu birbirine nasıl bağlanır? || How are the balance sheet, income statement and cash flow statement linked?
+Tahakkuk esası ile nakit esası arasındaki fark nedir?
+KDV beyannamesi hazırlarken nelere dikkat edersiniz?
+Bir kayıtta hata fark ettiğinizde düzeltmeyi nasıl yaparsınız?
+Kullandığınız muhasebe programında en çok hangi işlemleri yapıyorsunuz?
+[ms] Kapanış süresini kısaltmak için ne yaptınız ya da ne yapardınız? || What have you done, or would you do, to shorten the close?
+[ms] Bağımsız denetim ya da vergi incelemesine nasıl hazırlanırsınız?
+
+@ finance | Finansal analiz ve planlama | technical | Finansal raporlama, Finansal analiz, Bütçeleme, Finansal tahminleme, Finansal planlama ve analiz, Finansal kontrol, Maliyet kontrolü, Hazine yönetimi, Finansal modelleme, Şirket değerleme, Finansal risk yönetimi, SAP FI/CO
+Bütçe ile gerçekleşen arasındaki sapmayı nasıl analiz edersiniz? || How do you analyse the variance between budget and actuals?
+Bir şirketin mali sağlığını hangi oranlarla değerlendirirsiniz? || Which ratios do you use to assess a company's financial health?
+Nakit akışını nasıl tahmin eder ve izlersiniz? || How do you forecast and monitor cash flow?
+Bir yatırım kararını değerlendirirken hangi yöntemleri kullanırsınız? || Which methods do you use to evaluate an investment decision? || Net bugünkü değer, iç verim oranı, geri ödeme süresi; varsayımların duyarlılığı.
+Kur ve faiz riskini nasıl yönetirsiniz?
+Hazırladığınız bir raporun yönetimin kararını etkilediği bir örnek verin.
+[ms] Finansal modeli kurarken varsayımları nasıl belgeler ve sınarsınız? || How do you document and test the assumptions in a financial model?
+[s] Finans ekibinde iç kontrolleri nasıl tasarlarsınız? || How do you design internal controls for a finance team?

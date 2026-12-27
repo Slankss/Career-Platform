@@ -1,0 +1,30 @@
+# Bulut ve altyapı alan bilgisi havuzu (başlangıç).
+
+@ systems | Sistem ve ağ yönetimi | technical | Linux, Windows Server, Sistem yönetimi, Sanallaştırma, VMware, Hyper-V, Group Policy, Microsoft 365, Ubuntu, Red Hat Enterprise Linux
+Yanıt vermeyen bir sunucuyu incelerken hangi sırayla nelere bakarsınız? || In what order do you check things on a server that has stopped responding? || Erişim, yük, bellek, disk, süreçler, günlükler, son değişiklik.
+Yedekleme düzenini nasıl kurarsınız ve yedeğin çalıştığını nasıl bilirsiniz? || How do you set up backups, and how do you know they work?
+DNS çözümlemesi nasıl çalışır? || How does DNS resolution work?
+Yama ve güncelleme sürecini kesinti yaratmadan nasıl yürütürsünüz? || How do you run patching without causing downtime?
+Kullanıcı ve yetki yönetimini nasıl düzenlersiniz? || How do you organise user and permission management?
+Disk dolduğunda ya da bellek tükendiğinde nasıl ilerlersiniz? || How do you proceed when a disk fills up or memory runs out?
+
+@ cloud | Bulut platformları | technical | AWS, Microsoft Azure, Google Cloud, Amazon EC2, OpenStack, Oracle Cloud
+Bir uygulamayı buluta taşırken hangi kararları vermeniz gerekir? || What decisions do you have to make when moving an application to the cloud?
+Yüksek erişilebilirlik ile felaket kurtarma arasındaki fark nedir? || What is the difference between high availability and disaster recovery?
+Bulut maliyetini nasıl izler ve düşürürsünüz? || How do you monitor and reduce cloud cost?
+Sanal ağ, alt ağ ve güvenlik gruplarını nasıl tasarlarsınız? || How do you design virtual networks, subnets and security groups?
+[ms] Sunucusuz, konteyner ve sanal makine arasında nasıl seçim yaparsınız? || How do you choose between serverless, containers and virtual machines?
+
+@ devops | Otomasyon ve teslimat | technical | DevOps, CI/CD, Docker, Kubernetes, Helm, Terraform, Ansible, Jenkins, GitHub Actions, OpenShift
+Kurduğunuz ya da kullandığınız bir CI/CD hattını anlatın. || Describe a CI/CD pipeline you built or used.
+Altyapıyı kodla tanımlamak ne kazandırır, hangi riskleri getirir? || What does infrastructure as code give you, and what risks does it bring?
+Konteyner ile sanal makine arasındaki fark nedir? || What is the difference between a container and a virtual machine?
+Kubernetes'te bir pod sürekli yeniden başlıyorsa nasıl incelersiniz? || How do you investigate a pod that keeps restarting in Kubernetes?
+Kesintisiz dağıtım için hangi yöntemleri kullanırsınız? || Which strategies do you use for zero-downtime deployment? || Mavi-yeşil, kanarya, kademeli güncelleme; geri dönüş planı.
+[ms] Gizli bilgileri ve yapılandırmayı ortamlar arasında nasıl yönetirsiniz? || How do you manage secrets and configuration across environments?
+
+@ observability | İzleme ve güvenilirlik | technical | Prometheus, Grafana, Datadog, Zabbix, ELK Stack, OpenTelemetry, Nagios, New Relic
+Bir hizmet için neyi izler, hangi durumda alarm üretirsiniz? || What do you monitor for a service, and when do you alert?
+Gece gelen bir alarmı nasıl ele alırsınız? || How do you handle an alert that fires at night?
+Kesinti sonrası değerlendirmeyi nasıl yaparsınız? || How do you run a post-outage review?
+[ms] Hizmet düzeyi hedefi (SLO) ve hata bütçesi kavramlarını açıklayın. || Explain service level objectives and error budgets.

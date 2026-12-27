@@ -1,0 +1,19 @@
+{# Kampanya etkinlik günlüğü (terminal görünümü). Kampanya etkinken 5 saniyede bir kendini yeniler; girdi kabul etmez. #}
+{% import "components/ui.html" as ui %}
+{% set lines = campaign.activity or [] %}
+{% set live = campaign.status in ("running", "scheduled") %}
+<section class="task-log" id="campaign-activity" aria-label="Kampanya etkinlik günlüğü"
+  {%- if live %} hx-get="{{ url_for('outreach.campaign_activity', id=campaign.id) }}" hx-trigger="every 5s" hx-swap="outerHTML"{% endif %}>
+  <header class="task-log-header">
+    <h3 class="task-log-title">Etkinlik günlüğü</h3>
+    {{ ui.status_chip("campaign", campaign.status) }}
+  </header>
+  <p class="task-log-summary">{% if live %}Günlük kendiliğinden yenilenir.{% else %}Son {{ lines|length }} satır.{% endif %}</p>
+  <ol class="task-log-lines" id="campaign-activity-lines" role="log" aria-live="off" aria-label="Etkinlik satırları" tabindex="0">
+    {% for line in lines %}
+    <li class="log-line log-{{ line.level }}" data-level="{{ line.level }}"><time class="log-time">{{ line.t|log_time }}</time><span class="log-level">{{ status_meta("log_level", line.level).label }}</span><span class="log-message">{{ line.msg }}</span></li>
+    {% else %}
+    <li class="log-line log-empty">Henüz etkinlik yok. Kampanya başladığında gönderimler burada görünür.</li>
+    {% endfor %}
+  </ol>
+</section>

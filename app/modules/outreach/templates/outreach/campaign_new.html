@@ -1,0 +1,117 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "outreach/_macros.html" as parts %}
+{% block title %}Yeni kampanya{% endblock %}
+{% block head %}{{ parts.assets() }}{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Outreach", "href": url_for("outreach.index")}, {"label": "Yeni kampanya"}]) }}{% endblock %}
+{% block content %}
+{% call ui.page_header("Yeni kampanya", subtitle="Önce kime yazılacağını seçin, sonra şablonu ve gönderim hızını belirleyin. Kampanya taslak olarak oluşur; siz başlatmadan hiçbir e-posta gitmez.") %}{% endcall %}
+
+{# Elle seçilenlerin hiçbiri bulunamadıysa seçim boş kalır; "0" kimliği bu durumu sonraki isteğe taşır. #}
+{% set company_ids_value = "0" if selection.unmatched else selection.company_ids|join(",") %}
+
+{# 1. adım: alıcı seçimi (GET formu; sayfa seçimle yeniden yüklenir, hiçbir şey kaydedilmez). #}
+{% call ui.card("1. Alıcılar", subtitle="Ölçütlerin hepsi birlikte uygulanır. Hiçbiri seçilmezse tüm şirketleriniz alınır.") %}
+  {% if selection.unmatched %}
+    {% call ui.alert(tone="warning", title="Seçilen kayıtlar bulunamadı", role="alert") %}
+      <p>Bu bağlantıdaki şirketler ya da etiketler bulunamadı (silinmiş olabilir). Yanlışlıkla herkese gönderim hazırlanmasın diye alıcı listesi boş bırakıldı. <a href="{{ url_for('outreach.new_campaign') }}">Seçimi sıfırla</a></p>
+    {% endcall %}
+  {% endif %}
+  <form method="get" action="{{ url_for('outreach.new_campaign') }}" class="stack">
+    {% if selection.unmatched and not selection.company_ids %}
+    <input type="hidden" name="company_ids" value="0">
+    {% endif %}
+    {% if selection.company_ids %}
+    <input type="hidden" name="company_ids" value="{{ selection.company_ids|join(',') }}">
+    <p>{{ ui.chip(selection.company_ids|length ~ " şirket elle seçildi", tone="blue", icon="building-2") }}
+      <a href="{{ url_for('outreach.new_campaign') }}">Seçimi kaldır</a></p>
+    {% endif %}
+    <div class="outreach-form-grid">
+      <div class="field">
+        <label class="field-label" for="sel-q">Şirket adında geçen</label>
+        <input type="search" id="sel-q" name="q" value="{{ selection.q }}" class="form-control" autocomplete="off">
+      </div>
+      <div class="field">
+        <label class="field-label" for="sel-city">Şehir</label>
+        <input type="text" id="sel-city" name="city" value="{{ selection.city }}" class="form-control" autocomplete="off">
+      </div>
+    </div>
+    {% if tags %}
+    <fieldset class="field field-group">
+      <legend class="field-label">Etiket</legend>
+      <div class="cluster">
+        {% for tag in tags %}
+        <div class="form-check">
+          <input type="checkbox" class="form-check-input" id="sel-tag-{{ tag.id }}" name="tag_ids" value="{{ tag.id }}"{% if tag.id in selection.tag_ids %} checked{% endif %}>
+          <label class="form-check-label" for="sel-tag-{{ tag.id }}">{{ tag.name }}</label>
+        </div>
+        {% endfor %}
+      </div>
+    </fieldset>
+    {% endif %}
+    <div class="field field-check form-check">
+      <input type="checkbox" class="form-check-input" id="sel-recontact" name="allow_recontact" value="1" aria-describedby="sel-recontact-help"{% if selection.allow_recontact %} checked{% endif %}>
+      <label class="form-check-label" for="sel-recontact">Daha önce yazdığım şirketlere yine de gönder</label>
+      <p class="field-help" id="sel-recontact-help">Kapalıyken, herhangi bir kampanyanızda e-posta gönderdiğiniz şirketler alınmaz.</p>
+    </div>
+    {% call ui.form_actions() %}
+      {{ ui.button("Seçimi uygula", type="submit", icon="filter") }}
+    {% endcall %}
+  </form>
+
+  <div class="outreach-plan" aria-live="polite">
+    <p class="outreach-plan-total"><strong class="mono">{{ plan.recipients|length|number }}</strong> adrese, <strong class="mono">{{ plan.company_count|number }}</strong> şirkete gönderilecek
+      <span class="text-muted">(seçime uyan {{ plan.companies_total|number }} şirket içinden)</span></p>
+    {% if plan.excluded_rows %}
+    <p class="overline">Dışarıda bırakılanlar</p>
+    <ul class="outreach-excluded">
+      {% for row in plan.excluded_rows %}
+      <li><span class="mono">{{ row.count|number }}</span> {{ row.unit }} · {{ row.label }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if sample %}
+    <details class="outreach-sample">
+      <summary>İlk {{ sample|length }} alıcıyı göster (öncelik sırasıyla)</summary>
+      <ol>
+        {% for item in sample %}<li><span class="mono">{{ item.contact.email }}</span> · {{ item.company.name }}</li>{% endfor %}
+      </ol>
+    </details>
+    {% endif %}
+  </div>
+{% endcall %}
+
+{# 2. adım: şablon, hesap ve hız (POST; seçim gizli alanlarla aynen taşınır). #}
+{% call ui.card("2. Şablon ve gönderim ayarları") %}
+  {% if not has_account %}
+    {{ ui.empty_state("Posta hesabı yok", "Kampanya oluşturmak için önce e-postaların gönderileceği hesabı ekleyin.", icon="at-sign",
+                      action_label="Posta hesabı ekle", action_href=url_for("outreach.account_new"), compact=True) }}
+  {% elif not has_template %}
+    {{ ui.empty_state("E-posta şablonu yok", "Kampanya bir şablondan gönderilir. Önce şablonunuzu yazın.", icon="file-text",
+                      action_label="Şablon yaz", action_href=url_for("outreach.template_new"), compact=True) }}
+  {% elif not plan.recipients %}
+    {{ ui.alert("Bu seçimle gönderilecek adres yok. Yukarıdan seçimi değiştirin.", tone="warning") }}
+  {% else %}
+  <form method="post" action="{{ url_for('outreach.new_campaign') }}" class="stack" novalidate>
+    {{ form.hidden_tag() }}
+    <input type="hidden" name="company_ids" value="{{ company_ids_value }}">
+    {% for tag_id in selection.tag_ids %}<input type="hidden" name="tag_ids" value="{{ tag_id }}">{% endfor %}
+    <input type="hidden" name="q" value="{{ selection.q }}">
+    <input type="hidden" name="city" value="{{ selection.city }}">
+    {% if selection.allow_recontact %}<input type="hidden" name="allow_recontact" value="1">{% endif %}
+    {{ ui.field(form.name) }}
+    <div class="outreach-form-grid">
+      {{ ui.field(form.mail_account_id) }}
+      {{ ui.field(form.template_id) }}
+      {{ ui.field(form.batch_size) }}
+      {{ ui.field(form.interval_minutes) }}
+      {{ ui.field(form.start_at) }}
+    </div>
+    {% call ui.form_actions() %}
+      {{ ui.button("Taslak kampanyayı oluştur (" ~ plan.recipients|length ~ " alıcı)", type="submit", variant="primary", icon="check") }}
+      {{ ui.button("Vazgeç", href=url_for("outreach.index"), variant="ghost") }}
+    {% endcall %}
+  </form>
+  {% endif %}
+{% endcall %}
+{% endblock %}

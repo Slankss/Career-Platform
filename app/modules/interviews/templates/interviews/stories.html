@@ -1,0 +1,64 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% block title %}STAR hikâyeleri{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/interviews.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Mülakat", "href": url_for("interviews.index")}, {"label": "STAR hikâyeleri"}]) }}{% endblock %}
+{% block actions %}{{ ui.button("Hikâye ekle", href=url_for("interviews.new_story"), variant="primary", icon="plus", attrs={"data-shortcut": "n"}) }}{% endblock %}
+{% block content %}
+{% call ui.page_header("STAR hikâyeleri", subtitle="Davranışsal sorulara vereceğiniz yanıtların ham maddesi: Durum, Görev, Eylem, Sonuç. Bir hikâye birden çok soruya yanıt olabilir.") %}{% endcall %}
+
+{% set missing = coverage|rejectattr("covered")|list %}
+{% call ui.card("Yetkinlik kapsamı", subtitle=(coverage|length - missing|length) ~ " / " ~ coverage|length ~ " yetkinlik için en az bir hikâyeniz var", class_="iv-section") %}
+  <ul class="iv-coverage" aria-label="Yetkinliklere göre hikâye sayısı">
+    {% for row in coverage %}
+    <li class="iv-coverage-item{% if not row.covered %} is-missing{% endif %}">
+      {% if row.covered %}
+        {{ ui.icon("circle-check", label="Hikâyesi var") }}
+        <a href="{{ url_for('interviews.stories', tag=row.competency) }}">{{ row.competency }}</a>
+        <span class="mono text-secondary">{{ row.stories|length }} hikâye</span>
+      {% else %}
+        {{ ui.icon("circle-dashed", label="Hikâyesi yok") }}
+        <span>{{ row.competency }}</span>
+        {{ ui.button("Hikâye yaz", href=url_for("interviews.new_story", tag=row.competency), variant="ghost", size="sm", icon="plus") }}
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+{% endcall %}
+
+{% set chips = [{"label": "Tümü", "href": url_for("interviews.stories", q=q or None), "active": not tag}] %}
+{% for name, count in tag_counts %}
+  {% set _ = chips.append({"label": name, "href": url_for("interviews.stories", tag=name, q=q or None), "count": count, "active": tag|tr_lower == name|tr_lower}) %}
+{% endfor %}
+{% call ui.filter_bar(q=q, placeholder="Hikâye ara", label="Hikâyelerde ara", chips=chips if tag_counts else None) %}
+  {% if tag %}<input type="hidden" name="tag" value="{{ tag }}">{% endif %}
+{% endcall %}
+
+{% if page.items %}
+  {% call ui.data_table([{"label": "Hikâye"}, "Yetkinlikler", {"label": "Bölümler", "numeric": True, "low": True},
+                         {"label": "Güncelleme", "low": True}, {"label": "Eylemler", "hidden": True}], caption="STAR hikâyeleri") %}
+    {% for story in page.items %}
+    <tr>
+      <td class="cell-primary"><a href="{{ url_for('interviews.edit_story', id=story.id) }}" data-shortcut-row="e">{{ story.title }}</a></td>
+      <td class="cell-wide">{% for name in story.tags or [] %}{{ ui.chip(name, tone="purple", href=url_for("interviews.stories", tag=name)) }} {% else %}<span class="text-muted">Etiket yok</span>{% endfor %}</td>
+      <td class="num col-low">{{ filled(story) }} / 4</td>
+      <td class="col-low">{{ ui.time(story.updated_at) }}</td>
+      <td class="cell-actions">
+        {{ ui.dropdown("Hikâye eylemleri: " ~ story.title, [
+            {"label": "Düzenle", "href": url_for("interviews.edit_story", id=story.id), "icon": "pencil"},
+            {"label": "Sil", "post": url_for("interviews.delete_story", id=story.id), "icon": "trash-2", "danger": True,
+             "confirm": "«" ~ story.title ~ "» hikâyesi kalıcı olarak silinecek. Bağlı olduğu sorular silinmez, yalnız bağlantıları kalkar."},
+          ], icon="ellipsis", icon_only=True, size="sm") }}
+      </td>
+    </tr>
+    {% endfor %}
+  {% endcall %}
+  {{ ui.pagination(page) }}
+{% elif q or tag %}
+  {{ ui.empty_state("Aramaya uyan hikâye yok", "Arama sözcüğünü ya da yetkinlik süzgecini değiştirin.", icon="search",
+                    action_label="Süzgeci temizle", action_href=url_for("interviews.stories"), action_icon="x") }}
+{% else %}
+  {{ ui.empty_state("Henüz hikâyeniz yok", "Gurur duyduğunuz bir işi, çözdüğünüz bir sorunu ya da ders çıkardığınız bir hatayı dört adımda yazın.", icon="star",
+                    action_label="Hikâye ekle", action_href=url_for("interviews.new_story")) }}
+{% endif %}
+{% endblock %}

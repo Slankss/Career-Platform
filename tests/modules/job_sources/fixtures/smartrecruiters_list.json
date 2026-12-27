@@ -1,0 +1,37 @@
+{
+  "offset": 0,
+  "limit": 100,
+  "totalFound": 3,
+  "content": [
+    {
+      "id": "744000168870879",
+      "name": "Satış Uzmanı - Kurumsal Müşteriler",
+      "refNumber": "JR0091827",
+      "company": {"identifier": "OrnekLojistik", "name": "Örnek Lojistik"},
+      "releasedDate": "2026-12-24T09:25:27.692Z",
+      "location": {"city": "İstanbul", "country": "tr", "remote": false, "hybrid": true, "fullLocation": "İstanbul, , Türkiye"},
+      "industry": {"id": "logistics", "label": "Logistics"},
+      "department": {},
+      "function": {"id": "sales", "label": "Sales"},
+      "typeOfEmployment": {"id": "permanent", "label": "Full-time"},
+      "experienceLevel": {"id": "mid_senior_level", "label": "Mid-Senior Level"}
+    },
+    {
+      "id": "744000168870880",
+      "name": "Filo Planlama Sorumlusu",
+      "company": {"identifier": "OrnekLojistik", "name": "Örnek Lojistik"},
+      "releasedDate": "2026-12-20T08:00:00.000Z",
+      "location": {"city": "Kocaeli", "country": "tr", "remote": false, "hybrid": false},
+      "typeOfEmployment": {"id": "permanent", "label": "Full-time"},
+      "experienceLevel": {"id": "associate", "label": "Associate"}
+    },
+    {
+      "id": "744000168870881",
+      "name": "Remote Customs Consultant",
+      "company": {"identifier": "OrnekLojistik", "name": "Örnek Lojistik"},
+      "releasedDate": "2026-12-18T08:00:00.000Z",
+      "location": {"country": "tr", "remote": true, "hybrid": false},
+      "typeOfEmployment": {"id": "contract", "label": "Contract"}
+    }
+  ]
+}

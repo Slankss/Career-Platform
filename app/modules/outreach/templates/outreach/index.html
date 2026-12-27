@@ -1,0 +1,75 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "outreach/_macros.html" as parts %}
+{% block title %}Outreach{% endblock %}
+{% block head %}{{ parts.assets() }}{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Outreach"}]) }}{% endblock %}
+{% block actions %}
+  {{ ui.button("Yeni kampanya", href=url_for("outreach.new_campaign"), variant="primary", icon="plus", attrs={"data-shortcut": "n"}) }}
+{% endblock %}
+{% block content %}
+{% call ui.page_header("Outreach", subtitle="Seçtiğiniz şirketlere şablonunuzdan e-posta gönderin, gönderimi ve gelen yanıtları buradan izleyin.") %}{% endcall %}
+{% if not summary.has_account %}
+  {% call ui.alert(tone="warning", title="Posta hesabı eklenmedi") %}
+    <p>Gönderim yapabilmek için önce e-postaların gönderileceği hesabı ekleyin. <a href="{{ url_for('outreach.account_new') }}">Posta hesabı ekle</a></p>
+  {% endcall %}
+{% elif not has_template %}
+  {% call ui.alert(tone="warning", title="E-posta şablonu yok") %}
+    <p>Kampanyalar bir şablondan gönderilir. <a href="{{ url_for('outreach.template_new') }}">İlk şablonunuzu yazın</a></p>
+  {% endcall %}
+{% endif %}
+{% if summary.needs_review %}
+  {% call ui.alert(tone="danger", title="Karar bekleyen ileti var") %}
+    <p>{{ summary.needs_review|number }} iletinin gidip gitmediği bilinmiyor; yeniden gönderilmedi. <a href="{{ url_for('outreach.recipients', state='review') }}">İletileri gözden geçir</a></p>
+  {% endcall %}
+{% endif %}
+
+<div class="grid-cards">
+  {{ ui.stat("Bugün gönderilen", summary.sent_today ~ " / " ~ summary.daily_limit, hint="günlük limit", icon="send") }}
+  {{ ui.stat("Sırada bekleyen", summary.queued|number, icon="clock", href=url_for("outreach.recipients", state="queued")) }}
+  {{ ui.stat("Toplam gönderilen", summary.sent_total|number, icon="mail-check", href=url_for("outreach.recipients", state="sent")) }}
+  {{ ui.stat("Yanıt", summary.replied_total|number, hint="yanıt oranı " ~ summary.reply_rate|percent, icon="reply", tone="green", href=url_for("outreach.replies")) }}
+  {{ ui.stat("Başarısız", summary.failed|number, icon="triangle-alert", tone=("orange" if summary.failed else none), href=url_for("outreach.recipients", state="failed")) }}
+</div>
+
+{% if quotas %}
+{% call ui.card("Bugünkü kota", subtitle="Takvim günü sizin saat diliminize göre sayılır.") %}
+  <div class="stack">{% for quota in quotas %}{{ parts.quota_row(quota) }}{% endfor %}</div>
+{% endcall %}
+{% endif %}
+
+{% call ui.filter_bar(q=q, placeholder="Kampanya ara", label="Kampanyalarda ara") %}
+  <select name="status" class="form-select" aria-label="Durum" data-autosubmit>
+    <option value="">Tüm durumlar</option>
+    {% for value, label in status_choices("campaign") %}
+    <option value="{{ value }}"{% if status == value %} selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+{% endcall %}
+
+{% if page.items %}
+  {% call ui.data_table([{"label": "Kampanya"}, {"label": "Durum"}, {"label": "İlerleme"}, {"label": "Yanıt", "numeric": True}, {"label": "Başarısız", "numeric": True, "low": True}, {"label": "Sonraki tur", "low": True}], caption="Kampanyalar") %}
+    {% for campaign in page.items %}
+    {% set s = stats.get(campaign.id) %}
+    <tr>
+      <td class="cell-primary"><a href="{{ url_for('outreach.campaign', id=campaign.id) }}">{{ campaign.name }}</a></td>
+      <td>{{ ui.status_chip("campaign", campaign.status) }}{% if campaign.stop_reason and campaign.status == "paused" %}<p class="outreach-reason">{{ campaign.stop_reason }}</p>{% endif %}</td>
+      <td>{% if s and s.total %}{{ ui.progress(s.processed, s.total, label=campaign.name ~ " ilerlemesi", text=s.sent ~ " / " ~ s.total, size="sm") }}{% else %}<span class="text-muted">Alıcı yok</span>{% endif %}</td>
+      <td class="num">{{ (s.replied if s else 0)|number }}</td>
+      <td class="num col-low">{{ (s.failed if s else 0)|number }}</td>
+      <td class="col-low">{% if campaign.status in ("running", "scheduled") and campaign.next_run_at %}{{ ui.time(campaign.next_run_at) }}{% else %}—{% endif %}</td>
+    </tr>
+    {% endfor %}
+  {% endcall %}
+  {{ ui.pagination(page) }}
+{% elif q or status %}
+  {{ ui.empty_state("Aramaya uyan kampanya yok", "Arama sözcüğünü ya da durum süzgecini değiştirin.", icon="search",
+                    action_label="Süzgeci temizle", action_href=url_for("outreach.index"), action_icon="x") }}
+{% elif not has_company %}
+  {{ ui.empty_state("Henüz kampanya yok", "Kampanya, seçtiğiniz şirketlere şablonunuzdan e-posta gönderir. Önce yazmak istediğiniz şirketleri ekleyin.", icon="send",
+                    action_label="Şirket ekle", action_href=(url_for("companies.new") if endpoint_exists("companies.new") else url_for("outreach.new_campaign"))) }}
+{% else %}
+  {{ ui.empty_state("Henüz kampanya yok", "Kampanya, seçtiğiniz şirketlere şablonunuzdan e-posta gönderir; günlük limitinizi aşmaz ve aynı şirkete iki kez yazmaz.", icon="send",
+                    action_label="Yeni kampanya", action_href=url_for("outreach.new_campaign")) }}
+{% endif %}
+{% endblock %}

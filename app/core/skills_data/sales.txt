@@ -1,0 +1,44 @@
+# Satış
+
+[Satış yetkinlikleri]
+Satış yönetimi | sales management
+B2B satış | b2b sales, kurumsal satış
+B2C satış | b2c sales, bireysel satış
+Saha satışı | field sales, saha satış
+Telesatış | inside sales, telefonla satış, tele satış
+Perakende satış | retail sales, mağaza satış, mağazacılık
+Kilit müşteri yönetimi | key account management, key account
+Müşteri yönetimi | account management, hesap yönetimi
+İş geliştirme | business development
+Potansiyel müşteri bulma | lead generation, lead üretimi, müşteri adayı oluşturma
+Soğuk arama | cold calling
+Müzakere | negotiation, pazarlık becerisi
+Satış tahmini | sales forecasting, satış tahminleme
+Satış hunisi yönetimi | pipeline management, sales pipeline, satış hunisi
+Çapraz satış | upselling, cross-selling, cross selling, upsell
+Satış öncesi destek | pre-sales, presales
+İhale yönetimi | tender management, ihale süreçleri, teklif hazırlama, proposal writing
+İhracat satışı | export sales, ihracat satış
+Kanal satış | channel sales, bayi yönetimi, distribütör yönetimi, dealer management
+Satış operasyonları | sales operations
+Görsel düzenleme | merchandising, visual merchandising, ürün yerleştirme
+Kategori yönetimi | category management
+Fiyatlandırma | pricing, fiyatlama, pricing strategy
+Çözüm satışı | solution selling, consultative selling, danışmanlık satışı
+Gayrimenkul satışı | real estate sales, emlak danışmanlığı
+Sigorta satışı | insurance sales, sigorta danışmanlığı
+Satış sonrası hizmetler | after-sales, satış sonrası destek
+Şikâyet yönetimi | complaint management, şikayet yönetimi
+
+[Müşteri ilişkileri]
+CRM | customer relationship management, müşteri ilişkileri yönetimi
+Salesforce | salesforce crm, =SFDC
+HubSpot CRM
+Microsoft Dynamics 365 | dynamics 365, dynamics crm, ms dynamics
+Zoho CRM | zoho
+Pipedrive
+Müşteri başarısı | customer success
+Müşteri hizmetleri | customer service, müşteri temsilciliği, customer support
+Müşteri deneyimi | customer experience
+Çağrı merkezi | call center, call centre
+Müşteri memnuniyeti | customer satisfaction

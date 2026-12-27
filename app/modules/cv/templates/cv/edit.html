@@ -1,0 +1,151 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "cv/_macros.html" as cv %}
+{% block title %}{{ panel.label }} · {{ resume.name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/cv.css') }}">{% endblock %}
+{% block breadcrumb %}
+  {{ ui.breadcrumb([{"label": "CV", "href": url_for("cv.index")}, {"label": resume.name}]) }}
+{% endblock %}
+{% block actions %}
+  {% set more = [] %}
+  {% if endpoint_exists("ats.new") %}
+    {% set _ = more.append({"label": "Bir ilana göre denetle (ATS)", "href": url_for("ats.new", resume_id=resume.id), "icon": "scan-search"}) %}
+  {% endif %}
+  {% set _ = more.append({"label": "İlana özel kopya oluştur", "href": url_for("cv.tailor", id=resume.id), "icon": "git-branch"}) %}
+  {% if parent %}
+    {% set _ = more.append({"label": "Temel CV ile karşılaştır", "href": url_for("cv.diff", id=resume.id), "icon": "file-diff"}) %}
+  {% endif %}
+  {% set _ = more.append({"label": "Sürümler", "href": url_for("cv.versions", resume_id=resume.id), "icon": "history"}) %}
+  {% set _ = more.append({"label": "Çoğalt", "post": url_for("cv.duplicate", id=resume.id), "icon": "copy"}) %}
+  {% if not resume.is_base and not resume.parent_id %}
+    {% set _ = more.append({"label": "Temel CV yap", "post": url_for("cv.make_base", id=resume.id), "icon": "star"}) %}
+  {% endif %}
+  {% set _ = more.append({"divider": True}) %}
+  {% if delete_counts.applications %}
+    {% set _ = more.append({"label": delete_counts.applications ~ " başvuruda kullanıldığı için silinemez", "icon": "lock", "disabled": True,
+         "href": url_for("cv.versions", resume_id=resume.id)}) %}
+  {% else %}
+    {% set _ = more.append({"label": "CV'yi sil", "post": url_for("cv.delete", id=resume.id), "icon": "trash-2", "danger": True,
+         "confirm": "«" ~ resume.name ~ "» kalıcı olarak silinecek. " ~ delete_counts.versions ~ " sürümü ve PDF dosyaları da silinir; "
+                    ~ delete_counts.tailored ~ " uyarlanmış kopya ve " ~ delete_counts.reports ~ " ATS raporu kalır, yalnız bu CV ile bağları kopar. Bu işlem geri alınamaz."}) %}
+  {% endif %}
+  {{ ui.dropdown("Diğer eylemler", more, icon="ellipsis", icon_only=True) }}
+  {{ ui.button("Önizle ve indir", href=url_for("cv.preview", id=resume.id), variant="primary", icon="eye") }}
+{% endblock %}
+{% block content %}
+{% set save_url = url_for("cv.save_section", id=resume.id, key=panel.key) %}
+{% call ui.page_header(resume.name, overline="CV düzenleyici") %}{% endcall %}
+
+<div class="cluster cv-chips">
+  {% if resume.is_base %}{{ ui.chip("Temel CV", tone="green", icon="star") }}{% endif %}
+  {% if parent %}{{ ui.chip("Uyarlanmış kopya: " ~ parent.name, tone="purple", icon="git-branch", href=url_for("cv.diff", id=resume.id)) }}{% endif %}
+  {{ ui.chip(language_label, icon="languages") }}
+  {{ ui.chip(template.label ~ " şablonu", icon="palette", href=url_for("cv.preview", id=resume.id)) }}
+  {% if target and (target.title or target.company) %}
+    {{ ui.chip("Hedef: " ~ ([target.title, target.company]|select|join(" · ")), tone="blue", icon="target", href=target_url) }}
+  {% endif %}
+</div>
+
+<div class="cv-editor">
+  <nav class="cv-editor-nav" aria-label="CV bölümleri">
+    {% call ui.card("Bölümler", subtitle="Sıra ve görünürlük bu CV'ye özeldir.") %}
+      <ol class="cv-nav" data-cv-sections data-order-url="{{ url_for('cv.sections_op', id=resume.id) }}">
+        {% for item in nav_items %}
+        <li class="cv-nav-row{% if item.hidden %} is-hidden{% endif %}{% if item.fixed %} is-fixed{% endif %}" data-key="{{ item.key }}">
+          {% if not item.fixed %}<span class="cv-nav-handle" data-drag-handle aria-hidden="true">{{ ui.icon("grip-vertical", size="sm") }}</span>{% else %}<span class="cv-nav-handle" aria-hidden="true"></span>{% endif %}
+          <button type="submit" form="cv-section-form" name="goto" value="{{ item.key }}" class="cv-nav-link"{% if item.key == panel.key %} aria-current="page"{% endif %}>
+            {{ ui.icon(item.icon) }}
+            <span class="cv-nav-label">{{ item.label }}</span>
+            {% if item.hidden %}<span class="cv-nav-note">{{ ui.icon("eye-off", size="sm") }}<span class="visually-hidden">Çıktıda gizli</span></span>{% endif %}
+            {% if item.count is not none %}<span class="cv-nav-count mono">{{ item.count }}</span>{% endif %}
+          </button>
+          {% if not item.fixed %}
+          {% set ops = [
+            {"label": "Yukarı taşı", "post": url_for("cv.sections_op", id=resume.id, op="move", key=item.key, dir="up", section=panel.key), "icon": "arrow-up", "disabled": loop.index0 <= 1},
+            {"label": "Aşağı taşı", "post": url_for("cv.sections_op", id=resume.id, op="move", key=item.key, dir="down", section=panel.key), "icon": "arrow-down", "disabled": loop.last},
+            {"label": "Çıktıda göster" if item.hidden else "Çıktıda gizle", "post": url_for("cv.sections_op", id=resume.id, op="toggle", key=item.key, section=panel.key), "icon": "eye" if item.hidden else "eye-off"},
+          ] %}
+          {% if item.custom %}
+            {% set _ = ops.append({"divider": True}) %}
+            {% set _ = ops.append({"label": "Bölümü sil", "post": url_for("cv.sections_op", id=resume.id, op="remove", key=item.key), "icon": "trash-2", "danger": True,
+                 "confirm": "«" ~ item.label ~ "» bölümü ve içindeki " ~ item.count ~ " kayıt silinecek. Bu işlem geri alınamaz."}) %}
+          {% endif %}
+          {{ ui.dropdown(item.label ~ " bölümü seçenekleri", ops, icon="ellipsis-vertical", icon_only=True, size="sm") }}
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+      <form method="post" action="{{ url_for('cv.sections_op', id=resume.id, op='add') }}" class="cv-nav-add">
+        {{ ui.csrf() }}
+        <label class="field-label" for="cv-new-section">Kendi bölümünüzü ekleyin</label>
+        <div class="cluster">
+          <input class="form-control" id="cv-new-section" name="title" maxlength="80" placeholder="Kurslar, üyelikler ..." required>
+          {{ ui.button("Ekle", type="submit", icon="plus", size="sm") }}
+        </div>
+      </form>
+    {% endcall %}
+  </nav>
+
+  <div class="cv-editor-main">
+    <form id="cv-section-form" method="post" action="{{ save_url }}" novalidate data-cv-autosave
+          hx-post="{{ save_url }}" hx-trigger="input delay:800ms, change delay:200ms" hx-swap="none" hx-sync="this:replace">
+      {{ ui.csrf() }}
+      {% set status %}<div id="cv-save-status" class="cv-save-status" aria-live="polite">{{ cv.save_status() }}</div>{% endset %}
+      {% call ui.card(panel.label, subtitle=panel.hint or None, actions=status) %}
+        {% if panel.hidden %}
+          {{ ui.alert("Bu bölüm CV çıktısında gizli. İçeriği durur; bölüm menüsünden yeniden gösterebilirsiniz.", tone="info") }}
+        {% endif %}
+
+        {% if panel.kind == "basics" %}
+          <div class="cv-fields">
+            {% for spec in basics_fields %}{{ cv.input(spec, spec.name, panel.values[spec.name]) }}{% endfor %}
+            {% for spec in location_fields %}{{ cv.input(spec, spec.name, panel.values[spec.name]) }}{% endfor %}
+          </div>
+          <h3 class="cv-subhead">Profil bağlantıları</h3>
+          <p class="field-help">LinkedIn, portföy, yayın profili gibi mesleğinize uygun bağlantılar.</p>
+          {% for item in panel.profiles %}
+            {{ cv.item_card(item, profile_fields, "profiles", "Bağlantı", panel.profiles|length) }}
+          {% endfor %}
+          {{ ui.button("Bağlantı ekle", type="submit", icon="plus", attrs={"name": "op", "value": "add"}) }}
+
+        {% elif panel.kind == "summary" %}
+          <div class="field">
+            <label class="field-label" for="summary">Özet</label>
+            <textarea class="form-control" id="summary" name="summary" rows="8" aria-describedby="summary-help">{{ panel.values.summary }}</textarea>
+            <p class="field-help" id="summary-help">Ulaşılabilir, somut ve kısa: beş altı satırı geçmesin.</p>
+          </div>
+
+        {% else %}
+          {% if panel.kind == "custom" %}
+          <div class="field">
+            <label class="field-label" for="title">Bölüm başlığı</label>
+            <input class="form-control" id="title" name="title" value="{{ panel.values.title }}" maxlength="80" aria-describedby="title-help">
+            <p class="field-help" id="title-help">CV'de bu başlıkla görünür; CV'nin diliyle yazın.</p>
+          </div>
+          {% endif %}
+          {% for item in panel.items %}
+            {{ cv.item_card(item, panel.fields, "items", panel.item_label, panel.items|length) }}
+          {% else %}
+            {{ ui.empty_state("Bu bölüm boş", "İlk kaydı ekleyin; boş bölümler CV'de görünmez.", icon=panel.icon, compact=True) }}
+          {% endfor %}
+          {{ ui.button(panel.item_label ~ " ekle", type="submit", icon="plus", attrs={"name": "op", "value": "add"}) }}
+        {% endif %}
+      {% endcall %}
+      {% call ui.form_actions(sticky=True) %}
+        {{ ui.button("Kaydet", type="submit", variant="primary", icon="save", attrs={"data-shortcut": "save"}) }}
+        {{ ui.button("Önizle ve indir", href=url_for("cv.preview", id=resume.id), variant="ghost", icon="eye") }}
+      {% endcall %}
+    </form>
+  </div>
+
+  <aside class="cv-editor-side" aria-label="Doluluk ipuçları">
+    {% call ui.card("Doluluk ipuçları", subtitle="Öneridir; puan değildir.") %}
+      <div id="cv-hints">{{ cv.hints_panel(resume, hints) }}</div>
+    {% endcall %}
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/sortable/Sortable.min.js') }}" defer></script>
+<script type="module" src="{{ url_for('static', filename='js/modules/cv.js') }}"></script>
+{% endblock %}

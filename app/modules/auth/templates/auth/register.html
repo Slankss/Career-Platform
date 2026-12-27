@@ -1,0 +1,22 @@
+{% extends "layouts/auth.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Kayıt ol{% endblock %}
+
+{% block content %}
+<section class="auth-card" aria-labelledby="auth-title">
+  <p class="overline" aria-hidden="true">// yeni hesap</p>
+  <h1 id="auth-title">Kayıt ol</h1>
+  {% if invite %}{{ ui.alert("Davetiniz geçerli. Hesabınızı oluşturun.", tone="success", class_="auth-note") }}{% endif %}
+  {% if error %}{{ ui.alert(error, tone="danger", role="alert", class_="form-error") }}{% endif %}
+  <form method="post" action="{{ url_for('auth.register', token=token) if token else url_for('auth.register') }}" novalidate class="auth-form">
+    {{ form.hidden_tag() }}
+    {{ ui.field(form.display_name, attrs={"autofocus": True}) }}
+    {{ ui.field(form.email, mono=True) }}
+    {{ ui.field(form.password) }}
+    {{ ui.field(form.password_confirm) }}
+    {{ ui.button("Hesap oluştur", type="submit", variant="primary", class_="btn-block") }}
+  </form>
+  <p class="auth-alt">Zaten hesabınız var mı? <a href="{{ url_for('auth.login') }}">Giriş yapın</a></p>
+</section>
+{% endblock %}

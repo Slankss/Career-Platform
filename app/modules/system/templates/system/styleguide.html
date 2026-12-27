@@ -1,0 +1,50 @@
+{#
+  Canlı bileşen kılavuzu. `components/ui.html` makrolarının tamamını örnek içerikle çizer; aynı zamanda kabuğun
+  bloklarını (actions, tabs, sidebar) kullanan örnek sayfadır. Örnek veriler: modules/system/styleguide.py.
+#}
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Bileşen kılavuzu{% endblock %}
+
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/system.css') }}">{% endblock %}
+
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Sistem"}, {"label": "Bileşen kılavuzu", "href": url_for("system.styleguide")}, {"label": dict(tabs)[tab]}]) }}{% endblock %}
+
+{% block actions %}
+{{ ui.button("Örnek pencere", icon="plus", size="sm", variant="primary", attrs={"data-dialog-open": "sg-modal", "data-shortcut": "n", "title": "Örnek pencere (n)"}) }}
+{% endblock %}
+
+{% block tabs %}
+{% set tab_items = [] %}
+{% for key, label in tabs %}{% set _ = tab_items.append({"key": key, "label": label, "href": url_for("system.styleguide", tab=key)}) %}{% endfor %}
+{{ ui.tabs(tab_items, active=tab, label="Kılavuz sekmeleri") }}
+{% endblock %}
+
+{% block sidebar %}
+<h2 class="sidebar-title overline">Bu sekmede</h2>
+<ul class="sidebar-links">
+  {% for key, label in sections %}
+  <li><a href="#{{ key }}"><span>{{ label }}</span></a></li>
+  {% endfor %}
+</ul>
+{% endblock %}
+
+{% block content %}
+{% call ui.page_header("Bileşen kılavuzu", subtitle="Ekranlar bu makrolarla kurulur. Her örneğin altında çağrısı yazar; parametrelerin tamamı docs/DEVELOPING.md bölüm 6'dadır.", overline="Sistem") %}
+  {{ ui.button("Tema", icon="sun-moon", variant="secondary", attrs={"data-toggle-pref": "theme"}) }}
+  {{ ui.button("Yoğunluk", icon="rows-3", variant="secondary", attrs={"data-toggle-pref": "density"}) }}
+{% endcall %}
+
+{% include "system/styleguide/_" ~ tab ~ ".html" %}
+
+{% call ui.modal("sg-modal", "Örnek pencere") %}
+<p>Odak pencerenin içinde kalır, Esc ve arka plana tıklama kapatır, kapanınca odak açan düğmeye döner.</p>
+{% call ui.form_actions() %}
+  {{ ui.button("Tamam", variant="primary", attrs={"data-dialog-close": ""}) }}
+  {{ ui.button("Vazgeç", variant="ghost", attrs={"data-dialog-close": ""}) }}
+{% endcall %}
+{% endcall %}
+{% endblock %}
+
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/modules/system.js') }}"></script>{% endblock %}

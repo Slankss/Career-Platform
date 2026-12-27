@@ -1,0 +1,72 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Adres doğrulama · Şirketler{% endblock %}
+
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Şirketler", "href": url_for("companies.index")}, {"label": "Adres doğrulama"}]) }}{% endblock %}
+
+{% set pending_batch = [pending, max_batch]|min %}
+{% set total_batch = [total, max_batch]|min %}
+
+{% block content %}
+{{ ui.page_header("Adres doğrulama", subtitle="E-posta göndermeden önce adreslerin gerçekten var olup olmadığını denetleyin") }}
+
+<div class="grid-cards">
+  {{ ui.stat("Doğrulanmadı", counts.unknown|number, icon="circle-help", href=url_for("companies.contacts", verify="unknown")) }}
+  {{ ui.stat("Geçerli", counts.valid|number, icon="circle-check", tone="green", href=url_for("companies.contacts", verify="valid")) }}
+  {{ ui.stat("Riskli", counts.risky|number, hint="silinmez; sunucu kesin yanıt vermedi", icon="triangle-alert", tone="yellow", href=url_for("companies.contacts", verify="risky")) }}
+  {{ ui.stat("Geçersiz", counts.invalid|number, hint="gönderim dışında tutulur", icon="circle-x", tone="red", href=url_for("companies.contacts", verify="invalid")) }}
+</div>
+
+<div class="grid-2">
+  {% call ui.card("Doğrulamayı başlat") %}
+    {% if not total %}
+    {{ ui.empty_state("Denetlenecek adres yok", "Önce şirketlerinize adres ekleyin ya da bir liste içe aktarın.", icon="contact", compact=True, action_label="Şirketlere git", action_href=url_for("companies.index"), action_icon="arrow-right") }}
+    {% elif not has_key %}
+    {{ ui.alert("Doğrulama, Zeruh adlı dış servisle yapılır. Başlatmak için yandaki bölüme kendi API anahtarınızı kaydedin.", tone="info", title="API anahtarı gerekli") }}
+    {% else %}
+    <p>Adresler doğrulama servisine (Zeruh) tek tek gönderilir ve sonuç her adresin yanına yazılır. İş arka planda çalışır; yarıda kalırsa yeniden başlattığınızda kaldığı yerden sürer.</p>
+    <div class="cluster">
+      <form method="post" action="{{ url_for('companies.verify_start') }}">
+        {{ ui.csrf() }}
+        {{ ui.button("Denetlenmemişleri doğrula (" ~ pending_batch ~ ")", type="submit", variant="primary", icon="mail-check", disabled=not pending,
+                     attrs={"data-confirm": pending_batch ~ " adres doğrulama servisine (Zeruh) gönderilecek. Her adres servisteki kredinizden düşer.", "data-confirm-title": "Doğrulamayı başlat", "data-confirm-label": "Başlat"}) }}
+      </form>
+      <form method="post" action="{{ url_for('companies.verify_start') }}">
+        {{ ui.csrf() }}
+        <input type="hidden" name="recheck" value="1">
+        {{ ui.button("Tümünü yeniden doğrula (" ~ total_batch ~ ")", type="submit", icon="refresh-cw",
+                     attrs={"data-confirm": total_batch ~ " adresin tamamı, daha önce denetlenenler dahil, doğrulama servisine (Zeruh) yeniden gönderilecek. Her adres servisteki kredinizden düşer.", "data-confirm-title": "Tümünü yeniden doğrula", "data-confirm-label": "Başlat"}) }}
+      </form>
+    </div>
+    {% if pending > max_batch or total > max_batch %}<p class="field-help">Bir işte en fazla {{ max_batch|number }} adres denetlenir; kalanlar için işi yeniden başlatın.</p>{% endif %}
+    {% endif %}
+  {% endcall %}
+
+  {% call ui.card("API anahtarı", subtitle="Zeruh hesabınızın anahtarı; şifreli saklanır ve yalnız sizin doğrulamalarınızda kullanılır") %}
+    {{ ui.key_value([{"key": "ZERUH_API_ANAHTARI", "value": "kayıtlı" if has_key else "", "secret": has_key, "hint": "Kayıtlı anahtar gösterilmez"}], label="Doğrulama servisi") }}
+    <form method="post" action="{{ url_for('companies.verify_key') }}" novalidate>
+      {{ form.hidden_tag() }}
+      {{ ui.field(form.api_key, label="Yeni API anahtarı" if has_key else "API anahtarı", attrs={"autocomplete": "off"}) }}
+      {% call ui.form_actions() %}
+        {{ ui.button("Anahtarı kaydet", type="submit", variant="primary", icon="key") }}
+      {% endcall %}
+    </form>
+    {% if has_key %}
+    <form method="post" action="{{ url_for('companies.verify_key') }}">
+      {{ ui.csrf() }}
+      <input type="hidden" name="action" value="delete">
+      {{ ui.button("Anahtarı sil", type="submit", variant="ghost", icon="trash-2", size="sm", attrs={"data-confirm": "Kayıtlı API anahtarı silinecek; yeniden kaydedene kadar doğrulama yapılamaz.", "data-confirm-title": "Anahtarı sil", "data-confirm-label": "Sil", "data-confirm-danger": ""}) }}
+    </form>
+    {% endif %}
+  {% endcall %}
+</div>
+
+{% call ui.card("Geçersiz adresleri sil", subtitle="Yalnız kesin geçersiz çıkan adresler silinir; riskli ve doğrulanmamış adreslere dokunulmaz") %}
+  <form method="post" action="{{ url_for('companies.verify_delete_invalid') }}">
+    {{ ui.csrf() }}
+    {{ ui.button(counts.invalid ~ " geçersiz adresi sil", type="submit", variant="danger", icon="trash-2", disabled=not counts.invalid,
+                 attrs={"data-confirm": counts.invalid ~ " geçersiz adres kalıcı olarak silinecek. Gönderim geçmişi korunur.", "data-confirm-title": "Geçersiz adresleri sil", "data-confirm-label": "Sil", "data-confirm-danger": ""}) }}
+  </form>
+{% endcall %}
+{% endblock %}

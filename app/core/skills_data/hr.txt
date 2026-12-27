@@ -1,0 +1,43 @@
+# İnsan kaynakları
+
+[İşe alım]
+İşe alım | recruitment, recruiting, seçme ve yerleştirme, talent acquisition, yetenek kazanımı
+Aday araştırma | sourcing, aday havuzu oluşturma, headhunting
+Mülakat teknikleri | interviewing, yetkinlik bazlı mülakat, competency based interview
+Oryantasyon | onboarding, işe alıştırma
+İşveren markası | employer branding
+Değerlendirme merkezi | assessment center, kişilik envanteri, psikometrik test
+LinkedIn Recruiter
+Aday takip sistemi | applicant tracking system, =~ATS
+İşten çıkış süreçleri | offboarding, işten ayrılma süreçleri
+
+[İK yönetimi]
+İnsan kaynakları | human resources, =HR, =İK, insan kaynakları yönetimi
+Bordro | payroll, bordrolama, ücret bordrosu, bordro yönetimi
+Ücret ve yan haklar | compensation and benefits, ücret yönetimi, yan haklar, comp & ben
+Performans yönetimi | performance management, performans değerlendirme
+Yetenek yönetimi | talent management
+Eğitim ve gelişim | learning and development, =L&D, kurumsal eğitim, training and development
+Organizasyonel gelişim | organizational development, örgütsel gelişim
+Çalışan ilişkileri | employee relations, endüstriyel ilişkiler, industrial relations
+Çalışan bağlılığı | employee engagement, çalışan memnuniyeti
+İK analitiği | hr analytics, people analytics
+İK bilgi sistemleri | hris, hrms, insan kaynakları bilgi sistemleri
+SAP SuccessFactors | successfactors
+=~Workday
+Oracle HCM
+Kolay İK | kolayik
+SGK mevzuatı | sosyal güvenlik mevzuatı, sgk işlemleri, sgk
+Özlük işleri | personnel affairs, personel işleri, personel özlük işlemleri, özlük dosyası
+İş gücü planlama | workforce planning, işgücü planlaması, norm kadro
+Yedekleme planlaması | succession planning
+İK iş ortağı | hr business partner, =HRBP
+İş değerlendirme | job evaluation, görev tanımları, job descriptions
+Kariyer planlama | career planning, kariyer yönetimi
+Çeşitlilik ve kapsayıcılık | diversity and inclusion, =DEI, d&i
+Organizasyon tasarımı | organizational design
+İç iletişim | internal communications
+Teşvik yönetimi | işkur teşvikleri, sgk teşvikleri
+İK politikaları | hr policies, ik prosedürleri
+Sendika ilişkileri | union relations, toplu iş sözleşmesi
+Vardiya planlama | shift planning, puantaj

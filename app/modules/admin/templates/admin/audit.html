@@ -1,0 +1,36 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Denetim kaydı · Yönetim{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Yönetim", "href": url_for("admin.index")}, {"label": "Denetim kaydı"}]) }}{% endblock %}
+
+{% block content %}
+{% call ui.page_header("Denetim kaydı", subtitle="Giriş, parola, yayın ve yönetim işlemlerinin izi: kim, ne zaman, hangi kayıt. İçerik ve sır kaydedilmez.") %}{% endcall %}
+
+{% call ui.filter_bar(q=q, placeholder="Eylem ara (örnek: auth.login)", label="Eyleme göre ara", syntax_hint="auth.login · admin.user_deactivated · community.publish") %}
+  <label class="visually-hidden" for="audit-user">Kullanıcı e-postası</label>
+  <input type="search" class="form-control mono" id="audit-user" name="user" value="{{ user_q }}" placeholder="Kullanıcı e-postası" autocomplete="off">
+{% endcall %}
+
+{% if page.items %}
+  {% call ui.data_table([{"label": "Zaman"}, {"label": "Eylem"}, {"label": "Kullanıcı", "low": True}, {"label": "Hedef", "low": True}, {"label": "IP", "low": True}, {"label": "Ek bilgi", "low": True}], caption="Denetim kaydı", cards=True) %}
+    {% for row in page.items %}
+    {% set entry = row[0] %}
+    <tr>
+      <td class="mono">{{ entry.at|dt }}</td>
+      <td class="cell-primary mono">{{ entry.action }}</td>
+      <td class="col-low mono">{{ row.actor_email or "—" }}</td>
+      <td class="col-low mono">{% if entry.target_type %}{{ entry.target_type }}{% if entry.target_id %} #{{ entry.target_id }}{% endif %}{% else %}—{% endif %}</td>
+      <td class="col-low mono">{{ entry.ip or "—" }}</td>
+      <td class="col-low mono">{% if entry.data %}{% for key, value in entry.data|dictsort %}{{ key }}={{ value }}{% if not loop.last %} {% endif %}{% endfor %}{% else %}—{% endif %}</td>
+    </tr>
+    {% endfor %}
+  {% endcall %}
+  {{ ui.pagination(page) }}
+{% elif q or user_q %}
+  {{ ui.empty_state("Süzgece uyan kayıt yok", "Eylem adını ya da e-postayı kısaltmayı deneyin.", icon="search",
+                    action_label="Süzgeci temizle", action_href=url_for("admin.audit"), action_icon="x") }}
+{% else %}
+  {{ ui.empty_state("Henüz denetim kaydı yok", "Giriş ve yönetim işlemleri yapıldıkça burada birikir.", icon="scroll-text") }}
+{% endif %}
+{% endblock %}

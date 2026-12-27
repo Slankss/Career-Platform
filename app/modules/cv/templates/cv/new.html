@@ -1,0 +1,38 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% block title %}Yeni CV{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/cv.css') }}">{% endblock %}
+{% block breadcrumb %}
+  {{ ui.breadcrumb([{"label": "CV", "href": url_for("cv.index")}, {"label": "Yeni CV"}]) }}
+{% endblock %}
+{% block content %}
+{% call ui.page_header("Yeni CV", subtitle="Ad, dil ve şablon sonradan değiştirilebilir.") %}{% endcall %}
+<div class="grid-2">
+  {% call ui.card("Temel ayarlar") %}
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+      {{ ui.field(form.name, attrs={"autofocus": True}) }}
+      {{ ui.field(form.language) }}
+      {{ ui.field(form.template_key) }}
+      {{ ui.field(form.source_id) }}
+      {% call ui.form_actions() %}
+        {{ ui.button("CV oluştur", type="submit", variant="primary", icon="plus") }}
+        {{ ui.button("Vazgeç", href=url_for("cv.index"), variant="ghost") }}
+      {% endcall %}
+    </form>
+  {% endcall %}
+  {% call ui.card("Şablonlar", subtitle="Hepsi A4, seçilebilir metinli PDF üretir.") %}
+    <ul class="list-rows">
+      {% for spec in templates.values() %}
+      <li>
+        <div>
+          <p class="cv-template-name">{{ spec.label }}{% if spec.ats_safe %} {{ ui.chip("Otomatik okumaya en uygun", tone="green", icon="shield-check") }}{% endif %}</p>
+          <p class="text-secondary">{{ spec.description }}</p>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="field-help">Elinizde hazır bir CV varsa <a href="{{ url_for('cv.uploads') }}">dosyadan içe aktarabilirsiniz</a>.</p>
+  {% endcall %}
+</div>
+{% endblock %}

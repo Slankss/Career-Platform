@@ -1,0 +1,23 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Düzenle: {{ row.name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/jobs.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "İlanlar", "href": url_for("jobs.index")}, {"label": "Kayıtlı aramalar", "href": url_for("jobs.searches")}, {"label": row.name}]) }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header("Aramayı düzenle") }}
+
+{% call ui.card() %}
+<form method="post" action="{{ url_for('jobs.search_edit', id=row.id) }}" novalidate class="jb-form">
+  {{ form.hidden_tag() }}
+  {{ ui.field(form.name) }}
+  {{ ui.field(form.query, mono=True, help="Örnek: unvan:uzman konum:istanbul uzaktan:evet beceri:excel son:7 -stajyer") }}
+  {{ ui.field(form.notify, switch=True) }}
+  {% call ui.form_actions() %}
+    {{ ui.button("Kaydet", type="submit", variant="primary", attrs={"data-shortcut": "save"}) }}
+    {{ ui.button("Vazgeç", href=url_for("jobs.searches"), variant="ghost") }}
+  {% endcall %}
+</form>
+{% endcall %}
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}İçe aktar · Şirketler{% endblock %}
+
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Şirketler", "href": url_for("companies.index")}, {"label": "İçe aktar"}]) }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header("Şirketleri içe aktar", subtitle="Excel ya da CSV dosyasındaki şirket ve adres listesini ekleyin") }}
+
+<div class="grid-2">
+  {% call ui.card("1. Dosyayı seçin") %}
+    <form method="post" enctype="multipart/form-data" novalidate>
+      {{ form.hidden_tag() }}
+      {{ ui.field(form.file, attrs={"accept": ".xlsx,.csv"}) }}
+      {% call ui.form_actions() %}{{ ui.button("Yükle ve önizle", type="submit", variant="primary", icon="upload") }}{% endcall %}
+    </form>
+  {% endcall %}
+
+  {% call ui.card("Nasıl çalışır?") %}
+    <ol class="prose">
+      <li>Dosya yüklenir; hiçbir şey kaydedilmeden sütunlar tanınır.</li>
+      <li>Hangi sütunun şirket adı, e-posta, web sitesi olduğunu denetler ve gerekirse değiştirirsiniz.</li>
+      <li>Önizleme, kaç şirket ve adresin ekleneceğini, hangilerinin atlanacağını satır satır gösterir.</li>
+      <li>Onayladığınızda aktarım arka planda çalışır ve günlüğü ekranda izlenir.</li>
+    </ol>
+    <p class="text-muted">Aynı dosyayı yeniden yüklemek güvenlidir: kayıtlı şirket ve adresler yeniden eklenmez, gönderim geçmişi ve düzenlemeleriniz değişmez. Bir hücrede birden çok adres varsa virgülle ayırın. En fazla {{ max_rows|number }} satır okunur.</p>
+  {% endcall %}
+</div>
+{% endblock %}

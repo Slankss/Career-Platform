@@ -1,0 +1,51 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "jobs/_macros.html" as jm with context %}
+
+{% block title %}Kayıtlı aramalar{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/jobs.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "İlanlar", "href": url_for("jobs.index")}, {"label": "Kayıtlı aramalar"}]) }}{% endblock %}
+{% block actions %}{{ ui.button("Yeni arama", href=url_for("jobs.index"), variant="primary", icon="search") }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header("Kayıtlı aramalar", subtitle="Sık kullandığınız süzgeçler. Bildirimi açarsanız yeni eşleşen ilanlar saatlik olarak bildirilir.") }}
+
+{% if page.total %}
+{% call ui.data_table([{"label": "Arama"}, {"label": "Süzgeçler", "low": True}, {"label": "Bildirim"}, {"label": "Görünürlük", "low": True}, {"label": "Eylemler", "hidden": True}], caption="Kayıtlı aramalar") %}
+  {% for row in page %}
+  <tr>
+    <td class="cell-primary">
+      <a href="{{ url_for('jobs.search_open', id=row.id) }}">{{ row.name }}</a>
+      {% if row.origin_id %}<span class="jb-sub">Topluluktan kopyalandı</span>{% endif %}
+    </td>
+    <td class="col-low cell-wide">
+      <span class="cluster">
+        {% for condition in tokens[row.id] %}{{ ui.chip(condition.token, mono=True) }}{% else %}<span class="text-muted">Süzgeç yok: tüm açık ilanlar</span>{% endfor %}
+      </span>
+    </td>
+    <td>
+      {% if row.notify %}
+        {{ ui.chip("Açık", tone="green", icon="bell") }}
+        {% if new_counts.get(row.id) %}<span class="jb-sub">{{ new_counts[row.id]|number }} yeni ilan</span>{% endif %}
+      {% else %}
+        {{ ui.chip("Kapalı", icon="bell-off") }}
+      {% endif %}
+    </td>
+    <td class="col-low">{{ ui.publish_button("saved_search", row, next=url_for("jobs.searches"), confirm_message=jm.publish_search_message) }}</td>
+    <td class="cell-actions">
+      {{ ui.dropdown(row.name ~ " için eylemler", [
+          {"label": "Aç", "href": url_for("jobs.search_open", id=row.id), "icon": "arrow-right"},
+          {"label": "Düzenle", "href": url_for("jobs.search_edit", id=row.id), "icon": "pencil"},
+          {"label": "Bildirimi kapat" if row.notify else "Bildirimi aç", "post": url_for("jobs.search_notify", id=row.id), "icon": "bell-off" if row.notify else "bell", "attrs": {"name": "notify", "value": "0" if row.notify else "1"}},
+          {"divider": True},
+          {"label": "Sil", "post": url_for("jobs.search_delete", id=row.id), "icon": "trash-2", "danger": True, "confirm": "“" ~ row.name ~ "” araması silinecek. Kaydettiğiniz ilanlar etkilenmez."},
+        ], icon="ellipsis", icon_only=True) }}
+    </td>
+  </tr>
+  {% endfor %}
+{% endcall %}
+{{ ui.pagination(page) }}
+{% else %}
+  {{ ui.empty_state("Kayıtlı aramanız yok", "İlanlar sayfasında süzgeçleri seçip “Aramayı kaydet” düğmesine basın. Sonra tek tıkla açabilir, yeni ilanlar için bildirim alabilirsiniz.", icon="search", action_label="İlanlarda ara", action_href=url_for("jobs.index"), action_icon="arrow-right") }}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% set page_title = "Şirketi düzenle" if company else "Şirket ekle" %}
+{% block title %}{{ page_title }}{% if company %} · {{ company.name }}{% endif %}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/companies.css') }}">{% endblock %}
+
+{% block breadcrumb %}
+{% if company %}
+{{ ui.breadcrumb([{"label": "Şirketler", "href": url_for("companies.index")}, {"label": company.name, "href": url_for("companies.detail", id=company.id)}, {"label": "Düzenle"}]) }}
+{% else %}
+{{ ui.breadcrumb([{"label": "Şirketler", "href": url_for("companies.index")}, {"label": "Şirket ekle"}]) }}
+{% endif %}
+{% endblock %}
+
+{% block content %}
+{{ ui.page_header(page_title, subtitle=None if company else "Ad ya da web sitesinden biri yeterlidir; diğer alanları sonra doldurabilirsiniz.") }}
+
+<form method="post" novalidate class="stack co-form">
+  {{ form.hidden_tag() }}
+
+  {% call ui.card("Kurum bilgisi") %}
+    <div class="grid-2">
+      {{ ui.field(form.name) }}
+      {{ ui.field(form.website, mono=True, attrs={"inputmode": "url", "autocapitalize": "none", "spellcheck": "false"}) }}
+      {{ ui.field(form.careers_url, mono=True, help="Kurumun açık pozisyonlarını yayınladığı sayfa.", attrs={"inputmode": "url", "autocapitalize": "none", "spellcheck": "false"}) }}
+      {{ ui.field(form.city) }}
+    </div>
+    {{ ui.field(form.description, attrs={"rows": 4}) }}
+    {{ ui.field(form.tech_stack) }}
+  {% endcall %}
+
+  {% call ui.card("Takibim", subtitle="Bu bölüm size özeldir.") %}
+    <div class="grid-2">
+      {{ ui.field(form.priority, help="Toplu gönderimde önceliği yüksek şirketler öne alınır.") }}
+      {% if form.tag_ids.choices %}
+      {{ ui.field(form.tag_ids, help="Birden çok etiket seçmek için Ctrl (Mac'te Cmd) tuşunu basılı tutun.", attrs={"size": [form.tag_ids.choices|length, 6]|min}) }}
+      {% else %}
+      <p class="field-help">Henüz etiketiniz yok. <a href="{{ url_for('companies.tags') }}">Etiket oluşturun</a>, sonra şirketlere atayın.</p>
+      {% endif %}
+    </div>
+    {{ ui.field(form.notes, attrs={"rows": 4}) }}
+    {{ ui.field(form.is_enabled, switch=True) }}
+  {% endcall %}
+
+  {% if not company %}
+  {% call ui.card("Adres üret", subtitle="İsteğe bağlı: kurumun alan adı için sık kullanılan genel adresleri oluşturur.") %}
+    {% if prefixes %}
+    <fieldset class="field field-group" id="co-prefixes">
+      <legend class="field-label">Oluşturulacak adreslerin önekleri</legend>
+      <div class="cluster">
+        {% for prefix in prefixes %}
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="prefixes" value="{{ prefix }}" id="prefix-{{ loop.index }}"{% if prefix in chosen %} checked{% endif %}>
+          <label class="form-check-label mono" for="prefix-{{ loop.index }}">{{ prefix }}@</label>
+        </div>
+        {% endfor %}
+      </div>
+      <p class="field-help">Bu adreslerin var olduğu bilinmez; göndermeden önce doğrulamanız önerilir. Öneklerinizi <a href="{{ url_for('companies.prefixes') }}">adres önekleri</a> sayfasında değiştirebilirsiniz.</p>
+    </fieldset>
+    <div id="co-address-preview" class="co-address-preview" aria-live="polite"
+         hx-get="{{ url_for('companies.address_preview') }}"
+         hx-trigger="load, change from:#co-prefixes, input delay:500ms from:#website"
+         hx-include="#website, #co-prefixes input">
+      <p class="text-muted">Önek seçip web sitesini yazdığınızda oluşturulacak adresler burada listelenir.</p>
+    </div>
+    {% else %}
+    <p class="text-muted">Tanımlı adres öneki yok. <a href="{{ url_for('companies.prefixes') }}">Adres önekleri</a> sayfasından ekleyebilirsiniz.</p>
+    {% endif %}
+  {% endcall %}
+  {% endif %}
+
+  {% call ui.form_actions(sticky=True) %}
+    {{ ui.button("Kaydet", type="submit", variant="primary", icon="save", attrs={"data-shortcut": "save"}) }}
+    {{ ui.button("Vazgeç", href=url_for("companies.detail", id=company.id) if company else url_for("companies.index"), variant="ghost") }}
+  {% endcall %}
+</form>
+{% endblock %}

@@ -1,0 +1,139 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% block title %}Başvuru listesi{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/applications.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Başvurular", "href": url_for("applications.index")}, {"label": "Liste"}]) }}{% endblock %}
+{% block actions %}
+  {{ ui.button("CSV olarak indir", href=url_for("applications.export_csv", **args), icon="download") }}
+  {{ ui.button("Yeni başvuru", href=url_for("applications.new"), variant="primary", icon="plus", attrs={"data-shortcut": "n"}) }}
+{% endblock %}
+{% block content %}
+{{ ui.page_header("Başvuru listesi", subtitle="Arşivlenenler dahil tüm başvurularınız; süzün, sıralayın, dışa aktarın.") }}
+{% set here = request.full_path.rstrip("?") %}
+{% set sort_labels = [("recent", "Son hareket (yeni)"), ("oldest", "Son hareket (eski)"), ("applied", "Başvuru tarihi"), ("title", "Unvan"), ("action", "Sonraki adım tarihi")] %}
+
+{% call ui.filter_bar(q=q, placeholder="Unvan ya da şirket ara", label="Başvurularda ara",
+                      syntax_hint="aşama:mülakat kanal:ilan şirket:kuzey sonra:2026-01-01 önce:2026-03-31 arşiv:evet adım:var -staj") %}
+  <select name="stage" class="form-select" aria-label="Aşama" data-autosubmit>
+    <option value="">Tüm aşamalar</option>
+    {% for value, label in status_choices("application_stage") %}
+    <option value="{{ value }}"{% if args.get("stage") == value %} selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <select name="channel" class="form-select" aria-label="Kanal" data-autosubmit>
+    <option value="">Tüm kanallar</option>
+    {% for value, label in status_choices("channel") %}
+    <option value="{{ value }}"{% if args.get("channel") == value %} selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <input type="search" name="company" class="form-control" aria-label="Şirket ya da kurum" placeholder="Şirket ya da kurum"
+         value="{{ args.get("company", "") }}" autocomplete="off" list="sirket-adlari">
+  <select name="archived" class="form-select" aria-label="Arşiv durumu" data-autosubmit>
+    <option value="">Arşivlenmemiş</option>
+    <option value="only"{% if args.get("archived") == "only" %} selected{% endif %}>Yalnız arşivlenmiş</option>
+    <option value="all"{% if args.get("archived") == "all" %} selected{% endif %}>Arşivlenenler dahil</option>
+  </select>
+  <select name="next_action" class="form-select" aria-label="Sonraki adım" data-autosubmit>
+    <option value="">Sonraki adım: fark etmez</option>
+    <option value="yes"{% if args.get("next_action") == "yes" %} selected{% endif %}>Sonraki adımı olanlar</option>
+    <option value="no"{% if args.get("next_action") == "no" %} selected{% endif %}>Sonraki adımı olmayanlar</option>
+  </select>
+  <label class="filter-date"><span>Başlangıç</span>
+    <input type="date" name="date_from" class="form-control mono" value="{{ args.get("date_from", "") }}"></label>
+  <label class="filter-date"><span>Bitiş</span>
+    <input type="date" name="date_to" class="form-control mono" value="{{ args.get("date_to", "") }}"></label>
+  <select name="sort" class="form-select" aria-label="Sıralama" data-autosubmit>
+    {% for value, label in sort_labels %}
+    <option value="{{ value if value != "recent" else "" }}"{% if filters.sort == value %} selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  {% if args.get("company_id") %}<input type="hidden" name="company_id" value="{{ args.get("company_id") }}">{% endif %}
+{% endcall %}
+
+{% include "applications/_company_datalist.html" %}
+
+{% if filters.problems %}
+  {{ ui.alert("Anlaşılamayan süzgeç: " ~ filters.problems|join(", ") ~ ". Bu parçalar yok sayıldı.", tone="warning") }}
+{% endif %}
+
+{% if saved_filters or filters.is_active %}
+<div class="cluster saved-filters">
+  {% if saved_filters %}
+  <span class="overline">Kayıtlı süzgeçler</span>
+  <ul class="saved-filter-list" aria-label="Kayıtlı süzgeçler">
+    {% for item in saved_filters %}
+    <li class="saved-filter">
+      {{ ui.chip(item.name, href=url_for("applications.list_view") ~ "?" ~ item.query, icon="filter") }}
+      <form method="post" action="{{ url_for('applications.filter_delete', index=loop.index0) }}">
+        {{ ui.csrf() }}
+        {{ ui.button("Süzgeci sil: " ~ item.name, type="submit", variant="ghost", size="sm", icon="x", icon_only=True,
+                     attrs={"data-confirm": "«" ~ item.name ~ "» adlı kayıtlı süzgeç silinecek. Başvurular etkilenmez."}) }}
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if filters.is_active %}
+    {{ ui.button("Bu süzgeci kaydet", variant="ghost", size="sm", icon="bookmark", attrs={"data-dialog-open": "suzgec-kaydet"}) }}
+    {{ ui.button("Süzgeci temizle", href=url_for("applications.list_view"), variant="ghost", size="sm", icon="x") }}
+  {% endif %}
+</div>
+{% endif %}
+
+{% if page.items %}
+  {% call ui.data_table([{"label": "Başvuru"}, {"label": "Aşama"}, {"label": "Kanal", "low": True}, {"label": "Başvuru tarihi", "low": True},
+                         {"label": "Sonraki adım"}, {"label": "Eylemler", "hidden": True}], caption="Başvurular") %}
+    {% for application in page.items %}
+    {% set overdue = application.next_action_at and application.next_action_at < now %}
+    <tr>
+      <td class="cell-primary">
+        <a href="{{ url_for('applications.detail', id=application.id) }}">{{ application.title }}</a>
+        {% if application.company_label %}<span class="list-company">{{ application.company_label }}</span>{% endif %}
+        {% if application.is_archived %}{{ ui.chip("Arşivde", icon="archive") }}{% endif %}
+      </td>
+      <td>
+        {{ ui.status_chip("application_stage", application.stage) }}
+        {% if application.stage in pipeline %}{{ ui.pipeline(pipeline, current=application.stage, compact=True) }}{% endif %}
+      </td>
+      <td class="col-low">{{ status_meta("channel", application.channel).label }}</td>
+      <td class="col-low">{{ ui.time(application.applied_at, mode="date") }}</td>
+      <td>
+        {% if application.next_action or application.next_action_at %}
+          <span{% if overdue %} class="is-overdue"{% endif %}>{% if overdue %}{{ ui.icon("triangle-alert", label="Gecikti", size="sm") }} {% endif %}{{ application.next_action or "Sonraki adım" }}{% if application.next_action_at %} · <span class="mono">{{ application.next_action_at|dt("date") }}</span>{% endif %}</span>
+        {% else %}<span class="text-muted">—</span>{% endif %}
+      </td>
+      <td class="cell-actions">
+        {% call ui.dropdown("Eylemler: " ~ application.title, icon="ellipsis", icon_only=True) %}
+          <li><a class="dropdown-item" href="{{ url_for('applications.edit', id=application.id) }}" data-shortcut-row="e">{{ ui.icon("pencil") }}<span>Düzenle</span></a></li>
+          <li>
+            <form method="post" action="{{ url_for('applications.unarchive' if application.is_archived else 'applications.archive_one', id=application.id) }}">
+              {{ ui.csrf() }}
+              <input type="hidden" name="next" value="{{ here }}">
+              <button type="submit" class="dropdown-item">{{ ui.icon("archive") }}<span>{{ "Arşivden çıkar" if application.is_archived else "Arşive taşı" }}</span></button>
+            </form>
+          </li>
+        {% endcall %}
+      </td>
+    </tr>
+    {% endfor %}
+  {% endcall %}
+  {{ ui.pagination(page) }}
+{% elif filters.is_active %}
+  {{ ui.empty_state("Süzgece uyan başvuru yok", "Arama sözcüklerini azaltın ya da süzgeci temizleyin.", icon="search",
+                    action_label="Süzgeci temizle", action_href=url_for("applications.list_view"), action_icon="x") }}
+{% else %}
+  {{ ui.empty_state("Henüz başvuru yok", "İlk başvurunuzu ekleyin; aşamaları ilerledikçe burada izlersiniz.", icon="list",
+                    action_label="Yeni başvuru", action_href=url_for("applications.new")) }}
+{% endif %}
+
+{% call ui.modal("suzgec-kaydet", "Süzgeci kaydet", size="sm") %}
+  <form method="post" action="{{ url_for('applications.filter_save') }}">
+    {{ save_form.hidden_tag() }}
+    {{ ui.field(save_form.name, help="Kayıtlı süzgeç bu listenin üstünde tek tıkla açılır.") }}
+    {% call ui.form_actions() %}
+      {{ ui.button("Kaydet", type="submit", variant="primary") }}
+      {{ ui.button("Vazgeç", variant="ghost", attrs={"data-dialog-close": ""}) }}
+    {% endcall %}
+  </form>
+{% endcall %}
+{% endblock %}

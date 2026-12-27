@@ -1,0 +1,47 @@
+# Diller
+
+[Diller]
+Türkçe | turkish
+İngilizce | english, ingilizce bilgisi
+Almanca | german, deutsch
+Fransızca | french
+İspanyolca | spanish
+İtalyanca | italian
+Rusça | russian
+Arapça | arabic
+Çince | chinese, mandarin
+Japonca | japanese
+Korece | korean
+Portekizce | portuguese
+Hollandaca | dutch, felemenkçe
+Farsça | persian, farsi
+Kürtçe | kurdish
+Azerice | azerbaijani, azerbaycan türkçesi
+Yunanca | greek
+Bulgarca | bulgarian
+Ukraynaca | ukrainian
+Lehçe | =Polish
+İsveççe | swedish
+Norveççe | norwegian
+Danca | danish
+Fince | finnish
+İbranice | hebrew
+Hintçe | hindi
+Urduca | urdu
+Romence | romanian
+Macarca | hungarian
+Çekçe | czech
+İşaret dili | türk işaret dili, sign language
+
+[Dil yeterliliği ve çeviri]
+Çeviri | translation, tercümanlık, tercüme, mütercim tercümanlık, simultane çeviri, ardıl çeviri
+Yerelleştirme | localization, localisation
+Redaksiyon | proofreading, düzelti
+İş İngilizcesi | business english, ticari ingilizce
+IELTS
+TOEFL | toefl ibt
+YDS | yökdil, e-yds
+TOEIC
+Goethe-Zertifikat | goethe sertifikası, testdaf, telc
+DELF | dalf
+DELE

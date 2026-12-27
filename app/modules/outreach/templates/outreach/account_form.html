@@ -1,0 +1,51 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "outreach/_macros.html" as parts %}
+{% set heading = "Posta hesabını düzenle" if account else "Posta hesabı ekle" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block head %}{{ parts.assets() }}{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Outreach", "href": url_for("outreach.index")}, {"label": "Posta hesapları", "href": url_for("outreach.accounts")}, {"label": heading}]) }}{% endblock %}
+{% block content %}
+{% call ui.page_header(heading, subtitle=(account.email if account else "E-postalar bu hesaptan, sizin adınıza gönderilir.")) %}{% endcall %}
+<div class="grid-2">
+  {% call ui.card("Hesap bilgileri") %}
+    <form method="post" class="stack" novalidate>
+      {{ form.hidden_tag() }}
+      <p>
+        {{ ui.button("Gmail ayarlarını doldur", icon="wand-sparkles", size="sm", attrs={"data-outreach-preset": preset_json, "data-outreach-preset-message": "Gmail sunucu ayarları dolduruldu. Şimdi uygulama şifrenizi yazın."}) }}
+      </p>
+      {{ ui.field(form.label) }}
+      {{ ui.field(form.email, mono=True, attrs={"autocomplete": "email"}) }}
+      <div class="outreach-form-grid">
+        {{ ui.field(form.smtp_host, mono=True, attrs={"autocomplete": "off"}) }}
+        {{ ui.field(form.smtp_port, mono=True) }}
+        {{ ui.field(form.imap_host, mono=True, attrs={"autocomplete": "off"}) }}
+        {{ ui.field(form.imap_port, mono=True) }}
+      </div>
+      {% if account %}
+      {{ ui.field(form.password, help="Boş bırakırsanız kayıtlı parola korunur. Adresi ya da sunucuyu değiştirirseniz parolayı yeniden yazmanız gerekir.", attrs={"autocomplete": "new-password"}) }}
+      {% else %}
+      {{ ui.field(form.password, attrs={"autocomplete": "new-password"}) }}
+      {% endif %}
+      {{ ui.field(form.daily_limit, mono=True) }}
+      {% call ui.form_actions() %}
+        {{ ui.button("Kaydet", type="submit", variant="primary", icon="save", attrs={"data-shortcut": "save"}) }}
+        {{ ui.button("Vazgeç", href=url_for("outreach.accounts"), variant="ghost") }}
+      {% endcall %}
+    </form>
+  {% endcall %}
+  {% call ui.card("Gmail kullanıyorsanız") %}
+    <div class="outreach-help">
+      <p>Gmail, başka uygulamalardan girişte normal parolanızı kabul etmez; bunun yerine yalnız bu iş için üretilen bir <strong>uygulama şifresi</strong> kullanılır.</p>
+      <ol>
+        <li>Google hesabınızda iki adımlı doğrulamayı açın.</li>
+        <li>Hesap ayarlarında “Uygulama şifreleri” bölümünden yeni bir şifre üretin.</li>
+        <li>Üretilen 16 karakterlik şifreyi buradaki “Parola” alanına yazın.</li>
+        <li>Gmail ayarlarında IMAP erişiminin açık olduğunu denetleyin (yanıt takibi için).</li>
+      </ol>
+      <p>Günlük limiti düşük tutun: yeni bir hesapta günde 20-50 e-posta ile başlamak, iletilerinizin istenmeyen klasörüne düşme olasılığını azaltır.</p>
+    </div>
+  {% endcall %}
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/modules/outreach.js') }}"></script>{% endblock %}

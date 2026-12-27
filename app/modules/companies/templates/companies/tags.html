@@ -1,0 +1,47 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Etiketler · Şirketler{% endblock %}
+
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Şirketler", "href": url_for("companies.index")}, {"label": "Etiketler"}]) }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header("Etiketler", subtitle="Şirketleri kendi ölçütünüze göre gruplayın: sektör, ilgi düzeyi, başvuru türü") }}
+
+<div class="grid-2">
+  {% call ui.card("Etiketleriniz", flush=rows|length > 0) %}
+    {% if rows %}
+    {% call ui.data_table(["Etiket", {"label": "Şirket", "numeric": True}, {"label": "E-posta şablonu", "low": True}, {"label": "Eylemler", "hidden": True}], caption="Etiketler") %}
+      {% for tag, count in rows %}
+      <tr>
+        <td class="cell-primary">{{ ui.tag(tag.name, tone=tag.tone, href=url_for("companies.index", tag=tag.id)) }}</td>
+        <td class="num">{{ count|number }}</td>
+        <td class="col-low">{{ tag.template.name if tag.template else "—" }}</td>
+        <td class="cell-actions">
+          {{ ui.dropdown(tag.name ~ " için eylemler", [
+              {"label": "Düzenle", "href": url_for("companies.tag_edit", id=tag.id), "icon": "pencil", "attrs": {"data-shortcut-row": "e"}},
+              {"label": "Bu etiketli şirketler", "href": url_for("companies.index", tag=tag.id), "icon": "building-2"},
+              {"divider": True},
+              {"label": "Sil", "post": url_for("companies.tag_delete", id=tag.id), "icon": "trash-2", "danger": True,
+               "confirm": "“" ~ tag.name ~ "” etiketi silinecek ve " ~ count ~ " şirketten kaldırılacak. Şirketler silinmez."},
+            ], icon="ellipsis", icon_only=True) }}
+        </td>
+      </tr>
+      {% endfor %}
+    {% endcall %}
+    {% else %}
+    {{ ui.empty_state("Henüz etiket yok", "Yandaki formla ilk etiketinizi oluşturun; sonra şirket listesinde toplu olarak atayabilirsiniz.", icon="tags", compact=True) }}
+    {% endif %}
+  {% endcall %}
+
+  {% call ui.card("Yeni etiket") %}
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+      {{ ui.field(form.name) }}
+      {{ ui.field(form.color) }}
+      {{ ui.field(form.template_id) }}
+      {% call ui.form_actions() %}{{ ui.button("Etiket ekle", type="submit", variant="primary", icon="plus") }}{% endcall %}
+    </form>
+  {% endcall %}
+</div>
+{% endblock %}

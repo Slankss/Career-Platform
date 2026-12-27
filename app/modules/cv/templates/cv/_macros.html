@@ -1,0 +1,114 @@
+{% import "components/ui.html" as ui %}
+
+{# CV belgesinin HTML önizlemesi. Tüm metin Jinja tarafından kaçışlanır; bağlantılar bilerek düz metindir. #}
+{% macro document_preview(document, label="CV önizlemesi") -%}
+<article class="cv-paper" lang="{{ document.language }}" aria-label="{{ label }}">
+  <header class="cv-doc-head">
+    {% if document.name %}<p class="cv-doc-name">{{ document.name }}</p>{% endif %}
+    {% if document.label %}<p class="cv-doc-label">{{ document.label }}</p>{% endif %}
+    {% if document.contacts %}
+    <ul class="cv-doc-contacts">
+      {% for contact in document.contacts %}<li>{{ contact.text }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+  </header>
+  {% for section in document.sections %}
+  <section class="cv-doc-section">
+    <h3 class="cv-doc-title">{{ section.title }}</h3>
+    {% for paragraph in section.paragraphs %}<p class="cv-doc-text">{{ paragraph }}</p>{% endfor %}
+    {% for entry in section.entries %}
+    <div class="cv-doc-entry">
+      <p class="cv-doc-entry-head">
+        {%- if entry.title %}<strong>{{ entry.title }}</strong>{% endif %}
+        {%- if entry.title and entry.subtitle %} — {% endif %}
+        {{- entry.subtitle -}}
+      </p>
+      {% if entry.date or entry.location %}
+      <p class="cv-doc-meta">{{ [entry.date, entry.location]|select|join(" | ") }}</p>
+      {% endif %}
+      {% if entry.url %}<p class="cv-doc-meta">{{ entry.url }}</p>{% endif %}
+      {% if entry.summary %}<p class="cv-doc-text">{{ entry.summary }}</p>{% endif %}
+      {% if entry.bullets %}
+      <ul class="cv-doc-bullets">{% for bullet in entry.bullets %}<li>{{ bullet }}</li>{% endfor %}</ul>
+      {% endif %}
+      {% if entry.tags %}<p class="cv-doc-meta">{{ entry.tags|join(", ") }}</p>{% endif %}
+    </div>
+    {% endfor %}
+    {% for row in section.rows %}
+    <p class="cv-doc-text">{% if row.value %}<strong>{{ row.label }}:</strong> {{ row.value }}{% else %}{{ row.label }}{% endif %}</p>
+    {% endfor %}
+  </section>
+  {% else %}
+  <p class="text-secondary">Henüz gösterilecek içerik yok.</p>
+  {% endfor %}
+</article>
+{%- endmacro %}
+
+{# Düzenleyicideki tek alan: etiket + denetim + yardım. `name` ve `id` aynıdır. #}
+{% macro input(spec, name, value) -%}
+{% set help_id = name ~ "-help" %}
+<div class="field{% if spec.wide %} cv-field-wide{% endif %}">
+  <label class="field-label" for="{{ name }}">{{ spec.label }}</label>
+  {% if spec.kind in ("text", "lines") %}
+  <textarea class="form-control" id="{{ name }}" name="{{ name }}" rows="{{ 5 if spec.kind == 'lines' else 3 }}"
+            {% if spec.placeholder %}placeholder="{{ spec.placeholder }}"{% endif %}
+            {% if spec.help %}aria-describedby="{{ help_id }}"{% endif %}>{{ value }}</textarea>
+  {% else %}
+  <input class="form-control{% if spec.kind == 'date' %} mono{% endif %}" id="{{ name }}" name="{{ name }}" value="{{ value }}"
+         type="{{ {'email': 'email', 'tel': 'tel', 'url': 'url'}.get(spec.kind, 'text') }}"
+         {% if spec.kind == "date" %}inputmode="numeric" maxlength="10" placeholder="{{ spec.placeholder or 'YYYY-AA' }}" autocomplete="off"
+         {% elif spec.placeholder %}placeholder="{{ spec.placeholder }}"{% endif %}
+         {% if spec.help %}aria-describedby="{{ help_id }}"{% endif %}>
+  {% endif %}
+  {% if spec.help %}<p class="field-help" id="{{ help_id }}">{{ spec.help }}</p>{% endif %}
+</div>
+{%- endmacro %}
+
+{# Kayıt kartı: başlık + taşı/sil menüsü + alanlar. Sürükleme yoktur; sıra menüden değişir. #}
+{% macro item_card(item, fields, prefix, item_label, total) -%}
+<fieldset class="cv-item" id="item-{{ item.index }}">
+  <legend class="cv-item-legend">
+    <span class="overline">{{ item_label }} {{ item.index + 1 }}</span>
+    {% if item.title %}<span class="cv-item-title">{{ item.title }}</span>{% endif %}
+  </legend>
+  <div class="cv-item-menu">
+    {% call ui.dropdown(item_label ~ " " ~ (item.index + 1) ~ " seçenekleri", icon="ellipsis", icon_only=True) %}
+      <li><button type="submit" class="dropdown-item" name="op" value="up:{{ item.index }}"{% if item.index == 0 %} disabled{% endif %}>{{ ui.icon("arrow-up") }}<span>Yukarı taşı</span></button></li>
+      <li><button type="submit" class="dropdown-item" name="op" value="down:{{ item.index }}"{% if item.index + 1 >= total %} disabled{% endif %}>{{ ui.icon("arrow-down") }}<span>Aşağı taşı</span></button></li>
+      <li><hr class="dropdown-divider"></li>
+      <li><button type="submit" class="dropdown-item dropdown-item-danger" name="op" value="remove:{{ item.index }}"
+                  {{ ui.confirm("1 kayıt silinecek: " ~ (item.title or (item_label ~ " " ~ (item.index + 1))) ~ ". Bu işlem geri alınamaz.", title="Kaydı sil", danger=True, label="Sil") }}>{{ ui.icon("trash-2") }}<span>Sil</span></button></li>
+    {% endcall %}
+  </div>
+  <div class="cv-fields">
+    {% for spec in fields %}
+    {{ input(spec, prefix ~ "-" ~ item.index ~ "-" ~ spec.name, item.values[spec.name]) }}
+    {% endfor %}
+  </div>
+</fieldset>
+{%- endmacro %}
+
+{# Doluluk ipuçları: `ui.lint_list` ile, her ipucu ilgili bölüme götürür. #}
+{% macro hints_panel(resume, hints) -%}
+{% set lint = [] %}
+{% for hint in hints.hints %}
+  {% set _ = lint.append({"level": hint.level, "message": hint.message,
+                          "fix": {"label": "Bölüme git", "href": url_for("cv.edit", id=resume.id, section=hint.section)}}) %}
+{% endfor %}
+<div class="cv-hints-count">{{ ui.progress(hints.passed, hints.total, label="Tamamlanan doluluk denetimleri", text=hints.passed ~ " / " ~ hints.total, size="sm") }}</div>
+{% if lint %}
+  {{ ui.lint_list(lint, label="Doluluk ipuçları") }}
+{% else %}
+  <p class="text-secondary">{{ ui.icon("circle-check") }} Temel bilgilerin hepsi tamam.</p>
+{% endif %}
+{%- endmacro %}
+
+{% macro save_status(problem=None, saved=False) -%}
+{% if problem %}
+<span class="cv-save-state is-problem" role="alert">{{ ui.icon("triangle-alert", size="sm") }} <span>{{ problem }} Geçersiz değer kaydedilmedi.</span></span>
+{% elif saved %}
+<span class="cv-save-state is-saved">{{ ui.icon("check", size="sm") }} <span>Kaydedildi</span></span>
+{% else %}
+<span class="cv-save-state">{{ ui.icon("save", size="sm") }} <span>Yazdıklarınız kendiliğinden kaydedilir</span></span>
+{% endif %}
+{%- endmacro %}

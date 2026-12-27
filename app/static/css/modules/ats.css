@@ -1,0 +1,78 @@
+/*
+  ATS denetimi: rapor düzeni. Bulgular ve farklar ortak lint_list / diff_list bileşenleriyle çizilir;
+  burada yalnız sayfa yerleşimi vardır. Değerler tokens.css değişkenlerinden gelir.
+*/
+
+.ats-meta {
+  margin-bottom: var(--sp-16);
+}
+
+.ats-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-16);
+  align-items: start;
+}
+
+.ats-main,
+.ats-side {
+  min-width: 0;
+}
+
+@media (min-width: 1200px) {
+  .ats-layout {
+    grid-template-columns: minmax(0, 1fr) var(--drawer-w);
+  }
+}
+
+.ats-statements {
+  margin: var(--sp-0) var(--sp-0) var(--sp-12);
+  padding: var(--sp-0);
+  font-size: var(--fs-h3);
+  font-weight: var(--weight-medium);
+  line-height: var(--lh-h3);
+  list-style: none;
+}
+
+.ats-statement {
+  display: block;
+}
+
+.ats-group-title {
+  margin: var(--sp-16) var(--sp-0) var(--sp-8);
+  font-size: var(--fs-body);
+  font-weight: var(--weight-semibold);
+}
+
+.ats-rewrite {
+  margin-bottom: var(--sp-16);
+  padding-bottom: var(--sp-12);
+  border-bottom: var(--bw) solid var(--border-subtle);
+}
+
+.ats-job-text {
+  max-height: var(--log-max-h);
+  margin: var(--sp-0);
+  padding: var(--sp-12);
+  overflow: auto;
+  border: var(--bw) solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-0);
+  font-family: var(--font-sans);
+  font-size: var(--fs-small);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ats-compare-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-12);
+  align-items: end;
+}
+
+@media (min-width: 992px) {
+  .ats-compare-form {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+}

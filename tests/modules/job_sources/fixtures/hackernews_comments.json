@@ -1,0 +1,41 @@
+{
+  "hits": [
+    {
+      "author": "ornek_kurucu",
+      "comment_text": "Exponent | Senior Software Engineer | New York City (Flatiron) | HYBRID | Full-time | $175k-$190k | https:&#x2F;&#x2F;exponent.example&#x2F;careers<p>We build planning software. Stack: Python, PostgreSQL.",
+      "created_at": "2026-12-16T18:20:00Z",
+      "created_at_i": 1797445200,
+      "objectID": "50922007",
+      "parent_id": 50716606,
+      "story_id": 50716606
+    },
+    {
+      "author": "bir_baskasi",
+      "comment_text": "Osean Labs K.K. | Software Engineer – AI Projects | REMOTE (US) | Contract<p>We train models for customers.",
+      "created_at": "2026-12-15T10:00:00Z",
+      "objectID": "50916734",
+      "parent_id": 50716606,
+      "story_id": 50716606
+    },
+    {
+      "author": "aday",
+      "comment_text": "Just sent my resume to the address above. Hope to hear back!",
+      "created_at": "2026-12-17T09:00:00Z",
+      "objectID": "51017662",
+      "parent_id": 50916734,
+      "story_id": 50716606
+    },
+    {
+      "author": "duzensiz",
+      "comment_text": "We are hiring lots of people, check our site for details.",
+      "created_at": "2026-12-14T09:00:00Z",
+      "objectID": "50900001",
+      "parent_id": 50716606,
+      "story_id": 50716606
+    }
+  ],
+  "hitsPerPage": 100,
+  "nbHits": 4,
+  "nbPages": 1,
+  "page": 0
+}

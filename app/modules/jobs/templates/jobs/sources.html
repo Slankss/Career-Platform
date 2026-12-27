@@ -1,0 +1,65 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}İlan kaynakları{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/jobs.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "İlanlar", "href": url_for("jobs.index")}, {"label": "Kaynaklar"}]) }}{% endblock %}
+
+{% block actions %}
+{% if can_manage_keys %}{{ ui.button("Anahtarları yönet", href=url_for("admin.job_sources"), variant="ghost", icon="key") }}{% endif %}
+{% if running %}
+  {{ ui.button("Süren çekimi izle", href=url_for("jobs.task", run_id=running.id, next=url_for("jobs.sources")), icon="refresh-cw") }}
+{% else %}
+<form method="post" action="{{ url_for('jobs.sources_fetch') }}">
+  {{ ui.csrf() }}
+  {% set due = views|selectattr("condition", "equalto", "ready")|list|length %}
+  {{ ui.button("Şimdi çek", type="submit", variant="primary", icon="download", attrs={"data-confirm": "Hazır durumdaki " ~ due ~ " kaynak sırayla sorgulanacak. Her kaynak kendi en kısa bekleme süresine uyar; süresi dolmayanlar atlanır."}) }}
+</form>
+{% endif %}
+{% endblock %}
+
+{% set chip_for = {"disabled": "disabled", "needs_key": "missing_key", "live": "on_demand", "tech_idle": "skipped_audience", "no_boards": "never"} %}
+
+{% block content %}
+{{ ui.page_header("İlan kaynakları", subtitle="Ortak katalog bu kaynaklardan beslenir. Her kaynak kendi kullanım koşullarına uygun aralıkla sorgulanır; biri hata verirse diğerleri çalışmaya devam eder.") }}
+
+{% call ui.data_table([{"label": "Kaynak"}, {"label": "Durum"}, {"label": "Son çekim", "low": True}, {"label": "Açık ilan", "numeric": True}, {"label": "Eylemler", "hidden": True}], caption="İlan kaynakları") %}
+  {% for view in views %}
+  {% set state = view.state %}
+  <tr>
+    <td class="cell-primary">
+      <span>{{ view.provider.label }}</span>
+      <span class="jb-sub">
+        {% if view.provider.mode == "live_search" %}Canlı arama{% elif view.is_board %}Şirket panosu · {{ view.board_count|number }} pano{% else %}Toplu akış · en sık {{ interval_label(view.provider.min_interval_minutes) }}{% endif %}
+        {% if view.provider.audience == "tech" %} · yalnız teknoloji ilanları{% endif %}
+        {% if view.provider.attribution %} · Atıf: {{ view.provider.attribution }}{% endif %}
+      </span>
+    </td>
+    <td class="cell-wide">
+      {% if view.condition == "ready" %}
+        {{ ui.status_chip("job_source", "error" if state and state.last_status == "error" else ("ok" if state and state.last_run_at else "never")) }}
+        {% if state and state.last_status == "error" and state.last_error %}<span class="jb-sub">{{ state.last_error }}</span>{% endif %}
+      {% else %}
+        {{ ui.status_chip("job_source", chip_for[view.condition]) }}
+        <span class="jb-sub">{{ view.message }}{% if view.condition == "no_boards" %} <a href="{{ url_for('jobs.boards') }}">Pano ekle</a>{% endif %}</span>
+      {% endif %}
+    </td>
+    <td class="col-low">
+      {% if state and state.last_run_at %}{{ ui.time(state.last_run_at) }}{% if state.fetched_count %} <span class="jb-sub">{{ state.fetched_count|number }} ilan okundu</span>{% endif %}{% else %}<span class="text-muted">—</span>{% endif %}
+      {% if view.next_run_at %}<span class="jb-sub">Sıradaki: {{ ui.time(view.next_run_at) }}</span>{% endif %}
+    </td>
+    <td class="num">{{ view.open_jobs|number }}</td>
+    <td class="cell-actions">
+      {% set menu = [] %}
+      {% if view.condition == "ready" and not running %}{% set _ = menu.append({"label": "Yalnız bunu çek", "post": url_for("jobs.sources_fetch"), "icon": "download", "attrs": {"name": "source", "value": view.name}}) %}{% endif %}
+      {% if view.is_board %}{% set _ = menu.append({"label": "Panoları göster", "href": url_for("jobs.boards", type=view.name), "icon": "building-2"}) %}{% endif %}
+      {% if view.open_jobs %}{% set _ = menu.append({"label": "İlanlarını göster", "href": url_for("jobs.index", source=view.name), "icon": "briefcase"}) %}{% endif %}
+      {% if is_admin %}{% set _ = menu.append({"label": "Herkes için kapat" if view.enabled else "Herkes için aç", "post": url_for("jobs.source_toggle", name=view.name), "icon": "circle-slash" if view.enabled else "circle-check", "attrs": {"name": "enabled", "value": "0" if view.enabled else "1"}, "confirm": (view.provider.label ~ " tüm kullanıcılar için kapatılacak. Katalogdaki " ~ view.open_jobs ~ " açık ilanı silinmez, yalnız yenisi çekilmez.") if view.enabled else none}) %}{% endif %}
+      {% if menu %}{{ ui.dropdown(view.provider.label ~ " için eylemler", menu, icon="ellipsis", icon_only=True) }}{% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+{% endcall %}
+
+<p class="field-help jb-note">Katalogda yer almayan bir şirketin kariyer sayfasını <a href="{{ url_for('jobs.boards') }}">şirket panosu</a> olarak ekleyebilir, tek bir ilanı da <a href="{{ url_for('jobs.new') }}">kendiniz ekleyebilirsiniz</a>.</p>
+{% endblock %}

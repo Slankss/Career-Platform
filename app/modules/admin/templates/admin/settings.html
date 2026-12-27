@@ -1,0 +1,29 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Sistem ayarları · Yönetim{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Yönetim", "href": url_for("admin.index")}, {"label": "Sistem ayarları"}]) }}{% endblock %}
+
+{% block content %}
+{% call ui.page_header("Sistem ayarları", subtitle="Bu değerler sunucu yapılandırmasından okunur; buradan değiştirilemez.") %}{% endcall %}
+
+<div class="grid-cards">
+  {{ ui.stat("Kullanıcı", user_counts.total|number, icon="users", href=url_for("admin.index")) }}
+  {{ ui.stat("Etkin yönetici", user_counts.admins|number, icon="shield") }}
+  {{ ui.stat("Kullanılabilir davet", invite_counts.usable|number, icon="mail-plus", href=url_for("admin.invites")) }}
+</div>
+
+{% call ui.card("Yapılandırma", subtitle="Salt-okunur") %}
+  {{ ui.key_value(rows, label="Sistem yapılandırması") }}
+{% endcall %}
+
+{% call ui.card("Yönetilebilenler") %}
+  <ul class="list-rows">
+    <li>{{ ui.icon("users") }} <a href="{{ url_for('admin.index') }}">Kullanıcılar</a> <span class="text-secondary">hesap açma, kapatma ve yönetici yetkisi</span></li>
+    <li>{{ ui.icon("mail-plus") }} <a href="{{ url_for('admin.invites') }}">Davetler</a> <span class="text-secondary">tek kullanımlık kayıt bağlantıları</span></li>
+    <li>{{ ui.icon("key") }} <a href="{{ url_for('admin.job_sources') }}">İlan kaynakları</a> <span class="text-secondary">ortak kataloğun anahtarları ve durumu</span></li>
+    <li>{{ ui.icon("terminal") }} <a href="{{ url_for('admin.tasks') }}">Arka plan işleri</a> <span class="text-secondary">tüm kullanıcıların işlerinin başlık ve durumu</span></li>
+    <li>{{ ui.icon("scroll-text") }} <a href="{{ url_for('admin.audit') }}">Denetim kaydı</a> <span class="text-secondary">giriş, parola, yayın ve yönetim işlemlerinin izi</span></li>
+  </ul>
+{% endcall %}
+{% endblock %}

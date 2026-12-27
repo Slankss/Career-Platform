@@ -1,0 +1,61 @@
+# Tasarım
+
+[Araçlar]
+Figma | figjam
+=~Sketch
+Adobe XD
+Adobe Photoshop | photoshop
+Adobe Illustrator | =Illustrator
+Adobe InDesign | indesign
+Adobe After Effects | after effects
+Adobe Premiere Pro | premiere pro, adobe premiere
+Adobe Lightroom | lightroom
+Adobe Creative Cloud | adobe creative suite, adobe programları
+Canva
+InVision
+Zeplin
+=Framer
+CorelDRAW | corel draw
+=~Blender
+Cinema 4D | c4d
+3ds Max | 3d studio max
+Autodesk Maya | =~Maya
+SketchUp
+ZBrush
+DaVinci Resolve | davinci
+Final Cut Pro | final cut
+Procreate
+
+[Yetkinlikler]
+UX tasarımı | ux design, kullanıcı deneyimi tasarımı, user experience design, kullanıcı deneyimi, =UX
+UI tasarımı | ui design, arayüz tasarımı, kullanıcı arayüzü tasarımı, user interface design, =UI
+Kullanıcı araştırması | ux research, user research, ux araştırması
+Kullanılabilirlik testi | usability testing
+Wireframe | wireframing, tel kafes
+Prototipleme | prototyping, prototip hazırlama
+Tasarım sistemi | design systems, tasarım sistemleri, design system
+Etkileşim tasarımı | interaction design
+Bilgi mimarisi | information architecture
+Grafik tasarım | graphic design, grafik tasarımı
+Tipografi | typography
+Marka kimliği | branding, kurumsal kimlik, brand identity, kurumsal kimlik tasarımı
+İllüstrasyon | illustration
+Hareketli grafik | motion graphics, motion design
+Video kurgu | video editing, video düzenleme, video montaj
+Fotoğrafçılık | photography, ürün fotoğrafçılığı
+3D modelleme | 3d modeling, 3 boyutlu modelleme
+Animasyon | animation, 2d animasyon, 3d animasyon
+Ambalaj tasarımı | packaging design
+Baskı tasarımı | print design, baskı öncesi hazırlık, matbaa
+Tasarım odaklı düşünme | design thinking
+İç mimarlık | interior design, iç mimari, iç mekân tasarımı
+Ürün tasarımı | product design
+Endüstriyel tasarım | industrial design, endüstriyel ürün tasarımı
+Moda tasarımı | fashion design, modelistlik
+Web tasarımı | web design, web tasarım
+Sosyal medya tasarımı | social media design, sosyal medya görselleri
+Sunum tasarımı | presentation design
+Mimari görselleştirme | architectural visualization, lumion, v-ray
+Peyzaj tasarımı | landscape design, peyzaj mimarlığı
+Sergi ve stant tasarımı | stant tasarımı, exhibition design
+Renk kuramı | color theory, renk teorisi

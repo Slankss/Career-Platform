@@ -1,0 +1,83 @@
+{# Topluluk sayfalarının ortak parçaları. Başkalarının yayınladığı metinler güvenilmezdir: kaçış hiçbir yerde kapatılmaz. #}
+{% import "components/ui.html" as ui %}
+
+{% macro kind_tabs(endpoint, kinds, counts, entry, q, sort) -%}
+{% set tab_items = [] %}
+{% for item in kinds %}
+  {% set _ = tab_items.append({"key": item.kind, "label": item.label_plural, "icon": item.icon, "count": counts.get(item.kind, 0),
+                               "href": url_for(endpoint, kind=item.kind, q=q or none, sort=sort if sort != "newest" else none)}) %}
+{% endfor %}
+{{ ui.tabs(tab_items, active=entry.kind if entry else none, label="Kayıt türleri") }}
+{%- endmacro %}
+
+{% macro sharing_note() -%}
+{% call ui.alert(tone="info", title="Yayınlamak neyi paylaşır?", icon="info") %}
+  Yayınladığınız kayıt tüm kullanıcılara salt-okunur görünür ve kendi alanlarına kopyalanabilir; yanında yalnız görünen adınız yer alır.
+  Özel notlarınız, gönderim ve yanıt geçmişiniz, başvurularınız, CV'niz, posta hesabınız ve hatırlatmalarınız hiçbir zaman paylaşılmaz.
+  Yayından kaldırdığınızda kayıt listeden çıkar; daha önce alınmış kopyalar sahiplerinde kalır.
+{% endcall %}
+{%- endmacro %}
+
+{# Etiket `ui.publish_button` içindeki kopyalama düğmesiyle aynıdır; aynı eylemin iki adı olmasın. #}
+{% macro clone_form(card, here, label="Kendi alanıma kopyala", variant="primary", force=False) -%}
+<form method="post" action="{{ url_for('community.clone', kind=card.kind.kind, id=card.id) }}">
+  {{ ui.csrf() }}
+  <input type="hidden" name="next" value="{{ here }}">
+  {% if force %}
+  <input type="hidden" name="force" value="1">
+  {{ ui.button(label, type="submit", variant=variant, size="sm", icon="copy",
+               attrs={"data-confirm": "Bu kaydın çalışma alanınızda zaten 1 kopyası var. Onaylarsanız 1 kopya daha oluşturulur.",
+                      "data-confirm-title": "Yeniden kopyala", "data-confirm-label": "Kopyala"}) }}
+  {% else %}
+  {{ ui.button(label, type="submit", variant=variant, size="sm", icon="copy") }}
+  {% endif %}
+</form>
+{%- endmacro %}
+
+{% macro unpublish_form(card, here) -%}
+<form method="post" action="{{ url_for('community.unpublish', kind=card.kind.kind, id=card.id) }}">
+  {{ ui.csrf() }}
+  <input type="hidden" name="next" value="{{ here }}">
+  {{ ui.button("Yayından kaldır", type="submit", size="sm", icon="lock",
+               attrs={"data-confirm": "1 kayıt yayından kaldırılacak; diğer kullanıcılar artık göremeyecek. " ~ card.copies ~ " kopya sahiplerinde kalır.",
+                      "data-confirm-title": "Yayından kaldır", "data-confirm-label": "Yayından kaldır"}) }}
+</form>
+{%- endmacro %}
+
+{% macro card_meta(card) -%}
+<p class="community-meta text-secondary">
+  <span>{{ ui.icon("user", size="sm") }} <span class="visually-hidden">Yayınlayan: </span>{{ card.publisher }}</span>
+  {% if card.published_at %}<span>{{ ui.icon("clock", size="sm") }} <span class="visually-hidden">Yayın zamanı: </span>{{ ui.time(card.published_at) }}</span>{% endif %}
+  <span class="mono">{{ ui.icon("copy", size="sm") }} {{ card.copies|number }} kopya</span>
+</p>
+{%- endmacro %}
+
+{% macro card_actions(card, here, record_url) -%}
+<div class="cluster community-actions">
+  {% if card.is_own %}
+    {{ ui.chip("Sizin yayınınız", tone="blue", icon="user-check") }}
+    {{ unpublish_form(card, here) }}
+  {% elif card.my_copy_id %}
+    {{ ui.chip("Kopyalandı", tone="green", icon="check") }}
+    {% set copy_url = record_url(card.kind, card.my_copy_id) %}
+    {% if copy_url %}{{ ui.button("Kopyamı aç", href=copy_url, size="sm", icon="arrow-right") }}{% endif %}
+  {% elif card.kind.clone_fn %}
+    {{ clone_form(card, here) }}
+  {% endif %}
+</div>
+{%- endmacro %}
+
+{% macro card_grid(cards, here, record_url, label) -%}
+<ul class="community-grid" aria-label="{{ label }}">
+  {% for card in cards %}
+  <li class="card community-card" data-row>
+    <div class="card-body">
+      <h2 class="community-title"><a href="{{ url_for('community.preview', kind=card.kind.kind, id=card.id) }}">{{ card.title }}</a></h2>
+      {% if card.summary %}<p class="community-summary">{{ card.summary }}</p>{% endif %}
+      {{ card_meta(card) }}
+      {{ card_actions(card, here, record_url) }}
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{%- endmacro %}

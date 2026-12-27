@@ -1,0 +1,22 @@
+/*
+  Ayarlar modülü: kariyer profili onay kutusu ızgarası ve beceri önerileri.
+  Yalnız tokens.css değişkenleri kullanılır; sabit renk ya da ölçü yazılmaz.
+*/
+
+.settings-check-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--stat-min-w), 1fr));
+  gap: var(--sp-4) var(--sp-16);
+}
+
+/* Öneri yokken alan yer kaplamasın; öneriler gelince düzen zıplamasın diye en az bir satır ayrılır. */
+.settings-suggestions:not(:empty) {
+  min-height: var(--control-h-sm);
+  margin-bottom: var(--sp-12);
+}
+
+@media (max-width: 767.98px) {
+  .settings-check-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

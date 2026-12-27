@@ -1,0 +1,28 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% set heading = "Hatırlatmayı düzenle" if reminder else "Yeni hatırlatma" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Hatırlatmalar", "href": url_for("reminders.index")}, {"label": heading}]) }}{% endblock %}
+{% block content %}
+{% call ui.page_header(heading) %}{% endcall %}
+{% if reminder and reminder.auto %}
+  {{ ui.alert("Bu hatırlatma kendiliğinden oluşturuldu. Düzenleyebilirsiniz; bağlı başvuru ya da mülakat değişirse yeniden güncellenebilir.", tone="info") }}
+{% endif %}
+<form method="post" novalidate class="stack">
+  {{ form.hidden_tag() }}
+  {% call ui.card("Hatırlatma") %}
+    {{ ui.field(form.title, attrs={"autofocus": True, "placeholder": "ör. Başvurunun durumunu sor"}) }}
+    {{ ui.field(form.due_at, mono=True, help="Saat diliminiz: " ~ current_user.timezone) }}
+    {{ ui.field(form.note, attrs={"rows": 4}) }}
+  {% endcall %}
+  {% call ui.card("İlgili kayıt", subtitle="İsteğe bağlı; bağlarsanız hatırlatma başvurunun sayfasında da görünür.") %}
+    {{ ui.field(form.application_id) }}
+    {{ ui.field(form.company_name, attrs={"list": "sirket-adlari", "autocomplete": "off"}) }}
+    {% include "applications/_company_datalist.html" %}
+  {% endcall %}
+  {% call ui.form_actions() %}
+    {{ ui.button("Kaydet", type="submit", variant="primary", attrs={"data-shortcut": "save"}) }}
+    {{ ui.button("Vazgeç", href=url_for("reminders.index"), variant="ghost") }}
+  {% endcall %}
+</form>
+{% endblock %}

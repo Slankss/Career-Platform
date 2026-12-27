@@ -1,0 +1,49 @@
+{
+  "apiVersion": "2.4.1",
+  "jobCount": 3,
+  "lastUpdate": "2026-12-26T13:30:44+00:00",
+  "hasMore": false,
+  "jobs": [
+    {
+      "id": 171844,
+      "url": "https://jobicy.com/jobs/171844-finance-operations-analyst",
+      "jobSlug": "171844-finance-operations-analyst",
+      "jobTitle": "Finance Operations Analyst",
+      "companyName": "Hesap &amp; Ortakları",
+      "jobIndustry": ["Accounting &amp; Finance"],
+      "jobType": ["Full-Time"],
+      "jobGeo": "Türkiye",
+      "jobLevel": "Midweight",
+      "jobExcerpt": "Own the monthly reporting.",
+      "jobDescription": "<p>Own the monthly reporting and budgeting cycle.</p>",
+      "pubDate": "2026-12-26T13:30:44+00:00",
+      "expiryDate": "2027-01-25T23:59:59+00:00",
+      "salaryMin": 3000,
+      "salaryMax": 4500,
+      "salaryCurrency": "EUR",
+      "salaryPeriod": "monthly"
+    },
+    {
+      "id": 171845,
+      "url": "https://jobicy.com/jobs/171845-junior-copywriter",
+      "jobTitle": "Junior Copywriter",
+      "companyName": "Kalem Ajans",
+      "jobIndustry": ["Copywriting"],
+      "jobType": ["Part-Time"],
+      "jobGeo": "USA",
+      "jobLevel": "Junior",
+      "jobExcerpt": "Write short ad copy.",
+      "pubDate": "2026-12-20T08:00:00+00:00",
+      "annualSalaryMin": "40000",
+      "annualSalaryMax": "55000",
+      "salaryCurrency": "USD"
+    },
+    {
+      "id": 171846,
+      "url": "",
+      "jobTitle": "Adresi olmayan kayıt"
+    }
+  ],
+  "statusCode": 200,
+  "success": true
+}

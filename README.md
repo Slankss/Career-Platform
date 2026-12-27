@@ -1,157 +1,502 @@
-# Mail Scheduler
+# Kariyer Workbench
 
-Excel'den içe aktarılan şirket/kişi listelerine, belirlenen aralıklarla ve günlük limitlere uyarak otomatik toplu mail gönderen; gönderilen maillere Gmail üzerinden gelen yanıtları tespit edip işaretleyen bir Flask uygulaması.
+Her meslekten iş arayanlar için çok kullanıcılı iş arama ve başvuru platformu. İlanları toplar, başvuruları
+izler, CV ve ön yazı hazırlamaya, mülakata çalışmaya ve şirketlere e-posta göndermeye yardım eder. Kendi
+sunucunuzda çalışır; veriler tek bir klasörde (SQLite veritabanı ve dosyalar) durur.
 
-Soğuk mail (cold mail) kampanyalarını -örneğin iş başvurusu, satış/iş birliği teklifi gibi- takip etmek için tasarlandı: kime ne zaman mail gitti, kim geri döndü, kimden hâlâ cevap bekleniyor, hepsi tek bir panelden görülüyor.
+Arayüz Türkçedir. Platform belirli bir mesleği varsaymaz: alan, hedef unvan, kıdem, beceri ve konum tercihleri
+her kullanıcının kariyer profilinde tutulur; ilan önerisi, eşleşme ve içerik üretimi bu profile göre çalışır.
+
+Bu depo, eski tek kullanıcılı toplu e-posta aracının (Mail Scheduler) yeniden yazımıdır. Eski kod depodan
+kaldırıldı; gerekirse git geçmişinden (`main` dalının eski sürümleri) okunabilir.
+
+## İçindekiler
+
+- [Özellikler](#özellikler)
+- [Gizlilik modeli](#gizlilik-modeli)
+- [Hızlı başlangıç: Docker Compose](#hızlı-başlangıç-docker-compose)
+- [Geliştirme için yerelde çalıştırma](#geliştirme-için-yerelde-çalıştırma)
+- [Yapılandırma](#yapılandırma)
+- [İlan kaynakları](#i̇lan-kaynakları)
+- [Yapay zekâ (isteğe bağlı)](#yapay-zekâ-isteğe-bağlı)
+- [E-posta güvenliği](#e-posta-güvenliği)
+- [Yedekleme](#yedekleme)
+- [Yükseltme](#yükseltme)
+- [Eski araçtan veri aktarma](#eski-araçtan-veri-aktarma)
+- [Güvenlik notları](#güvenlik-notları)
+- [Testler ve kod denetimi](#testler-ve-kod-denetimi)
+- [Proje yapısı](#proje-yapısı)
+- [Doğrulanmamış noktalar](#doğrulanmamış-noktalar)
 
 ## Özellikler
 
-- **Excel'den içe aktarma** — `.xlsx` dosyasından isim + mail sütunlarını otomatik tanıyıp kişi listesine ekler (sütun adlarında `mail`, `name`/`isim`/`firma`/`ad` gibi kelimeler aranır). Aynı hücrede virgülle ayrılmış birden fazla adres desteklenir, mükerrer kayıtlar atlanır.
-- **Otomatik gönderim** — APScheduler ile arka planda çalışan bir iş, ayarlanan dakika aralığında ve parti (batch) büyüklüğünde bekleyen kişilere mail atar. Başarısız gönderimler bir sonraki turda tekrar denenir.
-- **Günlük gönderim limiti** — Bir günde atılacak mail sayısına üst sınır konabilir; limit dolduğunda otomatik gönderim kendiliğinden durur ve arayüzde durma nedeni gösterilir.
-- **İleri tarihli zamanlama** — Otomatik gönderimin belirli bir tarih/saatte başlaması planlanabilir; uygulama kapalıyken kaçırılan bir başlangıç (1 saatlik tolerans içindeyse) tekrar açılışta çalıştırılır.
-- **Anlık gönderim** — Zamanlamayı beklemeden bekleyen kişilere hemen bir parti mail gönderme seçeneği.
-- **Ekler (attachments)** — Ayarlar sayfasından dosya yüklenip her mailin ekine eklenebilir (CV, katalog, teklif dosyası vb.).
-- **Gmail entegrasyonu (IMAP)** — SMTP ile aynı Gmail hesabı/uygulama şifresi kullanılarak:
-  - Kayıtlı kişilerin adresleri Gmail'de aranıp daha önce yazışılmış şirketler tespit edilir ve elle "gönderildi" olarak işaretlenebilir.
-  - Serbest metin sorgusuyla (Gmail arama söz dizimi: `from:`, `subject:`, `after:2026/01/01` vb.) IMAP taraması yapılabilir.
-  - Mail atılan şirketlerden **geri dönüş var mı** kontrolü: gönderim tarihinden sonra gelen mailler otomatik tespit edilip "cevap geldi" olarak işaretlenir.
-- **Mail doğrulama** — Zeruh API ile kişi listesindeki adreslerin gerçekten var olup olmadığı toplu ve paralel olarak (rate-limit'e uyularak) kontrol edilir; geçersiz (undeliverable) adresler listelenip toplu silinebilir.
-- **Şirket bazlı yönetim** — Kişiler şirket adına göre gruplanır; bir şirket devre dışı bırakılabilir (mail atlanır), silinebilir, mükerrer kayıtlar temizlenebilir.
-- **Dashboard** — Gönderim ilerlemesi (gönderilen/bekleyen/başarısız), tahmini bitiş zamanı, mail ve şirket bazında pasta grafikler, geri dönüş oranı gibi metrikler canlı olarak (`/progress` polling endpoint'i ile) gösterilir.
-- **Bağlantı testi** — Ayarlar sayfasından, kaydetmeden önce SMTP ve (Gmail ise) IMAP bağlantısı test edilebilir.
-- **Kullanıcı adı/şifre girişi** — Panelin tamamı giriş zorunludur; kimlik bilgileri `.env` dosyasından okunur (bkz. [Güvenlik](#güvenlik)).
+**İlanlar**
 
-## Teknoloji Yığını
+- Ortak ilan kataloğu: şirket panoları (Greenhouse, Lever, Ashby, Workable ve benzeri) ile anahtarsız ilan
+  beslemeleri arka planda düzenli taranır.
+- Canlı arama: anahtarlı arama kaynaklarında (Jooble, Adzuna, Careerjet, Reed) anlık sorgu.
+- Elle ekleme: ilan metnini yapıştırma ya da ilan adresinden içe aktarma; e-posta iş uyarılarından ilan çıkarma.
+- Kariyer profiline göre öneri ("Size uygun"), kaydetme, gizleme, not, kayıtlı arama ve yeni ilan bildirimi.
+- Beceri boşluğu trendi: ilanlarda aranan becerilerle CV'nizdeki becerilerin karşılaştırması.
 
-- **Backend:** Python, Flask
-- **Zamanlama:** APScheduler (`BackgroundScheduler`)
-- **Veritabanı:** SQLite (dosya tabanlı, harici sunucu gerektirmez)
-- **Excel işleme:** pandas, openpyxl
-- **Mail gönderimi:** `smtplib` (SMTP/SMTP_SSL + STARTTLS)
-- **Mail okuma:** `imaplib` (Gmail IMAP, `X-GM-RAW` uzantısıyla Gmail arama söz dizimi)
-- **Mail doğrulama:** Zeruh API (`requests`)
-- **Frontend:** Flask/Jinja2 şablonları (`templates/`)
+**Başvurular**
 
-## Proje Yapısı
+- Aşamalı başvuru panosu (Kaydedildi, Hazırlanıyor, Başvuruldu, Ön görüşme, Mülakat, Teklif, Kabul; ayrıca
+  Reddedildi, Çekildim, Yanıt yok).
+- Her başvuru için zaman çizelgesi, mülakat kayıtları, sonraki adım ve başvuru anı arşivi (ilan metni, CV
+  sürümü, ön yazı).
+- Hatırlatmalar ve takvim beslemesi (ICS), başvuru analizi.
 
-```
-mail-scheduler/
-├── app.py              # Flask route'ları, dashboard/import/gmail/contacts uçları
-├── auth.py             # Giriş/oturum, kaba kuvvet koruması, CSRF
-├── crypto.py           # Veritabanındaki sırların şifrelenmesi (Fernet)
-├── database.py         # SQLite şeması ve tüm CRUD işlemleri
-├── scheduler.py         # APScheduler işleri: periyodik gönderim, zamanlanmış başlangıç, günlük limit
-├── mailer.py            # SMTP bağlantısı ve mail gönderimi
-├── gmail_client.py       # IMAP ile Gmail tarama, adres/yanıt eşleştirme
-├── verifier.py           # Zeruh API ile paralel mail doğrulama
-├── templates/            # index, contacts, import, gmail, settings sayfaları
-├── uploads/               # İçe aktarılan Excel dosyaları ve ekler
-├── Dockerfile / docker-compose.yml
-└── requirements.txt
-```
+**CV ve ATS**
 
-## Kurulum
+- CV düzenleyici, değişmez sürümler, PDF ve DOCX çıktısı; var olan PDF ya da DOCX dosyasından içe aktarma.
+- İlana göre CV uyarlama ve sürümler arası fark görünümü.
+- ATS denetimi: biçim ve içerik kuralları ile ilanla karşılaştırma (eksik beceri ve anahtar sözcükler).
 
-### Gereksinimler
+**Ön yazı**
 
-- Python 3.11+
-- Gmail üzerinden gönderim/okuma yapılacaksa bir [Gmail uygulama şifresi](https://myaccount.google.com/apppasswords) (2FA açık hesaplarda normal şifre yerine kullanılır)
-- (Opsiyonel) Mail doğrulama için bir [Zeruh](https://zeruh.com) API anahtarı
+- Taslak, değişkenli şablon ve isteğe bağlı yapay zekâ önerisi; ton, uzunluk ve dil (Türkçe ya da İngilizce)
+  seçimi, sürüm geçmişi.
 
-### Yerelde çalıştırma
+**Mülakat**
+
+- Soru setleri (hazır soru bankasından ya da elle), aralıklı tekrar, STAR hikâyeleri.
+- Hazırlık listesi, şirket araştırması notları, mülakat günü sayfası ve mülakat sonrası değerlendirme.
+
+**Şirketler ve e-posta gönderimi**
+
+- Şirket ve kişi kayıtları, etiketler, notlar; Excel (`.xlsx`) dosyasından içe aktarma, yinelenen kayıt
+  bulma, isteğe bağlı adres doğrulama (Zeruh; kullanıcı kendi anahtarını girer).
+- Kampanyalar: şablon, ek, gönderim aralığı, parti büyüklüğü ve posta hesabı başına günlük limit ile
+  zamanlanmış gönderim.
+- Yanıt takibi (IMAP), geri dönen iletilerin ayrılması ve "Gönderilmeyecekler" listesi.
+
+**Topluluk**
+
+- Seçtiğiniz kayıtları diğer kullanıcılara salt-okunur olarak yayınlama; yayınlanan kaydı kendi alanınıza
+  kopyalama.
+
+## Gizlilik modeli
+
+- Her hesabın verisi yalnız sahibine görünür. Başka bir kullanıcının kaydına giden adres "bulunamadı" (404)
+  döner.
+- Bir kayıt yalnız sahibi **yayınlarsa** diğer kullanıcılara salt-okunur görünür. Yayın geri alınabilir.
+  Kopyalayan kullanıcı kendi bağımsız kopyasını alır.
+- Ortak ilan kataloğu (şirket panoları ve beslemelerden gelen ilanlar) tüm kullanıcılara açıktır. Elle
+  eklediğiniz ve e-posta uyarılarından gelen ilanlar size özeldir.
+
+Yayınlanabilen türler ve yayınlandığında paylaşılanlar:
+
+| Tür | Paylaşılan | Paylaşılmayan |
+|---|---|---|
+| Şirket | Ad, alan adı, şehir, web sitesi, kariyer sayfası, tanım, araçlar ve teknolojiler, başvuru sistemi; etkin ve geçersiz çıkmamış kişi adresleri (adres ve rol) | Notlar, öncelik, etiketler, kişi adları, gönderim geçmişi, yanıtlar |
+| Şirket notu | Başlık, not metni, kaynak bağlantısı, şirketin adı | Şirketin diğer kayıtları |
+| E-posta şablonu | Dil, konu, ileti metni | Ekler, posta hesabı, kullanım bilgisi |
+| İlan (elle eklenen) | İlanın kendi içeriği: kurum, konum, çalışma biçimi, kıdem, beceriler, ilan metni, kaynak | Kendi notunuz, kayıt durumu, eşleşme özeti, bağlı şirket kaydı ve başvurular |
+| Kayıtlı arama | Sorgu ve süzgeçler | Bildirim tercihi |
+| Ön yazı | Metin, dil, ton, uzunluk | Bağlı ilan, şirket ve başvuru; sürüm geçmişi; bekleyen yapay zekâ önerisi |
+| Soru seti | Açıklama, dil, sorular | Yanıt notları, hikâye bağlantıları, tekrar durumu, hazırlık listesi, şirket araştırması, bağlı başvuru |
+
+**Hiçbir zaman yayınlanmaz:** CV, başvurular, gönderim ve yanıt geçmişi, posta hesapları, API anahtarları
+ve diğer kimlik bilgileri, hatırlatmalar.
+
+Şirket yayınlarken kişi adreslerinin de paylaşıldığını unutmayın; yayınlamadan önce Topluluk önizlemesi neyin
+görüneceğini gösterir.
+
+## Hızlı başlangıç: Docker Compose
+
+Gerekenler: Docker ve Docker Compose. Kurulum HTTPS sonlandıran bir ters vekil (nginx, Caddy, Traefik)
+varsayar; `web` servisi yalnız `127.0.0.1:8000` üzerinde dinler.
+
+1. Ortam dosyasını oluşturun:
+
+   ```bash
+   cp .env-example .env
+   ```
+
+2. Zorunlu sırrı üretip `.env` içindeki `APP_SECRET_KEY` satırına yazın:
+
+   ```bash
+   python3 -c "import secrets; print(secrets.token_urlsafe(48))"
+   ```
+
+   Compose kurulumu `APP_ENV=production` ile çalışır; üretimde anahtar en az 32 karakter olmalıdır, yoksa
+   uygulama açılmaz. Bu anahtar oturum çerezini imzalar ve veritabanındaki sırları (posta parolası, API
+   anahtarları) şifreler. **Sonradan değiştirirseniz kayıtlı sırlar çözülemez**; anahtarı güvenli bir yerde
+   ayrıca saklayın. Başka zorunlu sır yoktur: posta hesapları ve API anahtarları arayüzden girilir.
+
+3. Linux sunucuda veri klasörünü kapsayıcı kullanıcısına (uid 10001) yazılabilir yapın:
+
+   ```bash
+   mkdir -p data && sudo chown -R 10001:10001 data
+   ```
+
+4. Başlatın:
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+   Önce tek seferlik `init` servisi veritabanı şemasını kurar (`flask --app wsgi init-db`); bittiğinde `web`
+   (gunicorn) ve `worker` (arka plan işleri ve periyodik görevler) başlar.
+
+5. İlk yöneticiyi oluşturun (parola etkileşimli sorulur, komut satırına yazılmaz):
+
+   ```bash
+   docker compose run --rm web flask --app wsgi users create --admin siz@example.com
+   ```
+
+6. Ters vekilinizi `http://127.0.0.1:8000` adresine yönlendirin ve sitenize HTTPS üzerinden girin.
+
+7. İkinci kullanıcıyı davet edin. Kayıt varsayılan olarak yalnız davetle yapılır (`REGISTRATION_MODE=invite`).
+   Yönetici olarak **Yönetim > Davetler** sayfasından ya da komut satırından tek kullanımlık davet üretin:
+
+   ```bash
+   docker compose run --rm web flask --app wsgi invites create --email kisi@example.com --days 7
+   ```
+
+   Komut `/auth/register/<belirteç>` biçiminde bir yol yazdırır; başına sitenizin adresini ekleyip davet
+   edeceğiniz kişiye iletin. `--email` verilirse davet yalnız o adresle kullanılabilir.
+
+Ters vekil olmadan, yalnız aynı makineden denemek için `.env` içinde `PROXY_FIX=0` ve
+`SESSION_COOKIE_SECURE=0` yazın ve `http://127.0.0.1:8000` adresini açın. Bu ayar internete açık kurulumda
+kullanılmaz.
+
+Diğer yönetim komutları:
 
 ```bash
-git clone https://github.com/Slankss/mail-scheduler.git
-cd mail-scheduler
-
-python -m venv venv
-source venv/bin/activate   # Windows: venv\Scripts\activate
-
-pip install -r requirements.txt
-
-cp .env-example .env
-# .env dosyasına en az şunları girin:
-#   APP_USERNAME       — panele giriş kullanıcı adı
-#   APP_PASSWORD_HASH  — `python auth.py hash` çıktısı
-#   APP_SECRET_KEY     — rastgele bir değer
-# ZERUH_API_KEY opsiyoneldir (mail doğrulama kullanılmayacaksa boş bırakılabilir)
-
-python app.py
+docker compose run --rm web flask --app wsgi users list
+docker compose run --rm web flask --app wsgi users set-password kisi@example.com
 ```
 
-Uygulama varsayılan olarak `http://localhost:5000` adresinde açılır. Debug modunu açmak için:
+Uygulama parola sıfırlama e-postası göndermez; yönetici **Yönetim > Kullanıcılar** sayfasından sıfırlama
+bağlantısı üretir ya da yukarıdaki `set-password` komutunu kullanır.
+
+## Geliştirme için yerelde çalıştırma
+
+Gerekenler: Python 3.12 ya da üstü ve [uv](https://docs.astral.sh/uv/).
 
 ```bash
-FLASK_DEBUG=1 python app.py
+uv venv .venv
+uv pip install -r requirements.txt
+uv pip install -e . --no-deps
+uv pip install pytest responses ruff
 ```
 
-### Docker ile çalıştırma
+Uygulamayı elle başlatırken geçici bir veri klasörü ve sahte posta kullanın. Depo kökündeki `data/` klasörü
+gerçek veri içerebilir; `FLASK_SKIP_DOTENV=1` depo kökündeki `.env` dosyasının okunmasını engeller.
 
 ```bash
-cp .env-example .env
-# .env dosyasını doldurun (APP_USERNAME, APP_PASSWORD_HASH, APP_SECRET_KEY zorunlu)
+export DATA_DIR=$(mktemp -d) MAIL_BACKEND=fake TASKS_IMMEDIATE=1 \
+       APP_ENV=development APP_SECRET_KEY=dev-only-not-secret FLASK_SKIP_DOTENV=1
 
+.venv/bin/flask --app wsgi init-db
+.venv/bin/flask --app wsgi users create ben@example.com --admin
+.venv/bin/flask --app wsgi run --port 5055 --no-reload
+```
+
+Ardından `http://127.0.0.1:5055` adresini açın.
+
+- `TASKS_IMMEDIATE=1` iken arka plan görevleri isteğin içinde çalışır ve zamanlayıcı yoktur. Periyodik işleri
+  (ilan taraması, zamanı gelen gönderimler, yanıt denetimi, hatırlatma bildirimleri) elle tetiklemek için:
+
+  ```bash
+  .venv/bin/flask --app wsgi tick          # hepsini bir kez çalıştırır
+  .venv/bin/flask --app wsgi tick --list   # kayıtlı periyodik işler
+  ```
+
+- Kuyruklu kipi denemek için `TASKS_IMMEDIATE=0` yapın ve ayrı bir terminalde işçiyi başlatın:
+  `.venv/bin/huey_consumer wsgi.huey -w 2`.
+- Geliştirme ve test ortamında gerçek e-posta gönderilmez (bkz. [E-posta güvenliği](#e-posta-güvenliği)).
+`requirements.txt`, `pyproject.toml` içindeki bağımlılık listesinden üretilir:
+`uv pip compile pyproject.toml -o requirements.txt`.
+
+Ayrıntılı geliştirici bilgisi: [docs/DEVELOPING.md](docs/DEVELOPING.md). Bağlayıcı mimari sözleşme:
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Tasarım dili: [docs/DESIGN.md](docs/DESIGN.md).
+
+## Yapılandırma
+
+Ortam değişkenleri yalnız `app/config.py` içinde okunur; tam liste ve açıklamalar `.env-example`
+dosyasındadır. Geçersiz ya da eksik değer verilirse uygulama açılmaz ve nedenini söyler.
+
+| Değişken | Varsayılan | Açıklama |
+|---|---|---|
+| `APP_SECRET_KEY` | yok (zorunlu) | Oturum çerezini imzalar, veritabanındaki sırları şifreleyen anahtar bundan türetilir. Üretimde en az 32 karakter. |
+| `APP_ENV` | `development` | `development`, `production` ya da `testing`. Compose kurulumu `production` olarak ayarlar. |
+| `APP_NAME` | `Kariyer Workbench` | Arayüzde ve sayfa başlıklarında görünen ad. |
+| `DATA_DIR` | `./data` | Veritabanı, kullanıcı dosyaları, kuyruk ve günlükler. Göreli yol depo köküne göre çözülür. Docker'da `/app/data`. |
+| `MAIL_BACKEND` | üretimde `smtp`, diğerlerinde `fake` | Gerçek gönderim yalnız `APP_ENV=production` ve `smtp` iken yapılır; başka ortamda `smtp` yazılsa da `fake` geçerli olur. |
+| `TASKS_IMMEDIATE` | üretimde `0`, diğerlerinde `1` | `1`: görevler isteğin içinde çalışır. `0`: görevler `DATA_DIR/huey.db` kuyruğuna yazılır, ayrı `worker` süreci çalıştırır. |
+| `REGISTRATION_MODE` | `invite` | `invite` (davet bağlantısıyla), `closed` (kayıt kapalı) ya da `open` (herkese açık). |
+| `SESSION_COOKIE_SECURE` | üretimde `1`, diğerlerinde `0` | `1`: oturum çerezi yalnız HTTPS üzerinden gönderilir, HSTS başlığı eklenir. |
+| `SESSION_DAYS` | `14` | Oturumun geçerlilik süresi (gün, 1-365). |
+| `PROXY_FIX` | kodda `0`; `.env-example` ve Compose'da `1` | Uygulamanın önündeki ters vekil sayısı (0-5). Bkz. [Güvenlik notları](#güvenlik-notları). |
+| `MAX_UPLOAD_MB` | `20` | Tek istekte yüklenebilecek en büyük gövde (MB, 1-200). |
+| `HTTP_USER_AGENT` | `KariyerWorkbench/0.1` | Dış HTTP isteklerinde gönderilen kimlik; kişisel bilgi içermemelidir. |
+| `DEFAULT_TIMEZONE` | `Europe/Istanbul` | Yeni kullanıcıların varsayılan saat dilimi. |
+| `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING` ya da `ERROR`. |
+| `LOG_TO_FILE` | üretimde `0`, diğerlerinde `1` | `1`: günlük ayrıca `DATA_DIR/logs/app.log` dosyasına yazılır (dosya uygulama içinde döndürülmez). |
+| `STATIC_MAX_AGE` | üretimde `3600`, diğerlerinde `0` | Durağan dosyaların tarayıcıda saklanma süresi (saniye). |
+| `FLASK_SKIP_DOTENV` | tanımsız | `1`: depo kökündeki `.env` dosyası okunmaz (geliştirme ve test için). `.env` içine yazılmaz, kabukta verilir. |
+
+`.env-example` içindeki `MAIL_BACKEND`, `TASKS_IMMEDIATE`, `SESSION_COOKIE_SECURE`, `LOG_TO_FILE` ve
+`STATIC_MAX_AGE` satırları bilerek yorum olarak bırakılmıştır: ortamın varsayılanı geçerli olur. Compose
+dosyası `APP_ENV`, `DATA_DIR` ve `TASKS_IMMEDIATE` değerlerini `.env` içindekilerden bağımsız olarak kendisi
+belirler.
+
+Posta hesapları (SMTP ve IMAP), yapay zekâ anahtarı, adres doğrulama anahtarı ve ilan kaynağı anahtarları
+ortam değişkeni değildir; arayüzden girilir ve veritabanında şifreli saklanır.
+
+## İlan kaynakları
+
+Kaynakların durumu **İlanlar > Kaynaklar** sayfasında görünür. Bir kaynağı tüm kullanıcılar için açıp
+kapatmak ve anahtar girmek yöneticinin işidir.
+
+**Anahtar gerektirmeyenler (varsayılan açık)**
+
+- Şirket panoları: Greenhouse, Lever (ABD ve AB), Ashby, Workable, SmartRecruiters, Teamtailor, Personio,
+  Recruitee. Bunlar şirket başına bir pano ister; panolar **İlanlar > Şirket panoları** sayfasından eklenir
+  (kariyer sayfası adresinden başvuru sistemi bulunabilir). Recruitee için anahtar zorunlu değildir, yönetici
+  isterse girebilir.
+- Toplu beslemeler: Arbeitnow, Himalayas, Jobicy, Remote OK, Remotive, Working Nomads. Himalayas anahtarsız
+  çalışır; ücretsiz anahtar girilirse istek sınırı yükselir.
+- Hacker News "Who is hiring?": yalnız teknoloji şirketlerinin ilanlarını içerir ve bu yüzden "teknoloji"
+  kaynağı olarak işaretlidir.
+
+**Ücretsiz anahtar gerektirenler (canlı arama)**
+
+Anahtarı kaynağın kendi sitesinden alırsınız; yönetici **Yönetim > İlan kaynakları** sayfasına girer. Anahtar
+girilmeden bu kaynaklar çalışmaz.
+
+| Kaynak | Kapsam | Anahtar nereden alınır | Girilen alanlar |
+|---|---|---|---|
+| Jooble | Çok ülkeli; Türkiye ilanları için tr.jooble.org anahtarı gerekir | https://jooble.org/api/about | API anahtarı, sunucu adı |
+| Adzuna | Avrupa ve bazı başka ülkeler; Türkiye kapsam dışı | https://developer.adzuna.com | Uygulama kimliği, uygulama anahtarı, ülke |
+| Careerjet | Çok ülkeli, Türkiye dahil; sonuçlar saklanmaz | https://www.careerjet.com.tr/partners/api | API anahtarı, yerel ayar |
+| Reed | Yalnız Birleşik Krallık | https://www.reed.co.uk/developers/jobseeker | API anahtarı |
+
+Bu kaynakların ücretsiz kullanım koşulları ve sınırları sağlayıcıya aittir ve değişebilir; anahtar almadan
+önce sağlayıcının sayfasını okuyun.
+
+**Varsayılan kapalı olan**
+
+- We Work Remotely (RSS): kullanım koşulları belirsiz olduğu için kapalı gelir. Yönetici, sitenin koşullarını
+  okuduktan sonra **İlanlar > Kaynaklar** sayfasından açabilir.
+
+**LinkedIn, Indeed ve kariyer.net**
+
+Bu siteler taranmaz (scraping yapılmaz) ve uygulama bu sitelere otomatik istek göndermez. İki yol vardır:
+
+- **E-posta uyarıları:** Bu sitelerde iş uyarısı e-postası kurun. **İlanlar > E-posta uyarıları** sayfasından
+  özelliği açıp bir posta hesabı seçtiğinizde uygulama posta kutunuzdaki uyarı iletilerini okur ve içlerindeki
+  ilanları (unvan, şirket, konum, bağlantı) size özel ilan olarak kaydeder. Posta kutusu yalnız okunur; ileti
+  silinmez ya da işaretlenmez, iletideki bağlantılar sunucudan açılmaz. Özellik siz açana kadar kapalıdır ve
+  bu ilanlar ortak kataloğa yazılmaz.
+- **Yapıştırma:** İlan metnini kopyalayıp **İlanlar > Eklediklerim** altındaki ilan ekleme sayfasına
+  yapıştırın.
+
+## Yapay zekâ (isteğe bağlı)
+
+- Platform yapay zekâ olmadan eksiksiz çalışır. Her özelliğin kural tabanlı bir yolu vardır.
+- Kendi anahtarınızı getirirsiniz: her kullanıcı **Ayarlar > Yapay zekâ** sayfasından kendi sağlayıcısını
+  ve anahtarını girer. Desteklenen sağlayıcılar: Anthropic (Claude) ve OpenAI uyumlu uçlar (OpenAI,
+  OpenRouter, Groq ve benzeri; uç adresi sizin girdiğiniz adrestir). Ücret sağlayıcı tarafından doğrudan
+  size yansıtılır; isterseniz aylık bütçe sınırı koyabilirsiniz.
+- Anahtar veritabanında şifreli saklanır ve yalnız sizin isteklerinizde kullanılır.
+- Kullanıldığı yerler: CV içe aktarma, ATS analizi, ön yazı önerisi, e-posta şablonu için şirkete özel
+  açılış cümlesi, mülakat soruları ve şirket özeti.
+- **Çıktı hiçbir zaman kendiliğinden gönderilmez ya da kaydedilmez.** Ön yazı önerisi siz onaylayana kadar
+  öneri olarak bekler; yapay zekâ çıktısıyla otomatik e-posta gönderilmez. Ön yazı önerisindeki iddialar
+  CV'nizdeki veriye karşı denetlenir.
+- Anahtar girdiğinizde ilgili içerik (ör. CV metniniz, ilan metni) seçtiğiniz sağlayıcıya gönderilir. İlan
+  metni güvenilmez veri olarak ayrı bir blokta verilir.
+
+## E-posta güvenliği
+
+- **Üretim dışında sahte posta:** Gerçek SMTP ve IMAP bağlantısı yalnız `APP_ENV=production` ve
+  `MAIL_BACKEND=smtp` iken kurulur. Geliştirme ve test ortamında `MAIL_BACKEND=smtp` yazılsa bile sahte
+  arka uç kullanılır; iletiler bellekte toplanır, hiçbir sunucuya bağlanılmaz. Üretimde `MAIL_BACKEND=fake`
+  ise uygulama açılışta uyarı yazar.
+- **Günlük limit:** Her posta hesabının günlük gönderim limiti vardır (varsayılan 50, en çok 2000). Limit
+  dolunca o hesaptan gönderim ertesi güne kalır. Kampanyada ayrıca gönderim aralığı ve parti büyüklüğü
+  belirlenir.
+- **Gönderilmeyecekler listesi:** **Outreach > Gönderilmeyecekler** sayfasına eklenen adreslere ve alan
+  adlarına hiçbir kampanya ileti göndermez. Liste kullanıcıya özeldir.
+- **Yeniden yazmama:** Daha önce yazdığınız ya da yanıt almış olduğunuz şirketler, siz açıkça izin
+  vermedikçe yeni kampanyanın alıcı listesine girmez.
+- **Onay:** Gönderim başlatan eylemler onay ister ve kaç ileti gideceğini söyler.
+- **Hata ve geri dönüşler:** Geçici hatalarda ileti artan aralıklarla yeniden denenir (en çok 4 deneme).
+  Geri dönen (bounce) iletiler başarısız olarak işaretlenir; otomatik yanıtlar gerçek yanıt sayılmaz.
+- Posta hesabı parolaları veritabanında şifreli saklanır; SMTP ve IMAP bağlantılarında sertifika doğrulanır.
+  Gmail gibi sağlayıcılarda hesap parolası yerine uygulama parolası kullanın.
+
+Toplu e-posta göndermenin yasal ve sağlayıcı kaynaklı sınırları (istenmeyen ileti kuralları, sağlayıcının
+günlük kotası) sizin sorumluluğunuzdadır; günlük limiti sağlayıcınızın kotasının altında tutun.
+
+## Yedekleme
+
+Kalıcı verinin tamamı `DATA_DIR` klasöründedir (Compose kurulumunda depo kökündeki `./data`):
+
+| Yol | İçerik |
+|---|---|
+| `app.db` (ve `app.db-wal`, `app.db-shm`) | SQLite veritabanı: hesaplar, tüm kayıtlar, şifreli sırlar |
+| `users/<kullanıcı kimliği>/` | Kullanıcı dosyaları: yüklenen CV'ler, üretilen PDF'ler, e-posta ekleri, dışa aktarımlar |
+| `huey.db` | Arka plan görev kuyruğu (yalnız `TASKS_IMMEDIATE=0` iken) |
+| `logs/app.log` | Günlük dosyası (yalnız `LOG_TO_FILE=1` iken) |
+
+- Tutarlı bir yedek için servisleri durdurup klasörün tamamını kopyalayın:
+
+  ```bash
+  docker compose stop
+  tar czf yedek-$(date +%F).tar.gz data
+  docker compose start
+  ```
+
+  Veritabanı WAL kipinde çalışır; servisler çalışırken yalnız `app.db` dosyasını kopyalamak eksik yedek
+  üretebilir.
+- **`APP_SECRET_KEY` değerini de ayrıca yedekleyin.** Anahtar olmadan veritabanındaki posta parolaları ve
+  API anahtarları çözülemez.
+- Geri yükleme: servisler kapalıyken klasörü yerine koyun, aynı `APP_SECRET_KEY` ile başlatın.
+- Yedek kişisel veri ve şifreli sırlar içerir; şifreli ve erişimi sınırlı bir yerde saklayın.
+
+Her kullanıcı kendi verisini **Ayarlar > Verilerim** sayfasından ZIP arşivi (JSON ve dosyalar) olarak dışa
+aktarabilir ve hesabını silebilir. Bu, sunucu yedeğinin yerine geçmez.
+
+## Yükseltme
+
+Şema Alembic göçleriyle (`migrations/`) yönetilir. `init-db` boş veritabanını kurar, kurulu olanı son
+sürüme getirir ve var olan veriye dokunmaz.
+
+Docker Compose:
+
+```bash
+# önce yedek alın (bkz. Yedekleme)
+git pull
 docker compose up -d --build
 ```
 
-Uygulama `http://localhost:8000` üzerinden yayınlanır. Veritabanı ve yüklenen dosyalar, konteyner dışına `./data` klasörüne kalıcı olarak eşlenir.
+`init` servisi her başlatmada `flask --app wsgi init-db` çalıştırır; `web` ve `worker` göçler bitince başlar.
 
-## Ortam Değişkenleri
-
-| Değişken | Açıklama | Zorunlu |
-|---|---|---|
-| `APP_USERNAME` | Panele giriş kullanıcı adı | **Evet** |
-| `APP_PASSWORD_HASH` | Giriş şifresinin hash'i (`python auth.py hash` ile üretilir) | **Evet** (ya da `APP_PASSWORD`) |
-| `APP_PASSWORD` | Giriş şifresi, düz metin. Sadece hash kullanılmıyorsa | Hayır |
-| `APP_SECRET_KEY` | Veritabanındaki SMTP şifresinin şifrelenmesi ve oturum çerezinin imzalanması | **Evet** |
-| `SESSION_COOKIE_SECURE` | `1` verilirse oturum çerezi sadece HTTPS üzerinden gönderilir (sunucuda önerilir) | Hayır (varsayılan `0`) |
-| `ZERUH_API_KEY` | Mail doğrulama için Zeruh API anahtarı | Hayır (sadece "Mail Doğrula" özelliği için) |
-| `DATA_DIR` | SQLite veritabanının ve verilerin tutulacağı klasör (varsayılan: proje kökü; Docker'da `/app/data`) | Hayır |
-| `FLASK_DEBUG` | `1` verilirse Flask debug modunda çalışır | Hayır |
-
-SMTP/IMAP mail sunucusu bilgileri `.env` dosyasında değil, uygulama içindeki **Ayarlar** sayfasından girilip veritabanında saklanır.
-
-## Güvenlik
-
-Uygulama tek kullanıcılı bir paneldir; kullanıcı adı ve şifre `.env` dosyasından okunur, veritabanında kullanıcı tablosu tutulmaz.
-
-**Kurulum:**
+Yerel kurulum:
 
 ```bash
-python auth.py hash     # şifreyi sorar, APP_PASSWORD_HASH satırını üretir
+uv pip install -r requirements.txt
+.venv/bin/flask --app wsgi init-db      # ya da: .venv/bin/flask --app wsgi db upgrade
 ```
 
-Çıktıyı `.env` dosyasına yapıştırın ve `APP_USERNAME` değerini girin. `APP_USERNAME` ile `APP_PASSWORD_HASH`/`APP_PASSWORD` tanımlı değilse **uygulama açılmaz** — yanlış yapılandırmada korumasız bir panelin ayakta kalmaması için bilinçli bir tercih.
+Göç sisteminden önce kurulmuş, sürüm kaydı olmayan bir veritabanı şeması güncel modellerle birebir aynıysa
+son sürüm olarak işaretlenir; değilse `init-db` hiçbir şeyi değiştirmeden hata verir.
 
-**Neler var:**
+Geliştiriciler için: model değişikliği yeni bir göç dosyasıyla gelir
+(`.venv/bin/flask --app wsgi db migrate -m "özet"`, taslak elle gözden geçirilir);
+`.venv/bin/flask --app wsgi db check` modellerle şema arasındaki farkı denetler.
 
-- **Her uç korumalı** — Giriş kontrolü tek tek route'lara değil, global bir `before_request` filtresine bağlıdır. Sadece `/login` ve statik dosyalar açıktır; sonradan eklenen her route varsayılan olarak korumalı olur. Giriş yapılmadan hiçbir sayfa açılmaz, hiçbir API ucu (mail gönderimi, Gmail taraması, Zeruh doğrulaması dahil) çalışmaz.
-- **Şifre hash'lenir** — Werkzeug'un PBKDF2/scrypt hash'i kullanılır; `.env` dosyasını gören biri şifreyi okuyamaz. Kullanıcı adı ve şifre karşılaştırmaları sabit zamanlıdır (timing attack).
-- **Kaba kuvvet koruması** — Aynı IP'den 15 dakika içinde 5 hatalı denemeden sonra giriş 15 dakika kilitlenir. Hangi alanın yanlış olduğu söylenmez.
-- **Oturum güvenliği** — Çerez `HttpOnly` + `SameSite=Lax`, `APP_SECRET_KEY`'den türetilen anahtarla imzalanır. 2 saat işlem yapılmazsa ya da giriş üzerinden 12 saat geçerse oturum düşer. Girişte oturum sıfırlanır (session fixation).
-- **CSRF koruması** — Durum değiştiren tüm istekler (form gönderimleri ve `fetch` çağrıları) oturuma bağlı bir token taşır; başka bir siteden tetiklenen istekler reddedilir.
-- **Güvenlik başlıkları** — `X-Frame-Options: DENY` (clickjacking), `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`.
+## Eski araçtan veri aktarma
 
-**Dikkat:** Uygulama HTTPS sonlandırmaz. Yerel ağ dışına açılacaksa bir ters vekil (nginx/Caddy) arkasında TLS ile yayınlanmalı ve `SESSION_COOKIE_SECURE=1` yapılmalıdır; aksi halde şifre ve oturum çerezi ağda düz metin gider.
+Eski tek kullanıcılı aracın SQLite veritabanındaki veriler, yeni platformdaki bir kullanıcının alanına
+`legacy-import` komutuyla aktarılır:
 
-## Kullanım Akışı
+```bash
+# önce deneme: hiçbir şey yazmaz, neyin aktarılacağını raporlar
+.venv/bin/flask --app wsgi legacy-import run --db /yol/eski-veritabani.db --user siz@example.com --dry-run
 
-1. Açılan **giriş** ekranına `.env` dosyasındaki kullanıcı adı/şifre girilir.
-2. **Ayarlar** sayfasından SMTP sunucusu, e-posta adresi, uygulama şifresi, mail konusu/gövdesi, gönderim aralığı (dakika), parti büyüklüğü ve (istenirse) günlük gönderim limiti girilir. "Bağlantıyı Test Et" ile SMTP/IMAP doğrulanabilir.
-3. **İçe Aktar** sayfasından bir Excel dosyası yüklenerek kişi listesi oluşturulur.
-4. İsteğe bağlı olarak **Kişiler** sayfasında liste Zeruh ile doğrulanır, mükerrerler temizlenir, istenmeyen şirketler devre dışı bırakılır/silinir.
-5. Ana sayfadan **Başlat** ile otomatik gönderim başlatılır ya da ileri bir tarihe zamanlanır; **Şimdi Gönder** ile bekleyen bir parti anında yollanır.
-6. **Gmail** sayfasından, daha önce yazışılmış şirketler taranıp "gönderildi" olarak işaretlenebilir; **Yanıtları Kontrol Et** ile gönderim sonrası gelen cevaplar otomatik tespit edilir.
-7. Ana sayfadaki dashboard, ilerleme yüzdesi, tahmini bitiş zamanı ve gönderim/yanıt grafikleriyle sürecin durumunu canlı gösterir.
+# sonra gerçek aktarım
+.venv/bin/flask --app wsgi legacy-import run --db /yol/eski-veritabani.db --user siz@example.com
+```
 
-## Veri Modeli (özet)
+- `--db`: eski aracın veritabanı dosyası. `--user`: verinin aktarılacağı, önceden oluşturulmuş hesabın
+  e-posta adresi. `--dry-run`: yazmadan deneme.
+- `--uploads`: eski ek dosyalarının klasörü (eski `data/uploads`). Verilmezse şablon ekleri atlanır.
+- `--timezone`: eski kayıtlardaki dilimsiz saatlerin saat dilimi. Varsayılan, hesabın saat dilimidir. Eski
+  araç Docker içinde `TZ` tanımlanmadan çalıştıysa `--timezone UTC` verin; yanlış dilimle aktarılan saatler
+  yeniden çalıştırmayla düzelmez.
+- `--verbose`: atlanan kayıtları adres ve adlarıyla listeler; verilmezse çıktı kişisel veri içermez.
+- Şirketler, adresler, etiketler, şablonlar ve gönderim geçmişi aktarılır; eski araçta daha önce yazılmış
+  ya da yanıt vermiş adreslere yeni kampanyalar yeniden yazmaz. Komut e-posta göndermez, iki kez
+  çalıştırıldığında yeni kayıt oluşturmaz ve hata olursa hiçbir şey yazmaz.
+- Aktarılmayanlar: gönderilen iletilerin gövdesi (eski araç saklamıyordu), zamanlanmış gönderimler,
+  gönderim aralığı ayarları ve API anahtarları.
+- **Posta parolaları aktarılmaz.** Aktarımdan sonra posta hesabının parolasını
+  **Outreach > Posta hesapları** sayfasından yeniden girin.
+- Aktarımdan önce yeni kurulumun yedeğini alın ve eski veritabanının bir kopyası üzerinde çalışın.
+- Docker kurulumunda eski veritabanı dosyasını kapsayıcının görebileceği bir yola (ör. `data/` altına)
+  koyup komutu `docker compose run --rm web flask --app wsgi legacy-import run ...` biçiminde çalıştırın.
+- Seçeneklerin güncel listesi: `.venv/bin/flask --app wsgi legacy-import run --help`.
 
-- **settings** — SMTP bilgileri, mail şablonu, gönderim aralığı/parti boyutu, günlük limit, zamanlayıcı durumu.
-- **contacts** — isim, e-posta, durum (`pending` / `sent` / `failed`), gönderim zamanı, yanıt bilgisi, aktif/pasif durumu.
-- **schedules** — ileri tarihli başlangıçların kaydı ve durumu (`pending` / `done` / `cancelled` / `missed` / `failed`).
-- **attachments** — mail eklerinin dosya adı ve yolu.
+## Güvenlik notları
 
-## Lisans
+- **Ters vekil ve `PROXY_FIX`:** Uygulama HTTPS sonlandırmaz. İnternete açık kurulumda HTTPS sonlandıran bir
+  ters vekilin arkasında çalıştırın. Vekil arkasında `PROXY_FIX=1` zorunludur (iki vekil varsa 2): yoksa bütün
+  ziyaretçiler vekilin adresiyle görünür ve bir kişinin hatalı giriş denemeleri herkesi kilitler. Vekil yokken
+  `PROXY_FIX=1` yazmayın; `X-Forwarded-For` başlığıyla sahte adres verilebilir. Üretimde `PROXY_FIX=0` ise
+  uygulama açılışta uyarı yazar.
+- **HTTPS:** Üretimde `SESSION_COOKIE_SECURE` varsayılan olarak açıktır; oturum çerezi yalnız HTTPS üzerinden
+  gönderilir ve HSTS başlığı eklenir. Düz HTTP ile kullanmak parola ve oturum çerezini ağda şifresiz taşır.
+- **Gizli anahtar:** `APP_SECRET_KEY` rastgele ve uzun olmalı, depoya ya da imaja girmemeli, kimseyle
+  paylaşılmamalıdır. Sızarsa oturumlar taklit edilebilir ve veritabanı yedeğindeki sırlar çözülebilir.
+- **`data/` ve `.env` asla depoya girmez.** İkisi de `.gitignore` ve `.dockerignore` içindedir; `git add -f`
+  ile zorlamayın. `data/` kişisel veri ve şifreli sırlar, `.env` gizli anahtarı içerir.
+- **Kayıt kipi:** `REGISTRATION_MODE=open` herkesin hesap açmasına izin verir; internete açık kurulumda
+  `invite` ya da `closed` kullanın.
+- Giriş gerektirmeyen uçlar yalnız giriş, kayıt ve parola sıfırlama sayfaları, durağan dosyalar, sağlık
+  denetimi (`/healthz`) ve belirteçli takvim beslemesidir. Durum değiştiren tüm istekler CSRF belirteci ister.
+- Dış HTTP istekleri tek bir katmandan geçer: yalnız http/https, özel ve yerel IP adreslerine istek engeli,
+  yönlendirme denetimi, boyut ve zaman sınırı.
+- Kapsayıcı kök olmayan bir kullanıcıyla (uid 10001) çalışır; gunicorn erişim günlüğü kapalıdır (istek
+  yolları davet belirteci gibi sırlar taşır).
 
-Bu proje için ayrı bir lisans dosyası bulunmamaktadır.
+## Testler ve kod denetimi
+
+```bash
+FLASK_SKIP_DOTENV=1 .venv/bin/python -m pytest -q                      # tüm testler
+FLASK_SKIP_DOTENV=1 .venv/bin/python -m pytest -q tests/modules/jobs   # tek modül
+.venv/bin/ruff check app tests
+.venv/bin/ruff format app tests
+```
+
+Testler `.env` dosyasını ve `data/` klasörünü kullanmaz: her test boş bir veritabanı ve geçici bir veri
+klasörü alır. Gerçek ağ kapalıdır (soket bağlantısı ve DNS sorgusu hata verir); HTTP yanıtları ve posta
+sahte verilir.
+
+## Proje yapısı
+
+```
+wsgi.py                 # giriş noktası: gunicorn wsgi:app, huey_consumer wsgi.huey, flask --app wsgi
+pyproject.toml          # bağımlılıklar, ruff ve pytest ayarları
+requirements.txt        # sabitlenmiş çalışma zamanı bağımlılıkları (Docker imajı bunu kurar)
+Dockerfile, docker-compose.yml, .env-example
+migrations/             # Alembic göçleri
+app/
+  __init__.py           # create_app
+  config.py             # ortam değişkenlerinin okunduğu tek yer
+  cli.py                # flask users | invites | tick | init-db | legacy-import
+  db.py, extensions.py, web.py, logging_config.py
+  security/             # şifreleme, giriş denemesi sınırı, güvenlik başlıkları
+  core/                 # ortak yardımcılar: kiracı yalıtımı, görevler, dosyalar, beceri sözlüğü, HTTP
+  models/               # veri modeli
+  integrations/         # dış dünya: mail/, llm/, job_sources/, verification/
+  tasks/                # Huey örneği ve periyodik iş kaydı
+  modules/              # auth, dashboard, companies, outreach, jobs, applications, cv, ats,
+                        # cover_letters, interviews, reminders, community, settings, admin, system
+  templates/, static/   # ortak şablonlar, CSS, JS, yazı tipleri, ikonlar (derleme adımı yok)
+tests/                  # foundation/, modules/<ad>/, integration/
+docs/                   # ARCHITECTURE.md, DESIGN.md, DEVELOPING.md, research/
+scripts/                # yardımcı betikler
+data/                   # çalışma zamanı verisi; depoya girmez
+```
+
+Teknoloji: Python 3.12+, Flask 3.1, SQLAlchemy 2 ve SQLite, Flask-Migrate (Alembic), Flask-Login, Flask-WTF,
+Huey, Jinja2 ile sunucu taraflı şablonlar, HTMX ve Bootstrap (depoda gömülü), Typst (PDF), gunicorn.
+
+## Doğrulanmamış noktalar
+
+- **Docker imajı geliştirme makinesinde derlenmedi.** `Dockerfile` ve `docker-compose.yml` okunarak gözden
+  geçirildi; ilk derlemede `docker compose build` çıktısını ve `docker compose ps` ile servislerin durumunu
+  denetleyin.
+- `legacy-import run` yalnızca eski şemayla kurulmuş yapay veritabanlarıyla sınandı; gerçek bir eski
+  veritabanıyla çalıştırılmadı. Her zaman önce `--dry-run` ile çalıştırın ve özeti denetleyin.
+- İlan kaynakları ve yapay zekâ sağlayıcıları testlerde sahte yanıtlarla sınanır; gerçek servislere karşı
+  otomatik test yoktur. Bir kaynağın adresi ya da yanıt biçimi değişirse o kaynak hata verir, diğerleri
+  çalışmayı sürdürür.
+- Gerçek SMTP ve IMAP sunucularına karşı otomatik test yoktur; üretimde ilk kampanyadan önce posta hesabı
+  sayfasındaki bağlantı sınamasını kullanın ve kendi adresinize küçük bir deneme gönderimi yapın.

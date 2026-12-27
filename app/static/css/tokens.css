@@ -1,0 +1,543 @@
+/*
+  Tasarım token'ları (docs/DESIGN.md bölüm 3-5). Renk, boşluk, yarıçap ve yazı ölçüsü değerleri
+  YALNIZ bu dosyada yazılır; app.css ve modül CSS'leri değişkenleri kullanır.
+
+  Tema:     <html data-bs-theme="dark|light">   (koyu varsayılan; iç içe kullanılabilir)
+  Yoğunluk: <html data-density="comfortable|compact">
+*/
+
+/* --- Yazı tipleri (depoda; latin + latin-ext birlikte Türkçe harflerin tamamını kapsar) ------- */
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("../fonts/inter-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("../fonts/inter-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+    U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url("../fonts/jetbrains-mono-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url("../fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+    U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* --- Temadan bağımsız token'lar ------------------------------------------------------------- */
+
+:root {
+  /* Yazı aileleri */
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, "Liberation Mono",
+    monospace;
+
+  /* Yazı ölçeği: boyut / satır yüksekliği (masaüstü) */
+  --fs-kpi: 1.75rem;
+  --lh-kpi: 2rem;
+  --fs-h1: 1.375rem;
+  --lh-h1: 1.75rem;
+  --fs-h2: 1.125rem;
+  --lh-h2: 1.5rem;
+  --fs-h3: 0.9375rem;
+  --lh-h3: 1.25rem;
+  --fs-body: 0.875rem;
+  --lh-body: 1.25rem;
+  --fs-long: 1rem;
+  --lh-long: 1.625rem;
+  --fs-small: 0.8125rem;
+  --lh-small: 1.125rem;
+  --fs-overline: 0.75rem;
+  --lh-overline: 1rem;
+  --fs-mono: 0.8125rem;
+  --lh-mono: 1.25rem;
+  --fs-status: 0.75rem;
+  --fs-nav: 0.6875rem;
+  --lh-nav: 0.875rem;
+  --fs-input: 0.875rem;
+  --tracking-overline: 0.04em;
+  --tracking-nav: -0.01em;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+
+  /* Boşluk ölçeği (4 px tabanlı): --sp-<px> */
+  --sp-0: 0;
+  --sp-1: 0.0625rem;
+  --sp-2: 0.125rem;
+  --sp-4: 0.25rem;
+  --sp-6: 0.375rem;
+  --sp-8: 0.5rem;
+  --sp-12: 0.75rem;
+  --sp-16: 1rem;
+  --sp-20: 1.25rem;
+  --sp-24: 1.5rem;
+  --sp-32: 2rem;
+  --sp-40: 2.5rem;
+  --sp-48: 3rem;
+  --sp-64: 4rem;
+
+  /* Köşe yarıçapı */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-pill: 62.5rem;
+
+  /* Çizgi kalınlığı */
+  --bw: 1px;
+  --bw-2: 2px;
+  --bw-3: 3px;
+
+  /* Kabuk ölçüleri */
+  --activity-w: 4.5rem;
+  --activity-w-narrow: 3.5rem;
+  --sidebar-w: 15rem;
+  --crumb-h: 2.5rem;
+  --statusbar-h: 1.5rem;
+  --topbar-h: 3rem;
+  --tabbar-h: 3.5rem;
+  --gutter: var(--sp-24);
+  --content-max: 90rem;
+  --measure: 70ch;
+  --form-max: 40rem;
+  --drawer-w: 30rem;
+  --dialog-w: 32.5rem;
+  --dialog-w-sm: 26rem;
+  --dialog-w-lg: 45rem;
+  --palette-w: 40rem;
+  --palette-top: 12vh;
+  --log-max-h: 26rem;
+  --menu-min-w: 12.5rem;
+  --toast-w: 24rem;
+
+  /* Denetim ve satır yükseklikleri (yoğunluk bunları değiştirir) */
+  --control-h: 2.5rem;
+  --control-h-sm: 2rem;
+  --control-h-lg: 3rem;
+  --row-h: 2.75rem;
+  /* Tek satırlık hücre (satır yüksekliği + 2 x dolgu) --row-h'yi aşmamalı; aşarsa yoğunluk ölçüsü tutmaz. */
+  --cell-py: var(--sp-8);
+  --chip-h: 1.375rem;
+  --tap: 2.75rem;
+  --tap-min: 1.5rem;
+
+  /* İkon boyutları */
+  --icon-sm: 0.875rem;
+  --icon: 1rem;
+  --icon-lg: 1.25rem;
+  --icon-xl: 1.5rem;
+  --icon-2xl: 2.5rem;
+  --icon-stroke: 2;
+  --avatar: 2rem;
+  --avatar-sm: 1.5rem;
+  --avatar-lg: 3rem;
+  --node: 0.75rem;
+  --node-lg: 1.25rem;
+  --heat-cell: 0.875rem;
+  --bar-h: 0.5rem;
+
+  /* Hareket */
+  --dur-fast: 120ms;
+  --dur: 180ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Katman sırası */
+  --z-sticky: 10;
+  --z-shell: 100;
+  --z-overlay: 200;
+  --z-toast: 400;
+  --z-skip: 500;
+
+  --focus-offset: 2px;
+  --focus-inset: -2px;
+
+  /* Bileşen ölçüleri */
+  --icon-shift: -0.125em;
+  --palette-button-w: 17.5rem;
+  --palette-max-h: 30rem;
+  --sidebar-item-h: 2rem;
+  --activity-item-h: 3rem;
+  --brand-size: 2rem;
+  --badge-size: 0.5rem;
+  --dot: 0.375rem;
+  --stat-min-w: 12rem;
+  --kv-key-w: 13rem;
+  --log-time-w: 4.5rem;
+  --log-level-w: 3.25rem;
+  --lint-gutter-w: 5.5rem;
+  --diff-mark-w: 1.75rem;
+  --diff-detail-min-w: 11rem;
+  --auth-w: 25rem;
+  --empty-max-w: 30rem;
+  --spinner: 1rem;
+  --bar-label-w: 10rem;
+  --bar-number-w: 3rem;
+  --line-number-w: 2.5rem;
+  --meter-w: 8rem;
+  --pipeline-step-min: 5.5rem;
+  --filter-min-w: 14rem;
+  --textarea-min-h: 6rem;
+  --sheet-max-h: 85dvh;
+  --dialog-max-h: 90dvh;
+  --tracking-tight: -0.02em;
+  --fs-print: 11pt;
+  --dur-spin: 900ms;
+  --dur-blink: 1200ms;
+  --dur-pulse: 1400ms;
+
+  --opacity-disabled: 0.6;
+}
+
+/* Mobil yazı ölçeği: gövde ve giriş alanları 16 px (iOS odak yakınlaştırmasını önler). */
+@media (max-width: 767.98px) {
+  :root {
+    --fs-kpi: 1.5rem;
+    --lh-kpi: 1.75rem;
+    --fs-h1: 1.25rem;
+    --lh-h1: 1.625rem;
+    --fs-h2: 1.0625rem;
+    --lh-h2: 1.5rem;
+    --fs-h3: 1rem;
+    --lh-h3: 1.375rem;
+    --fs-body: 1rem;
+    --lh-body: 1.5rem;
+    --fs-small: 0.875rem;
+    --lh-small: 1.25rem;
+    --fs-mono: 0.875rem;
+    --fs-input: 1rem;
+    --fs-nav: 0.75rem;
+    --lh-nav: 1rem;
+    --gutter: var(--sp-16);
+    --control-h: var(--tap);
+    --control-h-sm: var(--tap);
+    --row-h: var(--tap);
+  }
+}
+
+/* --- Yoğunluk ------------------------------------------------------------------------------- */
+
+[data-density="compact"] {
+  --control-h: 2rem;
+  --control-h-sm: 1.75rem;
+  --row-h: 2rem;
+  --cell-py: var(--sp-4);
+}
+
+/* Dokunmatik ekranda sıkı yoğunluk uygulanmaz (44 px dokunma hedefi zorunlu). */
+@media (pointer: coarse), (max-width: 767.98px) {
+  [data-density="compact"] {
+    --control-h: var(--tap);
+    --control-h-sm: var(--tap);
+    --row-h: var(--tap);
+    --cell-py: var(--sp-12);
+  }
+}
+
+/* --- Koyu tema (varsayılan) ----------------------------------------------------------------- */
+
+:root,
+[data-bs-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-0: #0b0e14;
+  --bg-1: #10141b;
+  --bg-2: #161b24;
+  --bg-3: #1d2430;
+  --bg-4: #263041;
+  --border-subtle: #232b38;
+  --border-default: #313b4b;
+  --border-strong: #66738a;
+
+  --text-primary: #e7ecf3;
+  --text-secondary: #b4becc;
+  --text-muted: #8d98a9;
+  --text-disabled: #5e6878;
+  --accent: #6ca8ff;
+  --accent-hover: #8abaff;
+  --on-accent: #0b0e14;
+  --on-solid: #0b0e14;
+
+  --syn-blue: #6ca8ff;
+  --syn-cyan: #56c7e8;
+  --syn-green: #4cc38a;
+  --syn-yellow: #e8b450;
+  --syn-orange: #f0935a;
+  --syn-red: #f47067;
+  --syn-purple: #b794f6;
+  --syn-gray: #8d98a9;
+
+  /* Çip zeminleri opaktır (alfa değil): kontrast her zeminde sabit kalır. */
+  --syn-blue-bg: #243247;
+  --syn-cyan-bg: #203743;
+  --syn-green-bg: #1f3634;
+  --syn-yellow-bg: #38332b;
+  --syn-orange-bg: #392e2d;
+  --syn-red-bg: #3a292f;
+  --syn-purple-bg: #302e46;
+  --syn-gray-bg: #292f39;
+
+  --input-bg: #10141b;
+  /* Onay kutusu, radyo ve anahtar işaretleri: vurgu zemini üstünde okunur renkle (koyu temada koyu işaret). */
+  --check-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%230b0e14' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
+  --indeterminate-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%230b0e14' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='M6 10h8'/%3e%3c/svg%3e");
+  --radio-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='2' fill='%230b0e14'/%3e%3c/svg%3e");
+  --switch-on-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%230b0e14'/%3e%3c/svg%3e");
+  --switch-off-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%2366738a'/%3e%3c/svg%3e");
+  --backdrop: rgba(4, 6, 10, 0.66);
+  --shadow-card: none;
+  --shadow-overlay: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --scrollbar-thumb: #313b4b;
+
+  /* Bootstrap köprüsü için "r, g, b" üçlüleri */
+  --bg-1-rgb: 16, 20, 27;
+  --bg-2-rgb: 22, 27, 36;
+  --bg-3-rgb: 29, 36, 48;
+  --text-primary-rgb: 231, 236, 243;
+  --text-secondary-rgb: 180, 190, 204;
+  --text-muted-rgb: 141, 152, 169;
+  --accent-rgb: 108, 168, 255;
+  --accent-hover-rgb: 138, 186, 255;
+  --syn-cyan-rgb: 86, 199, 232;
+  --syn-green-rgb: 76, 195, 138;
+  --syn-yellow-rgb: 232, 180, 80;
+  --syn-red-rgb: 244, 112, 103;
+  --border-default-rgb: 49, 59, 75;
+}
+
+/* --- Açık tema ------------------------------------------------------------------------------ */
+
+[data-bs-theme="light"] {
+  color-scheme: light;
+
+  --bg-0: #e9edf2;
+  --bg-1: #f5f7fa;
+  --bg-2: #ffffff;
+  --bg-3: #eef2f6;
+  --bg-4: #e1e9f5;
+  --border-subtle: #e1e6ec;
+  --border-default: #cdd5df;
+  --border-strong: #7a8696;
+
+  --text-primary: #18202b;
+  --text-secondary: #45505f;
+  --text-muted: #566273;
+  --text-disabled: #9aa4b1;
+  --accent: #1a56c4;
+  --accent-hover: #164aab;
+  --on-accent: #ffffff;
+  --on-solid: #ffffff;
+
+  --syn-blue: #1a56c4;
+  --syn-cyan: #0a6a7c;
+  --syn-green: #156f43;
+  --syn-yellow: #7d5800;
+  --syn-orange: #a8470a;
+  --syn-red: #bc2b25;
+  --syn-purple: #6d3fc0;
+  --syn-gray: #45505f;
+
+  --syn-blue-bg: #e4ebf8;
+  --syn-cyan-bg: #e2edef;
+  --syn-green-bg: #e3eee8;
+  --syn-yellow-bg: #efebe0;
+  --syn-orange-bg: #f5e9e2;
+  --syn-red-bg: #f7e6e5;
+  --syn-purple-bg: #ede8f7;
+  --syn-gray-bg: #e9eaec;
+
+  --input-bg: #ffffff;
+  --check-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23ffffff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
+  --indeterminate-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23ffffff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='M6 10h8'/%3e%3c/svg%3e");
+  --radio-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='2' fill='%23ffffff'/%3e%3c/svg%3e");
+  --switch-on-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23ffffff'/%3e%3c/svg%3e");
+  --switch-off-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%237a8696'/%3e%3c/svg%3e");
+  --backdrop: rgba(16, 24, 40, 0.4);
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --shadow-overlay: 0 12px 32px rgba(16, 24, 40, 0.16);
+  --scrollbar-thumb: #cdd5df;
+
+  --bg-1-rgb: 245, 247, 250;
+  --bg-2-rgb: 255, 255, 255;
+  --bg-3-rgb: 238, 242, 246;
+  --text-primary-rgb: 24, 32, 43;
+  --text-secondary-rgb: 69, 80, 95;
+  --text-muted-rgb: 86, 98, 115;
+  --accent-rgb: 26, 86, 196;
+  --accent-hover-rgb: 22, 74, 171;
+  --syn-cyan-rgb: 10, 106, 124;
+  --syn-green-rgb: 21, 111, 67;
+  --syn-yellow-rgb: 125, 88, 0;
+  --syn-red-rgb: 188, 43, 37;
+  --border-default-rgb: 205, 213, 223;
+}
+
+/* --- Anlamsal takma adlar ve türetilmiş token'lar (her iki temada) ---------------------------- */
+
+:root,
+[data-bs-theme="dark"],
+[data-bs-theme="light"] {
+  --info: var(--syn-cyan);
+  --info-bg: var(--syn-cyan-bg);
+  --success: var(--syn-green);
+  --success-bg: var(--syn-green-bg);
+  --warning: var(--syn-yellow);
+  --warning-bg: var(--syn-yellow-bg);
+  --danger: var(--syn-red);
+  --danger-bg: var(--syn-red-bg);
+
+  /* Odak halkası (kutu gölgesi değil; zorunlu renk kipinde de görünür) */
+  --focus-ring: var(--bw-2) solid var(--accent);
+
+  /* Isı haritası düzeyleri: tek renk tonu, düzey ayrıca metinle de verilir. */
+  --heat-0: var(--bg-3);
+  --heat-1: color-mix(in srgb, var(--syn-green) 28%, var(--bg-2));
+  --heat-2: color-mix(in srgb, var(--syn-green) 52%, var(--bg-2));
+  --heat-3: color-mix(in srgb, var(--syn-green) 76%, var(--bg-2));
+  --heat-4: var(--syn-green);
+
+  /* Fark ve satır vurgusu zeminleri */
+  --diff-add-bg: var(--syn-green-bg);
+  --diff-remove-bg: var(--syn-red-bg);
+  --diff-change-bg: var(--syn-yellow-bg);
+  --var-bg: var(--syn-purple-bg);
+  --var-fg: var(--syn-purple);
+
+  /* Bootstrap değişken köprüsü */
+  --bs-body-bg: var(--bg-1);
+  --bs-body-bg-rgb: var(--bg-1-rgb);
+  --bs-body-color: var(--text-primary);
+  --bs-body-color-rgb: var(--text-primary-rgb);
+  --bs-emphasis-color: var(--text-primary);
+  --bs-emphasis-color-rgb: var(--text-primary-rgb);
+  --bs-secondary-color: var(--text-secondary);
+  --bs-secondary-color-rgb: var(--text-secondary-rgb);
+  --bs-tertiary-color: var(--text-muted);
+  --bs-tertiary-color-rgb: var(--text-muted-rgb);
+  --bs-secondary-bg: var(--bg-3);
+  --bs-secondary-bg-rgb: var(--bg-3-rgb);
+  --bs-tertiary-bg: var(--bg-2);
+  --bs-tertiary-bg-rgb: var(--bg-2-rgb);
+  --bs-heading-color: var(--text-primary);
+  --bs-link-color: var(--accent);
+  --bs-link-color-rgb: var(--accent-rgb);
+  --bs-link-hover-color: var(--accent-hover);
+  --bs-link-hover-color-rgb: var(--accent-hover-rgb);
+  --bs-link-decoration: none;
+  --bs-code-color: var(--syn-purple);
+  --bs-highlight-color: var(--text-primary);
+  --bs-highlight-bg: var(--syn-yellow-bg);
+  --bs-primary: var(--accent);
+  --bs-primary-rgb: var(--accent-rgb);
+  --bs-secondary: var(--text-muted);
+  --bs-secondary-rgb: var(--text-muted-rgb);
+  --bs-success: var(--success);
+  --bs-success-rgb: var(--syn-green-rgb);
+  --bs-info: var(--info);
+  --bs-info-rgb: var(--syn-cyan-rgb);
+  --bs-warning: var(--warning);
+  --bs-warning-rgb: var(--syn-yellow-rgb);
+  --bs-danger: var(--danger);
+  --bs-danger-rgb: var(--syn-red-rgb);
+  --bs-primary-text-emphasis: var(--accent);
+  --bs-success-text-emphasis: var(--success);
+  --bs-info-text-emphasis: var(--info);
+  --bs-warning-text-emphasis: var(--warning);
+  --bs-danger-text-emphasis: var(--danger);
+  --bs-primary-bg-subtle: var(--syn-blue-bg);
+  --bs-success-bg-subtle: var(--success-bg);
+  --bs-info-bg-subtle: var(--info-bg);
+  --bs-warning-bg-subtle: var(--warning-bg);
+  --bs-danger-bg-subtle: var(--danger-bg);
+  --bs-border-color: var(--border-default);
+  --bs-border-color-translucent: var(--border-default);
+  --bs-border-width: var(--bw);
+  --bs-border-radius: var(--radius-md);
+  --bs-border-radius-sm: var(--radius-sm);
+  --bs-border-radius-lg: var(--radius-lg);
+  --bs-border-radius-pill: var(--radius-pill);
+  --bs-box-shadow: var(--shadow-overlay);
+  --bs-box-shadow-sm: var(--shadow-card);
+  --bs-focus-ring-color: var(--accent);
+  --bs-form-valid-color: var(--success);
+  --bs-form-valid-border-color: var(--success);
+  --bs-form-invalid-color: var(--danger);
+  --bs-form-invalid-border-color: var(--danger);
+  --bs-font-sans-serif: var(--font-sans);
+  --bs-font-monospace: var(--font-mono);
+  --bs-body-font-family: var(--font-sans);
+  --bs-body-font-size: var(--fs-body);
+  --bs-body-font-weight: var(--weight-regular);
+  --bs-body-line-height: var(--lh-body);
+}
+
+/* --- Hareket azaltma ve baskı -------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur: 0ms;
+  }
+}
+
+/* Baskıda koyu tema mürekkep harcamasın: çekirdek renkler açık temaya çekilir. */
+@media print {
+  :root,
+  [data-bs-theme="dark"],
+  [data-bs-theme="light"] {
+    color-scheme: light;
+    --bg-0: #ffffff;
+    --bg-1: #ffffff;
+    --bg-2: #ffffff;
+    --bg-3: #f5f7fa;
+    --bg-4: #eef2f6;
+    --border-subtle: #e1e6ec;
+    --border-default: #cdd5df;
+    --border-strong: #7a8696;
+    --text-primary: #18202b;
+    --text-secondary: #45505f;
+    --text-muted: #566273;
+    --accent: #1a56c4;
+    --syn-blue: #1a56c4;
+    --syn-cyan: #0a6a7c;
+    --syn-green: #156f43;
+    --syn-yellow: #7d5800;
+    --syn-orange: #a8470a;
+    --syn-red: #bc2b25;
+    --syn-purple: #6d3fc0;
+    --syn-gray: #45505f;
+    --syn-blue-bg: #e4ebf8;
+    --syn-cyan-bg: #e2edef;
+    --syn-green-bg: #e3eee8;
+    --syn-yellow-bg: #efebe0;
+    --syn-orange-bg: #f5e9e2;
+    --syn-red-bg: #f7e6e5;
+    --syn-purple-bg: #ede8f7;
+    --syn-gray-bg: #e9eaec;
+    --shadow-card: none;
+    --shadow-overlay: none;
+  }
+}

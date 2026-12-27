@@ -1,0 +1,25 @@
+{% import "components/ui.html" as ui %}
+
+{# Rapordaki sayıların tek satırlık özeti. Yüzde ya da toplam puan bilerek yoktur. #}
+{% macro summary(view) -%}
+{% if view.complete %}
+  {% for statement in view.statements %}
+  <span class="ats-statement">{{ statement.text }}</span>
+  {% else %}
+  <span class="text-secondary">İlanda tanınan gereksinim bulunamadı.</span>
+  {% endfor %}
+{% else %}
+  <span class="text-secondary">Eski biçimli rapor; ayrıntı için yeniden denetleyin.</span>
+{% endif %}
+{%- endmacro %}
+
+{% macro issue_chips(counts) -%}
+{% if counts.error %}{{ ui.chip(counts.error ~ " hata", tone="red", icon="circle-x") }}{% endif %}
+{% if counts.warn %}{{ ui.chip(counts.warn ~ " uyarı", tone="amber", icon="triangle-alert") }}{% endif %}
+{% if counts.info %}{{ ui.chip(counts.info ~ " bilgi", tone="blue", icon="info") }}{% endif %}
+{% if not counts.error and not counts.warn and not counts.info %}{{ ui.chip("Sorun yok", tone="green", icon="circle-check") }}{% endif %}
+{%- endmacro %}
+
+{% macro report_label(report, view) -%}
+{{ view.title }}{% if view.company %} · {{ view.company }}{% endif %} — {{ view.source_label }} ({{ report.created_at|dt }})
+{%- endmacro %}

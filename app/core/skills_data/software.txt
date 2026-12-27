@@ -1,0 +1,239 @@
+# Yazılım geliştirme
+
+[Programlama dilleri]
+Python | python3, python 3
+JavaScript | =JS, ecmascript, es6
+TypeScript | =~TS
+Java | java se, java ee, core java
+=~C | c programlama, c programming, ansi c
+C++ | cpp, c plus plus
+C# | csharp, c sharp
+=~Go | golang, go lang
+=~Rust | ~rust, rust lang
+Kotlin
+=~Swift | swift programlama, swift programming
+Objective-C | objc
+PHP | php8
+Ruby
+Scala
+Perl
+Lua
+=~Dart | dart lang
+Elixir
+Erlang
+Haskell
+Clojure
+F#
+Groovy
+Bash | bash scripting, shell scripting, shell script, kabuk betiği
+PowerShell
+SQL | sql sorguları, sql queries
+PL/SQL | plsql
+T-SQL | tsql, transact sql
+VBA | excel vba, visual basic for applications
+Visual Basic | vb.net, =VB
+COBOL
+Fortran
+Delphi | object pascal
+ABAP | sap abap
+Solidity
+=~Assembly | assembly language, x86 assembly, assembler
+Zig
+WebAssembly | wasm
+Apex | salesforce apex
+
+[Web ön yüz]
+HTML | html5
+CSS | css3
+=Sass | scss
+Tailwind CSS | tailwind, tailwindcss
+=~Bootstrap | ~bootstrap, bootstrap 5, twitter bootstrap
+=~React | ~react, react.js, reactjs
+Next.js | nextjs
+Vue.js | =Vue, vuejs, vue 3
+Nuxt | nuxt.js, nuxtjs
+Angular | angularjs, angular.js
+Svelte | sveltekit
+jQuery
+Redux | redux toolkit
+MobX
+Webpack
+=~Vite
+=~Babel
+HTMX
+Alpine.js | alpinejs
+Ember.js | emberjs
+Backbone.js
+Storybook
+Web Components | web bileşenleri
+PWA | progressive web app
+Responsive tasarım | responsive design, responsive web design, duyarlı tasarım, mobil uyumlu tasarım
+Web erişilebilirliği | web accessibility, wcag, a11y, erişilebilirlik standartları
+=~Astro
+=~Remix
+=Gatsby | gatsbyjs
+Three.js | threejs
+D3.js | d3js, =D3
+WebSocket | websockets, socket.io
+WebRTC
+Web performansı | web performance, core web vitals, lighthouse
+
+[Arka uç]
+Node.js | nodejs, node js, =~Node
+Express.js | expressjs, =~Express
+NestJS | nest.js
+Django | django rest framework
+=~Flask | ~flask
+FastAPI
+Spring Boot | spring framework, spring mvc, spring cloud, =~Spring
+Hibernate | jpa
+.NET | dotnet, .net core, .net framework, .net 8
+ASP.NET | asp.net core, asp.net mvc, asp.net web api
+Entity Framework | ef core, entity framework core
+Ruby on Rails | =Rails, =RoR
+Laravel
+Symfony
+CodeIgniter
+Quarkus
+Micronaut
+gRPC
+REST API | restful, rest apis, restful api, rest servisleri, restful servisler, web api
+GraphQL
+=SOAP | soap web services, soap servisleri
+OpenAPI | swagger
+Microservices | mikroservis, mikroservisler, microservice, mikro servis, mikroservis mimarisi
+Event-driven architecture | olay güdümlü mimari, event driven
+Domain-driven design | =DDD
+OAuth | oauth2, oauth 2.0
+OpenID Connect | oidc
+JWT | json web token
+=~Celery
+RabbitMQ
+Apache Kafka | kafka, kafka streams
+Redis
+Memcached
+Elasticsearch | elastic search, opensearch
+NGINX
+Apache HTTP Server | apache httpd, apache web server
+Tomcat | apache tomcat
+=IIS
+
+[Veritabanları]
+PostgreSQL | postgres, postgre
+MySQL
+MariaDB
+Microsoft SQL Server | mssql, ms sql, sql server
+Oracle Database | oracle db, oracle veritabanı, =Oracle, oracle 19c
+SQLite
+MongoDB | mongo db
+Cassandra | apache cassandra
+DynamoDB | amazon dynamodb
+Couchbase
+CouchDB
+Neo4j
+InfluxDB
+Firebase | firestore
+Supabase
+ClickHouse
+NoSQL
+Veritabanı tasarımı | database design, veritabanı modelleme, ilişkisel veritabanı, relational database
+=ORM | object relational mapping
+SQLAlchemy
+=~Prisma
+Stored procedure | stored procedures, saklı yordam
+Sorgu optimizasyonu | query optimization, sql tuning, sql optimizasyonu
+
+[Mobil]
+Android | android development, android geliştirme, android sdk
+iOS | ios development, ios geliştirme
+React Native
+Flutter
+SwiftUI
+Jetpack Compose
+Xamarin
+.NET MAUI | =MAUI
+=Ionic
+Kotlin Multiplatform | kmm, kmp
+Xcode
+Android Studio
+Mobil uygulama geliştirme | mobile development, mobile app development, mobil geliştirme
+
+[Test ve kalite]
+Unit testing | birim testi, birim testleri, unit test, unit tests
+Integration testing | entegrasyon testi, entegrasyon testleri, integration tests
+Test otomasyonu | test automation, otomasyon testi, automated testing, otomasyon testleri
+Selenium | selenium webdriver
+Cypress
+Playwright
+=~Jest
+Pytest
+JUnit
+TestNG
+=~Mocha
+=Postman
+JMeter
+Appium
+=~Cucumber
+TDD | test driven development, test güdümlü geliştirme
+=BDD | behavior driven development
+Manuel test | manual testing, manuel testing, fonksiyonel test, functional testing
+Performans testi | performance testing, load testing, yük testi, stres testi
+=QA | quality assurance, kalite güvence, yazılım test, software testing
+SonarQube
+Code review | kod inceleme, code reviews, kod gözden geçirme
+Test senaryosu | test case, test cases, test senaryoları, test planı
+
+[Araçlar ve yöntemler]
+Git | git flow
+GitHub
+GitLab
+Bitbucket
+SVN | subversion
+Jira
+Confluence
+Design patterns | tasarım desenleri, tasarım kalıpları
+OOP | object oriented programming, nesne yönelimli programlama, nesne tabanlı programlama
+Functional programming | fonksiyonel programlama
+Data structures | veri yapıları
+Algorithms | algoritmalar, algoritma tasarımı
+Clean code | temiz kod, clean architecture
+=SOLID | solid prensipleri, solid principles
+Refactoring
+System design | sistem tasarımı
+Software architecture | yazılım mimarisi
+Multithreading | concurrency, eşzamanlılık, çok iş parçacıklı programlama
+Async programming | asynchronous programming, asenkron programlama
+API tasarımı | api design, api geliştirme, api development
+Game development | oyun geliştirme
+=~Unity | unity3d, unity 3d
+Unreal Engine
+OpenGL
+=Qt
+=~Electron | electron.js
+WordPress
+Shopify
+Magento
+Low-code | low code, no-code, no code
+Power Apps | powerapps, power platform, power automate
+Blockchain
+Web3
+Smart contracts | akıllı sözleşme, akıllı sözleşmeler
+Regex | regular expressions, düzenli ifadeler
+XML | xslt, xpath
+JSON
+YAML
+Markdown
+LaTeX
+Visual Studio Code | vscode, vs code
+Visual Studio
+IntelliJ IDEA | intellij
+=Vim | neovim
+Maven
+Gradle
+npm
+=~Yarn
+pnpm
+Yazılım geliştirme yaşam döngüsü | sdlc, software development life cycle
+Teknik borç yönetimi | technical debt
+Pair programming | eşli programlama
+Açık kaynak katkısı | open source contribution, open source, açık kaynak

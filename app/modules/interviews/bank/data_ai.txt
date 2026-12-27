@@ -1,0 +1,27 @@
+# Veri ve yapay zekâ alan bilgisi havuzu (başlangıç).
+
+@ analysis | Veri analizi ve raporlama | technical | Veri analizi, İş zekâsı, Power BI, Tableau, Looker, Veri görselleştirme, Dashboard tasarımı, İstatistik, A/B testi, Hipotez testi, SQL
+Elinize yeni bir veri seti geçtiğinde ilk yaptığınız incelemeler nelerdir? || What are the first checks you make when you receive a new data set?
+Eksik ve aykırı değerleri nasıl ele alırsınız? || How do you handle missing values and outliers?
+Bir A/B testini nasıl tasarlar ve sonucunu nasıl yorumlarsınız? || How do you design an A/B test and interpret its result? || Hipotez, ölçüt, örneklem büyüklüğü, süre, anlamlılık ve etki büyüklüğü; erken bakma hatası.
+p değeri ve güven aralığını teknik olmayan birine nasıl anlatırsınız? || How would you explain a p-value and a confidence interval to a non-technical person?
+İyi bir gösterge panosunu kötüsünden ne ayırır? || What separates a good dashboard from a bad one?
+Korelasyon ile nedensellik arasındaki farkı bir örnekle açıklayın. || Explain the difference between correlation and causation with an example.
+Yaptığınız bir analizin bir kararı değiştirdiği bir örnek verin. || Give an example of an analysis of yours that changed a decision.
+[ms] Bir ölçütü (metrik) nasıl tanımlar ve kurum içinde tek tanımda nasıl birleştirirsiniz? || How do you define a metric and get the organisation to agree on one definition?
+
+@ engineering | Veri mühendisliği | technical | Veri mühendisliği, ETL, Veri ambarı, Veri gölü, Veri modelleme, Veri hattı, Veri kalitesi, Veri yönetişimi, Apache Spark, Apache Airflow, dbt, Hadoop
+Bir veri hattını baştan sona nasıl tasarlarsınız? || How do you design a data pipeline end to end?
+Yıldız şema ile kar tanesi şema arasındaki fark nedir? || What is the difference between a star schema and a snowflake schema?
+Toplu (batch) ve akış (stream) işleme arasında nasıl seçim yaparsınız? || How do you choose between batch and stream processing?
+Veri kalitesini nasıl izler ve bozulduğunda nasıl fark edersiniz? || How do you monitor data quality and notice when it breaks?
+Bir hattın yeniden çalıştırıldığında aynı sonucu vermesini nasıl sağlarsınız? || How do you make sure a pipeline gives the same result when it is re-run?
+[ms] Geç gelen ya da düzeltilen veriyi nasıl yönetirsiniz? || How do you handle late-arriving or corrected data?
+
+@ machine_learning | Makine öğrenmesi | technical | Makine öğrenmesi, Derin öğrenme, Yapay zekâ, Doğal dil işleme, Üretken yapay zekâ, LLM, RAG, MLOps, TensorFlow, PyTorch, scikit-learn
+Aşırı öğrenme (overfitting) nedir, nasıl fark edilir ve önlenir? || What is overfitting, how do you detect it and how do you prevent it?
+Dengesiz bir sınıflandırma probleminde hangi ölçütleri kullanırsınız? || Which metrics do you use for an imbalanced classification problem?
+Bir modeli canlıya aldıktan sonra neleri izlersiniz? || What do you monitor after putting a model into production?
+Yanlılık ve varyans dengesini açıklar mısınız? || Can you explain the bias-variance trade-off?
+Basit bir yöntemle karmaşık bir model arasında nasıl karar verirsiniz? || How do you decide between a simple method and a complex model?
+[ms] Büyük dil modeli kullanan bir uygulamada çıktının doğruluğunu nasıl değerlendirirsiniz? || How do you evaluate the accuracy of output in an application built on a large language model?

@@ -1,0 +1,140 @@
+# Bulut ve altyapı
+
+[Bulut platformları]
+AWS | amazon web services
+Microsoft Azure | =Azure, azure cloud
+Google Cloud | gcp, google cloud platform
+Oracle Cloud | =OCI, oracle cloud infrastructure
+IBM Cloud
+Alibaba Cloud
+DigitalOcean
+OpenStack
+VMware | vsphere, esxi, vcenter, vmware vsphere
+Hyper-V
+Proxmox
+Nutanix
+Citrix | xenapp, xendesktop, citrix virtual apps
+Amazon EC2 | =EC2
+Amazon S3 | =S3
+AWS Lambda | lambda functions
+Amazon RDS | =RDS
+Amazon EKS | =EKS
+Amazon ECS | =~ECS
+CloudFormation | aws cloudformation
+CloudWatch | aws cloudwatch
+Azure DevOps
+Azure Functions
+AKS | azure kubernetes service
+GKE | google kubernetes engine
+Cloud Run
+Serverless | sunucusuz mimari
+Buluta geçiş | cloud migration, bulut göçü, cloud migrasyon
+Bulut mimarisi | cloud architecture
+FinOps | cloud cost optimization, bulut maliyet optimizasyonu
+Hibrit bulut | hybrid cloud
+Çoklu bulut | multi-cloud, multicloud
+
+[DevOps ve otomasyon]
+DevOps
+CI/CD | ci cd, continuous integration, continuous delivery, continuous deployment, sürekli entegrasyon, sürekli teslimat
+Docker | docker compose, dockerfile
+Kubernetes | k8s
+=~Helm | helm charts
+OpenShift | red hat openshift
+Rancher
+Terraform
+Ansible
+=~Puppet
+=~Chef
+Pulumi
+Jenkins
+GitHub Actions
+GitLab CI | gitlab ci/cd, gitlab-ci
+CircleCI
+Travis CI
+Argo CD | argocd
+TeamCity
+Artifactory | jfrog
+Infrastructure as Code | =IaC, kod olarak altyapı, altyapı otomasyonu
+GitOps
+SRE | site reliability engineering, site güvenilirlik mühendisliği
+Vagrant
+Podman
+containerd
+Istio
+Service mesh
+HAProxy
+Traefik
+
+[İzleme ve gözlemlenebilirlik]
+Prometheus
+Grafana
+Datadog
+New Relic
+Dynatrace
+Zabbix
+Nagios
+ELK Stack | =ELK, elastic stack
+Logstash
+Kibana
+OpenTelemetry
+PRTG
+SolarWinds
+AppDynamics
+Gözlemlenebilirlik | observability
+Sistem izleme | system monitoring, infrastructure monitoring, altyapı izleme
+Olay yönetimi | incident management, major incident management
+PagerDuty
+
+[Sistem ve ağ yönetimi]
+Linux | gnu/linux, linux sistem yönetimi, linux administration
+Ubuntu
+Red Hat Enterprise Linux | rhel, redhat, red hat
+CentOS
+Debian
+Windows Server
+Unix | aix, solaris
+Sistem yönetimi | system administration, sysadmin, sistem yöneticiliği
+Sanallaştırma | virtualization, virtualisation
+Group Policy | =GPO, grup ilkesi
+Microsoft 365 | office 365, o365, m365
+Exchange Server | microsoft exchange, exchange online
+SharePoint
+Microsoft Intune | intune, endpoint manager
+SCCM | =MECM, configuration manager
+DNS
+DHCP
+TCP/IP
+Ağ yönetimi | networking, network yönetimi, network administration, bilgisayar ağları
+Routing ve switching | routing and switching, routing & switching, yönlendirme ve anahtarlama
+BGP
+OSPF
+VLAN
+SD-WAN | sdwan
+MPLS
+Yük dengeleme | load balancing, load balancer
+Cisco | cisco ios, cisco nexus
+Juniper | junos
+MikroTik
+Wi-Fi | wifi, kablosuz ağ, wireless networking, wlan
+Depolama sistemleri | storage systems, storage administration, =SAN, =NAS, netapp, dell emc
+Yedekleme | backup and recovery, veeam, veritas netbackup, commvault, yedekleme ve geri yükleme
+Yüksek erişilebilirlik | high availability
+Kapasite planlama | capacity planning
+ITSM | it service management, bt hizmet yönetimi
+ServiceNow
+Yardım masası | help desk, helpdesk, service desk, teknik destek, it support, bt destek, bt desteği
+Donanım desteği | hardware support, donanım kurulumu, bilgisayar kurulumu
+Veritabanı yönetimi | database administration, =DBA
+Performans iyileştirme | performance tuning, performance optimization
+Mainframe | z/os
+IBM AS/400 | as400, ibm i
+SAP Basis
+Veri merkezi | data center, datacenter
+Edge computing
+=CDN | content delivery network
+API Gateway | api management, apigee
+Mesaj kuyruğu | message queue
+WebLogic | oracle weblogic
+JBoss | wildfly
+Telefon santrali | voip, ip telefon, ip santral

@@ -1,0 +1,155 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "interviews/_macros.html" as parts %}
+{% block title %}Şirket araştırması · {{ question_set.title }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/interviews.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Mülakat", "href": url_for("interviews.index")}, {"label": question_set.title, "href": url_for("interviews.set_detail", id=question_set.id)}, {"label": "Şirket araştırması"}]) }}{% endblock %}
+{% block tabs %}{{ parts.set_tabs(question_set, "brief") }}{% endblock %}
+{% block content %}
+{% set here = url_for("interviews.brief", id=question_set.id) %}
+{% set company = brief.company %}
+{% call ui.page_header("Şirket araştırması ve hazırlık", subtitle="Platformda bu şirket ve başvuru hakkında kayıtlı olanlar tek sayfada. Buradaki bilgiler sizin kayıtlarınızdan ve şirketin kendi sitesinden gelir; görüşmeden önce doğrulayın.") %}{% endcall %}
+{{ parts.context_links(links) }}
+{% if run %}{{ ui.task_log(run) }}{% endif %}
+
+<div class="grid-2 iv-section">
+  <div class="stack">
+    {% if company %}
+    {% set company_actions %}{% if company_url %}{{ ui.button("Şirket sayfası", href=company_url, variant="ghost", size="sm", icon_end="arrow-right") }}{% endif %}{% endset %}
+    {% call ui.card(company.name, subtitle="Şirket kaydınız", actions=company_actions) %}
+      {% set facts = brief.facts or {} %}
+      {{ ui.meta_list([
+          {"label": "Web sitesi", "value": company.website or "—", "mono": True},
+          {"label": "Şehir", "value": company.city or "—"},
+          {"label": "Araçlar ve teknolojiler", "value": (facts.tech_stack or [])|join(", ") or "—"},
+        ]) }}
+      {% if company.description %}<p class="iv-note">{{ company.description }}</p>
+      {% else %}<p class="text-secondary">Şirket kaydında açıklama yok.</p>{% endif %}
+    {% endcall %}
+
+    {% set source_actions %}
+      {% if brief.can_fetch %}
+      <form method="post" action="{{ url_for('interviews.fetch_about', id=question_set.id) }}">
+        {{ ui.csrf() }}
+        <button type="submit" class="btn btn-secondary btn-sm" {{ ui.confirm("Şirketin web sitesinden en çok 5 sayfa istenecek ve bulunan tanıtım metni bu sayfaya ve şirketin araştırma notlarına kaydedilecek.", title="Siteden tanıtım metni al", label="Metni al") }}>{{ ui.icon("download", size="sm") }}<span class="btn-label">{{ "Yeniden al" if brief.source else "Siteden al" }}</span></button>
+      </form>
+      {% endif %}
+    {% endset %}
+    {% call ui.card("Şirketin kendi anlatımı", subtitle="Şirketin web sitesinden alıntı; doğrulanmış bilgi değildir.", actions=source_actions) %}
+      {% if brief.source %}
+        <blockquote class="iv-quote"{% if http_url(brief.source.url) %} cite="{{ brief.source.url }}"{% endif %}>{{ brief.source.text }}</blockquote>
+        <p class="iv-quote-source">{{ ui.icon("quote", size="sm") }} Kaynak:
+          {% if http_url(brief.source.url) %}<a class="mono" href="{{ brief.source.url }}" target="_blank" rel="noopener noreferrer nofollow">{{ brief.source.url }}</a>
+          {% else %}<span class="mono">{{ brief.source.url }}</span>{% endif %}
+          {% if fetched_at %}· <span class="mono">{{ fetched_at|dt("date") }}</span> tarihinde alındı{% endif %}</p>
+        <form method="post" action="{{ url_for('interviews.clear_research', id=question_set.id) }}">
+          {{ ui.csrf() }}<input type="hidden" name="part" value="source">
+          {{ ui.button("Alıntıyı kaldır", type="submit", variant="ghost", size="sm", icon="x") }}
+        </form>
+      {% elif brief.can_fetch %}
+        <p class="text-secondary">Henüz alıntı yok. «Siteden al» ile şirketin tanıtım sayfasındaki metni kaynağıyla birlikte buraya getirebilirsiniz.</p>
+      {% else %}
+        <p class="text-secondary">Şirket kaydında web sitesi yok. Siteyi şirket sayfasından ekleyin.</p>
+      {% endif %}
+    {% endcall %}
+
+    {% set summary_actions %}
+      {% if llm_enabled %}
+      <form method="post" action="{{ url_for('interviews.summarize', id=question_set.id) }}">
+        {{ ui.csrf() }}
+        <button type="submit" class="btn btn-secondary btn-sm" {{ ui.confirm("Bu sayfadaki kaynaklardan yapay zekâ ile 1 kısa özet üretilecek. Kaynak metinleri yapay zekâ sağlayıcınıza gönderilir.", title="Özet üret", label="Üret") }}>{{ ui.icon("sparkles", size="sm") }}<span class="btn-label">{{ "Yeniden üret" if brief.summary else "Özet üret" }}</span></button>
+      </form>
+      {% endif %}
+    {% endset %}
+    {% call ui.card("Kısa özet", subtitle="Yapay zekâ üretimi; olgu değil, okuma yardımcısıdır.", actions=summary_actions) %}
+      {% if brief.summary %}
+        {{ ui.alert("Bu metin aşağıdaki kaynaklardan yapay zekâ ile üretildi ve yanlış olabilir. Görüşmede kullanmadan önce kaynaktan doğrulayın.", tone="warning", icon="sparkles") }}
+        <p class="iv-note">{{ brief.summary.text }}</p>
+        {% if brief.summary.points %}
+        <h3 class="overline">Değinilebilecek noktalar</h3>
+        <ul class="iv-points">{% for point in brief.summary.points %}<li>{{ point }}</li>{% endfor %}</ul>
+        {% endif %}
+        <h3 class="overline">Kullanılan kaynaklar</h3>
+        <ul class="iv-points">
+          {% for item in brief.summary.sources %}
+          <li>{{ item.label }}{% if http_url(item.url) %} · <a class="mono" href="{{ item.url }}" target="_blank" rel="noopener noreferrer nofollow">{{ item.url }}</a>{% endif %}</li>
+          {% endfor %}
+        </ul>
+        <form method="post" action="{{ url_for('interviews.clear_research', id=question_set.id) }}">
+          {{ ui.csrf() }}<input type="hidden" name="part" value="summary">
+          {{ ui.button("Özeti kaldır", type="submit", variant="ghost", size="sm", icon="x") }}
+        </form>
+      {% elif llm_enabled %}
+        <p class="text-secondary">Şirket açıklaması, araştırma notlarınız ve siteden alınan metin kısa bir özete dönüştürülebilir.</p>
+      {% else %}
+        <p class="text-secondary">Yapay zekâ desteği kapalı. Bu sayfa onsuz da eksiksiz çalışır; isterseniz Ayarlar bölümünden açabilirsiniz.</p>
+      {% endif %}
+    {% endcall %}
+
+    {% call ui.card("Araştırma notlarınız", subtitle=brief.notes|length ~ " not", flush=True) %}
+      {% if brief.notes %}
+      <ul class="list-rows">
+        {% for note in brief.notes %}
+        <li>
+          <div class="iv-row-main">
+            <p class="iv-row-title">{{ note.title }}</p>
+            {% if note.body %}<p class="iv-row-sub">{{ note.body|truncate(280) }}</p>{% endif %}
+            {% if http_url(note.source_url) %}<p class="iv-row-meta"><a class="mono" href="{{ note.source_url }}" target="_blank" rel="noopener noreferrer nofollow">{{ note.source_url|truncate(80) }}</a></p>
+            {% elif note.source_url %}<p class="iv-row-meta mono">{{ note.source_url|truncate(80) }}</p>{% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      {{ ui.empty_state("Araştırma notu yok", "Şirket hakkında okuduklarınızı şirket sayfasındaki notlara ekleyin; burada görünür.", icon="sticky-note", compact=True,
+                        action_label="Şirket sayfasına git" if company_url else None, action_href=company_url, action_icon="arrow-right") }}
+      {% endif %}
+    {% endcall %}
+    {% else %}
+      {{ ui.empty_state("Bu set bir şirkete bağlı değil", "Şirket araştırması için seti bir başvurudan ya da şirket sayfasından başlatın. Hazırlık listesini yine de kullanabilirsiniz.", icon="building-2", compact=True) }}
+    {% endif %}
+  </div>
+
+  <div class="stack">
+    {% call ui.card("Hazırlık listesi", id="hazirlik", subtitle="Maddeleri kendinize göre ekleyip çıkarın.") %}
+      {{ parts.checklist(question_set, checklist_groups, checklist_progress, here ~ "#hazirlik") }}
+      <form method="post" action="{{ url_for('interviews.update_checklist', id=question_set.id) }}" class="iv-check-reset">
+        {{ ui.csrf() }}<input type="hidden" name="op" value="reset">
+        <button type="submit" class="btn btn-ghost btn-sm" {{ ui.confirm("Hazırlık listesindeki " ~ checklist_progress[1] ~ " madde silinecek ve varsayılan liste işaretsiz olarak geri yüklenecek.", title="Listeyi sıfırla", danger=True, label="Sıfırla") }}>{{ ui.icon("rotate-ccw", size="sm") }}<span class="btn-label">Varsayılan listeye dön</span></button>
+      </form>
+    {% endcall %}
+
+    {% if company %}
+    {% call ui.card("Şirketin açık ilanları", subtitle="İlan kataloğundan; ekibin neye ihtiyaç duyduğunu gösterir.", flush=True) %}
+      {% if brief.open_jobs %}
+      <ul class="list-rows">
+        {% for job in brief.open_jobs %}
+        {% set url = job_url(job) %}
+        <li><div class="iv-row-main"><p class="iv-row-title">{% if url %}<a href="{{ url }}">{{ job.title }}</a>{% else %}{{ job.title }}{% endif %}</p>
+          <p class="iv-row-meta text-secondary">{{ job.location_raw or "Konum belirtilmemiş" }}</p></div></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="iv-pad text-secondary">Katalogda bu şirketin açık ilanı görünmüyor.</p>{% endif %}
+    {% endcall %}
+
+    {% call ui.card("Yazışma geçmişi", subtitle="Bu şirkete gönderdiğiniz e-postalar") %}
+      {% if brief.outreach %}
+        {{ ui.meta_list([
+            {"label": "Gönderilen e-posta", "value": brief.outreach.sent|number, "mono": True},
+            {"label": "Yanıt alınan", "value": brief.outreach.replied|number, "mono": True},
+            {"label": "Son gönderim", "value": brief.outreach.last_sent_at|dt if brief.outreach.last_sent_at else "—", "mono": True},
+            {"label": "Son yanıt", "value": brief.outreach.last_reply_at|dt if brief.outreach.last_reply_at else "—", "mono": True},
+            {"label": "Son yanıtın konusu", "value": brief.outreach.last_reply_subject or "—"},
+          ]) }}
+      {% else %}<p class="text-secondary">Bu şirkete gönderilmiş e-posta yok.</p>{% endif %}
+    {% endcall %}
+    {% endif %}
+
+    {% if brief.timeline %}
+    {% call ui.card("Başvurunun geçmişi", subtitle="Son olaylar") %}
+      {{ ui.timeline(brief.timeline, label="Başvurunun zaman çizelgesi") }}
+    {% endcall %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

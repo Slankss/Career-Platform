@@ -1,0 +1,54 @@
+<!doctype html>
+{#
+  Tüm sayfaların kökü. Varlıklar depodan sunulur (CDN yok); satır içi betik yoktur (CSP: script-src 'self').
+  Bloklar: title, head, body, scripts. Uygulama sayfaları layouts/app.html, oturumsuz sayfalar layouts/auth.html genişletir.
+#}
+{% import "components/ui.html" as _ui %}
+<html lang="tr" data-bs-theme="{{ ui_theme|default('dark') }}" data-density="{{ ui_density|default('comfortable') }}" data-sidebar="{{ 'collapsed' if request.cookies.get('kw_sidebar') == 'collapsed' else 'open' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  {# allowEval kapalı: tetikleyici süzgeçleri ve hx-on çalışmaz. Geçmiş önbelleği kapalı: kişisel veri localStorage'a yazılmaz. #}
+  <meta name="htmx-config" content='{"allowEval": false, "allowScriptTags": false, "includeIndicatorStyles": false, "historyCacheSize": 0, "selfRequestsOnly": true}'>
+  <title>{% block title %}{% endblock %} · {{ app_name }}</title>
+  <link rel="preload" href="{{ url_for('static', filename='fonts/inter-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{ url_for('static', filename='fonts/inter-latin-ext-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body{% if current_module %} data-module="{{ current_module }}"{% endif %} data-prefs-url="{{ url_for('system.set_pref') }}" data-login-url="{{ url_for('auth.login') }}" data-sprite-url="{{ url_for('static', filename='icons/sprite.svg') }}">
+  <a class="skip-link" href="#main">İçeriğe geç</a>
+  {% block body %}{% endblock %}
+
+  {# `flash("Kaydedildi.", "success")` iletileri burada görünür; tonlar: info | success | warning | danger. #}
+  {{ _ui.toast_region() }}
+
+  {# Ekran okuyucu duyuruları: app.js `announce()` ile yazar (görev özeti, seçim, kopyalama sonucu). #}
+  <div id="live-status" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div id="live-alert" class="visually-hidden" role="alert" aria-atomic="true"></div>
+
+  {# `data-confirm` taşıyan form, düğme ve bağlantıların onay penceresi (app.js doldurur). #}
+  <dialog class="dialog dialog-sm" id="confirm-dialog" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    {# <dialog> bölümleme öğesi değildir: <header>/<footer> sayfaya ikinci bir banner/contentinfo eklerdi. #}
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="confirm-title">Emin misiniz?</h2>
+    </div>
+    <div class="dialog-body">
+      <p id="confirm-message" class="confirm-message"></p>
+    </div>
+    <div class="dialog-footer">
+      <button type="button" class="btn btn-ghost" data-confirm-cancel>Vazgeç</button>
+      <button type="button" class="btn btn-primary" data-confirm-accept>Onayla</button>
+    </div>
+  </dialog>
+
+  <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='vendor/htmx/htmx.min.js') }}" defer></script>
+  <script type="module" src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:tt="https://teamtailor.com/locations" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Örnek Perakende</title>
+    <link>https://kariyer.ornekperakende.com/jobs</link>
+    <item>
+      <title>Mağaza Müdürü</title>
+      <description>&lt;p&gt;Mağaza ekibini yönetir, satış hedeflerini izler.&lt;/p&gt;</description>
+      <pubDate>Tue, 15 Dec 2026 08:30:00 +0000</pubDate>
+      <link>https://kariyer.ornekperakende.com/jobs/501-magaza-muduru</link>
+      <guid>e3b0c442-98fc-4c14-9afb-000000000501</guid>
+      <remoteStatus>none</remoteStatus>
+      <tt:locations>
+        <tt:location>
+          <tt:name>Bursa mağazası</tt:name>
+          <tt:city>Bursa</tt:city>
+          <tt:country>Turkey</tt:country>
+        </tt:location>
+      </tt:locations>
+      <tt:department>Mağazacılık</tt:department>
+      <tt:role>Yönetim</tt:role>
+    </item>
+    <item>
+      <title>E-ticaret Müşteri Temsilcisi</title>
+      <description>&lt;p&gt;Müşteri taleplerini yanıtlar.&lt;/p&gt;</description>
+      <pubDate>Wed, 16 Dec 2026 10:00:00 +0000</pubDate>
+      <link>https://kariyer.ornekperakende.com/jobs/502-musteri-temsilcisi</link>
+      <guid>e3b0c442-98fc-4c14-9afb-000000000502</guid>
+      <remoteStatus>fully</remoteStatus>
+      <tt:department>Müşteri hizmetleri</tt:department>
+    </item>
+    <item>
+      <description>Başlığı olmayan bozuk kayıt</description>
+      <link>https://kariyer.ornekperakende.com/jobs/503</link>
+    </item>
+  </channel>
+</rss>

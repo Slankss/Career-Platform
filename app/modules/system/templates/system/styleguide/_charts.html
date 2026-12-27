@@ -1,0 +1,55 @@
+{% import "components/ui.html" as ui %}
+{% import "system/styleguide/_macros.html" as sg %}
+
+{% call sg.section("ilerleme", "İlerleme", "Yerel <progress> öğesidir; değer, alt ve üst sınır yardımcı teknolojiye öğenin kendisinden gider.") %}
+{% call sg.example("Çubuklar", stack=True, code='{{ ui.progress(37, 50, label="Bugünkü gönderim", text="37 / 50") }}\n{{ ui.progress(match_ratio * 100, label="Eşleşme", tone="green") }}') %}
+<div class="sg-narrow">
+  {{ ui.progress(37, 50, label="Bugünkü gönderim", text="37 / 50") }}
+  {{ ui.progress(82, label="Eşleşme", tone="green") }}
+  {{ ui.progress(46, label="CV doluluk", tone="yellow") }}
+  {{ ui.progress(12, label="Kalan kota", tone="red") }}
+  {{ ui.progress(64, label="Profil", size="sm", show_value=False) }}
+</div>
+{% endcall %}
+{% endcall %}
+
+{% call sg.section("isi", "Isı haritası", "Düzey renkle birlikte ipucu metni ve özet cümlesiyle verilir; altındaki tablo aynı veriyi satır satır sunar.") %}
+{% call sg.example("Son 12 hafta", stack=True, code='{{ ui.heatmap(days, label="Son 12 haftanın etkinliği", unit="etkinlik") }}') %}
+{{ ui.heatmap(heat_days, label="Son 12 haftanın etkinliği", unit="etkinlik") }}
+{% endcall %}
+{% endcall %}
+
+{% call sg.section("cubuk", "Çubuk listesi", "Gerçek bir tablodur: etiket ve sayı okunur, çubuk süstür.") %}
+{% call sg.example("Kanala göre başvurular", stack=True, code='{{ ui.bar_list([{"label": "İlan", "value": 18, "tone": "blue"}, {"label": "Doğrudan e-posta", "value": 9, "tone": "cyan"}], caption="Kanala göre başvurular", label_header="Kanal", value_header="Başvuru") }}') %}
+<div class="grid-2">
+  {% call ui.card("Kanala göre başvurular", overline=True) %}
+  {{ ui.bar_list([
+    {"label": "İlan", "value": 18, "tone": "blue", "href": "#cubuk"},
+    {"label": "Doğrudan e-posta", "value": 9, "tone": "cyan"},
+    {"label": "Tavsiye", "value": 4, "tone": "purple"},
+    {"label": "Diğer", "value": 2, "tone": "gray"},
+  ], caption="Kanala göre başvurular", label_header="Kanal", value_header="Başvuru") }}
+  {% endcall %}
+  {% call ui.card("İlanlarda en çok istenen beceriler", overline=True) %}
+  {{ ui.bar_list([
+    {"label": "İletişim", "value": 0.62, "display": "%62", "tone": "green"},
+    {"label": "Raporlama", "value": 0.48, "display": "%48", "tone": "green"},
+    {"label": "İngilizce", "value": 0.41, "display": "%41", "tone": "yellow"},
+    {"label": "Vardiya planlama", "value": 0.17, "display": "%17", "tone": "orange"},
+  ], caption="İlanlarda en çok istenen beceriler", label_header="Beceri", value_header="İlan oranı") }}
+  {% endcall %}
+</div>
+{% endcall %}
+{% endcall %}
+
+{% call sg.section("huni", "Huni", "Her aşamanın sayısı ve bir önceki aşamadan geçiş oranı.") %}
+{% call sg.example("Başvuru hattı dönüşümü", stack=True, code='{{ ui.funnel([{"label": "Kaydedildi", "value": 40}, {"label": "Başvuruldu", "value": 24, "tone": "blue"}, {"label": "Mülakat", "value": 6, "tone": "purple"}, {"label": "Teklif", "value": 1, "tone": "green"}], caption="Başvuru hattı dönüşümü") }}') %}
+{{ ui.funnel([
+  {"label": "Kaydedildi", "value": 40},
+  {"label": "Başvuruldu", "value": 24, "tone": "blue"},
+  {"label": "Ön görüşme", "value": 11, "tone": "purple"},
+  {"label": "Mülakat", "value": 6, "tone": "purple"},
+  {"label": "Teklif", "value": 1, "tone": "green"},
+], caption="Başvuru hattı dönüşümü", show_caption=True) }}
+{% endcall %}
+{% endcall %}

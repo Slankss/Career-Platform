@@ -1,0 +1,39 @@
+[
+  {
+    "id": "a1b2c3d4-0001-4000-8000-000000000001",
+    "text": "İnsan Kaynakları Uzmanı",
+    "hostedUrl": "https://jobs.lever.co/ornek/a1b2c3d4-0001-4000-8000-000000000001",
+    "applyUrl": "https://jobs.lever.co/ornek/a1b2c3d4-0001-4000-8000-000000000001/apply",
+    "createdAt": 1796140900000,
+    "country": "TR",
+    "workplaceType": "hybrid",
+    "categories": {
+      "commitment": "Full-time",
+      "department": "İnsan Kaynakları",
+      "team": "İşe alım",
+      "location": "Istanbul / Maslak",
+      "allLocations": ["Istanbul / Maslak", "Ankara"]
+    },
+    "description": "<div>Ekibimize bir işe alım uzmanı arıyoruz.</div>",
+    "lists": [
+      {"text": "Aranan nitelikler", "content": "<li>En az 3 yıl deneyim</li><li>İyi derecede İngilizce</li>"}
+    ],
+    "additional": "<div>Yan haklar: özel sağlık sigortası.</div>",
+    "salaryRange": {"min": 60000, "max": 80000, "currency": "TRY", "interval": "per-month-salary"}
+  },
+  {
+    "id": "a1b2c3d4-0002-4000-8000-000000000002",
+    "text": "Warehouse Operations Intern",
+    "hostedUrl": "https://jobs.lever.co/ornek/a1b2c3d4-0002-4000-8000-000000000002",
+    "createdAt": 1796227300000,
+    "country": "DE",
+    "workplaceType": "on-site",
+    "categories": {"commitment": "Internship", "location": "Berlin"},
+    "description": "<p>Support the warehouse team.</p>"
+  },
+  {
+    "id": "a1b2c3d4-0003-4000-8000-000000000003",
+    "hostedUrl": "https://jobs.lever.co/ornek/a1b2c3d4-0003-4000-8000-000000000003"
+  },
+  42
+]

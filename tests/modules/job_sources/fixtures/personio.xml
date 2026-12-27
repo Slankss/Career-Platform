@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<workzag-jobs>
+  <position>
+    <id>1234567</id>
+    <subcompany>Ornek GmbH</subcompany>
+    <office>Berlin</office>
+    <additionalOffices>
+      <office>Hamburg</office>
+    </additionalOffices>
+    <department>Finance</department>
+    <recruitingCategory>Accounting</recruitingCategory>
+    <name>Financial Accountant (m/w/d)</name>
+    <jobDescriptions>
+      <jobDescription>
+        <name>Your tasks</name>
+        <value><![CDATA[<ul><li>Prepare monthly closings</li><li>Reconcile accounts</li></ul>]]></value>
+      </jobDescription>
+      <jobDescription>
+        <name>Your profile</name>
+        <value><![CDATA[<p>At least 5 years of experience in accounting.</p>]]></value>
+      </jobDescription>
+    </jobDescriptions>
+    <employmentType>permanent</employmentType>
+    <seniority>experienced</seniority>
+    <schedule>full-time</schedule>
+    <keywords>DATEV, HGB, Bilanzierung</keywords>
+    <occupationCategory>accounting_and_finance</occupationCategory>
+    <createdAt>2026-12-02T10:15:00+01:00</createdAt>
+  </position>
+  <position>
+    <id>1234568</id>
+    <office>München</office>
+    <name>Werkstudent Personalwesen</name>
+    <employmentType>working_student</employmentType>
+    <schedule>part-time</schedule>
+    <createdAt>2026-12-09T09:00:00+01:00</createdAt>
+  </position>
+  <position>
+    <id>../etc</id>
+    <name>Geçersiz kimlikli kayıt</name>
+  </position>
+</workzag-jobs>

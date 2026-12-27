@@ -1,0 +1,48 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Güvenlik · Ayarlar{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Ayarlar", "href": url_for("settings.index")}, {"label": "Güvenlik"}]) }}{% endblock %}
+
+{% block content %}
+{% call ui.page_header("Güvenlik", subtitle="Parolanız, açık oturumlarınız ve son giriş denemeleri.") %}{% endcall %}
+
+{% call ui.card("Parolayı değiştir", subtitle="Parola değişince diğer cihazlardaki oturumlarınız kapanır; bu tarayıcı açık kalır.") %}
+  <form method="post" action="{{ url_for('settings.security') }}" novalidate>
+    {{ form.hidden_tag() }}
+    {{ ui.field(form.current_password) }}
+    <div class="grid-2">
+      {{ ui.field(form.new_password) }}
+      {{ ui.field(form.confirm) }}
+    </div>
+    {% call ui.form_actions() %}{{ ui.button("Parolayı değiştir", type="submit", variant="primary", icon="key-round") }}{% endcall %}
+  </form>
+{% endcall %}
+
+{% call ui.card("Oturumlar", subtitle="Kaybolan ya da paylaşılan bir cihazda oturumunuz açık kaldıysa buradan kapatın.") %}
+  <form method="post" action="{{ url_for('settings.sessions') }}">
+    {{ ui.csrf() }}
+    {{ ui.button("Diğer tüm oturumları kapat", type="submit", icon="log-out",
+                 attrs={"data-confirm": "Bu tarayıcı dışındaki tüm cihazlarda oturumunuz kapatılacak. Parolanız değişmez.",
+                        "data-confirm-title": "Diğer oturumları kapat", "data-confirm-label": "Kapat"}) }}
+  </form>
+{% endcall %}
+
+{% call ui.card("Son giriş denemeleri", subtitle="E-posta adresinizle yapılan son " ~ sign_ins|length ~ " deneme", flush=True) %}
+  {% if sign_ins %}
+    {% call ui.data_table([{"label": "Zaman"}, "Sonuç", {"label": "IP adresi"}], caption="Son giriş denemeleri") %}
+      {% for attempt in sign_ins %}
+      <tr>
+        <td class="cell-primary">{{ ui.time(attempt.at, mode="datetime") }}</td>
+        <td>{% if attempt.success %}{{ ui.chip("Başarılı", tone="green", icon="circle-check") }}{% else %}{{ ui.chip("Başarısız", tone="red", icon="circle-x") }}{% endif %}</td>
+        <td class="mono">{{ attempt.ip }}</td>
+      </tr>
+      {% endfor %}
+    {% endcall %}
+  {% else %}
+    {{ ui.empty_state("Kayıtlı giriş denemesi yok", "Giriş yaptıkça son denemeler burada listelenir.", icon="shield-check", compact=True) }}
+  {% endif %}
+{% endcall %}
+
+{{ ui.alert("Tanımadığınız bir başarılı giriş görürseniz parolanızı hemen değiştirin.", tone="info") }}
+{% endblock %}

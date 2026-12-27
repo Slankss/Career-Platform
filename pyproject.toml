@@ -1,0 +1,97 @@
+[project]
+name = "kariyer-workbench"
+version = "0.1.0"
+description = "Her meslekten iş arayanlar için çok kullanıcılı iş arama ve başvuru platformu"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "flask>=3.1.3",
+    "flask-sqlalchemy>=3.1",
+    "flask-migrate>=4.0",
+    "flask-login>=0.6.3",
+    "flask-wtf>=1.2",
+    "email-validator>=2.2",
+    "sqlalchemy>=2.0.36",
+    "pydantic>=2.9",
+    "huey>=2.5",
+    "gunicorn>=23.0",
+    "cryptography>=46.0",
+    "requests>=2.33",
+    "python-dotenv>=1.1",
+    "openpyxl>=3.1",
+    "pypdf>=5.0",
+    "pdfplumber>=0.11",
+    "python-docx>=1.1",
+    "typst>=0.13",
+    "nh3>=0.2.18",
+    "rapidfuzz>=3.10",
+    "icalendar>=6.0",
+    "trafilatura>=2.0",
+    "defusedxml>=0.7",
+    "anthropic>=0.40",
+    # Kodun doğrudan içe aktardığı, yukarıdakilerin de getirdiği paketler (açıkça bildirilir):
+    "alembic>=1.13",   # app/cli.py: şema karşılaştırması (flask-migrate ile gelir)
+    "wtforms>=3.1",    # formlar (flask-wtf ile gelir)
+    "blinker>=1.8",    # core/events.py (flask ile gelir)
+    "urllib3>=2.2",    # core/http.py (requests ile gelir)
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "responses>=0.25",
+    "ruff>=0.8",
+]
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+py-modules = ["wsgi"]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.setuptools.package-data]
+app = [
+    "templates/**/*",
+    "static/**/*",
+    "modules/*/templates/**/*",
+    "modules/*/typst/*.typ",      # CV ve ön yazı PDF şablonları
+    "modules/*/bank/*.txt",       # mülakat soru bankası
+    "core/skills_data/*.txt",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = ["legacy", "migrations", "data"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "C4", "SIM", "PIE", "RET", "S", "DTZ", "T20", "PT", "RUF"]
+ignore = [
+    "RUF001", # Türkçe metinde İ/ı gibi "belirsiz" sayılan harfler kasıtlı
+    "RUF002",
+    "RUF003",
+    "S101",   # pytest assert
+    "S311",   # güvenlik dışı rastgelelik (geri çekilme süresi vb.)
+    "RET504",
+    "SIM108",
+    "B008",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106", "S108", "DTZ001", "PT011", "S104"]
+"app/cli.py" = ["T20"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers -p no:cacheprovider"
+filterwarnings = [
+    "error::sqlalchemy.exc.SAWarning",
+    "ignore::DeprecationWarning",
+]

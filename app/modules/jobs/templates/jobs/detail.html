@@ -1,0 +1,150 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "jobs/_macros.html" as jm with context %}
+
+{% block title %}{{ job.title }} · İlanlar{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/jobs.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "İlanlar", "href": url_for("jobs.index")}, {"label": job.title}]) }}{% endblock %}
+
+{% set state = saved.state.value if saved else none %}
+{% set here = url_for("jobs.detail", id=job.id) %}
+
+{% block actions %}
+{% set menu = [] %}
+{% if state == "hidden" %}
+  {% set _ = menu.append({"label": "Gizlemeyi kaldır", "post": url_for("jobs.clear", id=job.id, next=here), "icon": "eye"}) %}
+{% elif state %}
+  {% set _ = menu.append({"label": "Listemden çıkar", "post": url_for("jobs.clear", id=job.id, next=here), "icon": "x", "confirm": "İlan kaydedilenlerden çıkarılacak; yazdığınız not da silinir."}) %}
+{% else %}
+  {% set _ = menu.append({"label": "Gizle", "post": url_for("jobs.hide", id=job.id), "icon": "eye-off"}) %}
+{% endif %}
+{% if endpoint_exists("ats.new") %}{% set _ = menu.append({"label": "ATS denetimi yap", "href": url_for("ats.new", job_id=job.id), "icon": "scan-search"}) %}{% endif %}
+{% if tailor_resume_id and endpoint_exists("cv.tailor") %}{% set _ = menu.append({"label": "CV'yi bu ilana uyarla", "href": url_for("cv.tailor", id=tailor_resume_id, job_id=job.id), "icon": "wand-sparkles"}) %}{% endif %}
+{% if endpoint_exists("cover_letters.new") %}{% set _ = menu.append({"label": "Ön yazı hazırla", "href": url_for("cover_letters.new", job_id=job.id), "icon": "file-text"}) %}{% endif %}
+{% if endpoint_exists("interviews.new_set") %}{% set _ = menu.append({"label": "Mülakat hazırlığı başlat", "href": url_for("interviews.new_set", job_id=job.id), "icon": "messages-square"}) %}{% endif %}
+{% if is_mine %}
+  {% set _ = menu.append({"divider": True}) %}
+  {% set _ = menu.append({"label": "Düzenle", "href": url_for("jobs.edit", id=job.id), "icon": "pencil"}) %}
+  {% set _ = menu.append({"label": "Sil", "post": url_for("jobs.delete", id=job.id), "icon": "trash-2", "danger": True,
+      "confirm": "“" ~ job.title ~ "” kalıcı olarak silinecek." ~ (" İlanı kaydeden " ~ delete_counts.other_savers ~ " kullanıcının listesinden de çıkar." if delete_counts.other_savers else "") ~ " Bu ilana bağlı başvurularınız silinmez."}) %}
+{% endif %}
+{{ ui.dropdown("İlan işlemleri", menu, icon="ellipsis") }}
+{% if not state %}
+<form method="post" action="{{ url_for('jobs.save', id=job.id) }}">
+  {{ ui.csrf() }}
+  {{ ui.button("Kaydet", type="submit", icon="bookmark", attrs={"data-shortcut": "save"}) }}
+</form>
+{% endif %}
+{# Başvurusu olan ilan başvurusuna götürür. "Başvuruldu" durumu başvuru silinince geri dönmez; o zaman
+   (ya da hiç başvuru yokken) yeni başvuru açılabilir. #}
+{% if applications and endpoint_exists("applications.detail") %}
+  {% if applications|length == 1 %}
+  {{ ui.button("Başvuruyu aç", href=url_for("applications.detail", id=applications[0].id), variant="primary", icon="send") }}
+  {% else %}
+  {% set application_menu = [] %}
+  {% for application in applications %}
+    {% set _ = application_menu.append({"label": application.title ~ " · " ~ (application.created_at|dt("date")), "href": url_for("applications.detail", id=application.id), "icon": "send"}) %}
+  {% endfor %}
+  {{ ui.dropdown("Başvuruları aç (" ~ applications|length ~ ")", application_menu, icon="send", variant="primary") }}
+  {% endif %}
+{% elif endpoint_exists("applications.new") %}
+{{ ui.button("Başvuruya dönüştür", href=url_for("applications.new", job_id=job.id), variant="primary", icon="send") }}
+{% endif %}
+{% endblock %}
+
+{% block content %}
+{% call ui.page_header(job.title, subtitle=job.company_name or "Kurum belirtilmemiş") %}
+  {% if saved %}{{ ui.status_chip("saved_job", saved.state.value) }}{% endif %}
+  {{ jm.facts(job) }}
+  {% if is_mine or job.owner_user_id %}{{ ui.publish_button("job", job, next=here, confirm_message=jm.publish_job_message) }}{% endif %}
+{% endcall %}
+
+{% if job.status.value == "closed" %}
+  {{ ui.alert("Kaynak bu ilanı artık listelemiyor. Başvuru bağlantısı çalışmayabilir.", tone="warning", title="İlan kapanmış") }}
+{% endif %}
+{% if job.is_snippet %}
+  {{ ui.alert("Kaynak yalnız kısa bir özet paylaşıyor. İlanın tamamını kaynağında okuyun; eşleşme özeti bu kısa metne göre hesaplandı.", tone="info", title="Kısa özet") }}
+{% endif %}
+
+{{ ui.meta_list([
+    {"label": "Konum", "value": job.location_raw or job.city or "—"},
+    {"label": "Maaş", "value": jm.salary(job)|trim or "Belirtilmemiş"},
+    {"label": "Yayın tarihi", "value": (job.posted_at|dt("date")) if job.posted_at else "Belirtilmemiş"},
+    {"label": "İlk görülme", "value": job.first_seen_at|dt("date")},
+    {"label": "Kaynak", "value": source_label(job.source)},
+  ], inline=True) }}
+
+<p class="cluster jb-links">
+  {% if job.apply_url or job.url %}{{ ui.button("İlanı kaynağında aç", href=job.apply_url or job.url, icon="external-link", attrs={"rel": "noopener noreferrer", "target": "_blank"}) }}{% if link_host %}<span class="jb-sub jb-host" title="Bağlantının açacağı site">{{ link_host }}</span>{% endif %}{% endif %}
+  {% if company and endpoint_exists("companies.detail") %}{{ ui.button(company.name ~ " şirket sayfası", href=url_for("companies.detail", id=company.id), variant="ghost", icon="building-2") }}{% endif %}
+  {% if company %}{{ ui.button("Bu kurumun diğer ilanları", href=url_for("jobs.index", company_id=company.id), variant="ghost", icon="briefcase") }}{% endif %}
+</p>
+
+<div class="jb-detail">
+  <div class="jb-main stack">
+    {% call ui.card("İlan metni") %}
+      {% if description %}
+      <div class="prose jb-description">{{ description }}</div>
+      {% else %}
+      <p class="text-muted">Kaynak ilan metni paylaşmadı. Ayrıntılar için ilanı kaynağında açın.</p>
+      {% endif %}
+      {% if attribution %}
+      <p class="field-help jb-attribution">Kaynak: {% if attribution[1] %}<a href="{{ attribution[1] }}" rel="noopener noreferrer" target="_blank">{{ attribution[0] }}</a>{% else %}{{ attribution[0] }}{% endif %}</p>
+      {% endif %}
+    {% endcall %}
+
+    {% if duplicates %}
+    {% call ui.card("Aynı ilan başka kaynaklarda", subtitle="Unvan, kurum ve konumu aynı olan kayıtlar") %}
+      <ul class="jb-list">
+        {% for item in duplicates %}
+        <li><a href="{{ url_for('jobs.detail', id=item.id) }}">{{ source_label(item.source) }}</a> <span class="jb-sub">{{ ui.time(item.first_seen_at) }} görüldü</span></li>
+        {% endfor %}
+      </ul>
+    {% endcall %}
+    {% endif %}
+
+    {% if similar %}
+    {% call ui.card("Benzer ilanlar") %}
+      <ul class="jb-list">
+        {% for item in similar %}
+        <li><a href="{{ url_for('jobs.detail', id=item.id) }}">{{ item.title }}</a> <span class="jb-sub">{{ item.company_name or "Kurum belirtilmemiş" }}{% if item.city or item.location_raw %} · {{ item.city or item.location_raw }}{% endif %}</span></li>
+        {% endfor %}
+      </ul>
+    {% endcall %}
+    {% endif %}
+  </div>
+
+  <aside class="jb-side stack" aria-label="Eşleşme ve notlar">
+    {% call ui.card("Size uygunluğu", subtitle=match.summary) %}
+      {% if not ctx.has_targets %}
+        <p class="text-muted">Karşılaştırma için kariyer profilinizde beceri ya da hedef unvan olmalı.</p>
+        {% if endpoint_exists("settings.career_profile") %}{{ ui.button("Kariyer profilini doldur", href=url_for("settings.career_profile"), icon="target", size="sm") }}{% endif %}
+      {% elif match.diff_items() %}
+        {{ ui.diff_list(match.diff_items(), label="İlan ile profilinizin karşılaştırması") }}
+        {% if match.basis == "keywords" %}<p class="field-help">İlanda sözlükteki becerilerden bulunamadı; karşılaştırma ilan metnindeki anahtar sözcüklerle yapıldı.</p>
+        {% elif match.basis == "mixed" %}<p class="field-help">İlanda sözlükten yalnız {{ job.skills|length }} beceri bulundu; karşılaştırma ilan metnindeki sözcüklerle genişletildi. “İlanda geçen sözcük” diye işaretlenenler beceri değil, metinde öne çıkan sözcüklerdir.</p>{% endif %}
+      {% else %}
+        <p class="text-muted">İlan metninde karşılaştırılacak beceri bulunamadı.</p>
+      {% endif %}
+    {% endcall %}
+
+    {% if job.skills %}
+    {% call ui.card("İlanda geçen beceriler") %}
+      <div class="cluster">
+        {% for name in job.skills %}{{ ui.skill_chip(name, state=("match" if name in match.matched else ("missing" if name in match.missing else none)), href=url_for("jobs.index", q="beceri:\"" ~ name ~ "\"")) }}{% endfor %}
+      </div>
+    {% endcall %}
+    {% endif %}
+
+    {% if saved and state != "hidden" %}
+    {% call ui.card("Notunuz", subtitle="Yalnız siz görürsünüz") %}
+      <form method="post" action="{{ url_for('jobs.note', id=job.id) }}" novalidate>
+        {{ note_form.hidden_tag() }}
+        {{ ui.field(note_form.note, hide_label=True, attrs={"rows": 5}) }}
+        {% call ui.form_actions() %}{{ ui.button("Notu kaydet", type="submit", size="sm") }}{% endcall %}
+      </form>
+    {% endcall %}
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% block title %}Başvuru arşivi{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Başvurular", "href": url_for("applications.index")}, {"label": "Arşiv"}]) }}{% endblock %}
+{% block actions %}
+  {{ ui.button("Arşivlenmiş başvurular", href=url_for("applications.list_view", archived="only"), icon="list") }}
+{% endblock %}
+{% block content %}
+{% call ui.page_header("Başvuru arşivi", subtitle="Başvurduğunuz andaki ilan metni, gönderdiğiniz CV ve ön yazı. İlan yayından kalksa da burada kalır.") %}{% endcall %}
+{% call ui.filter_bar(q=q, placeholder="Unvan ya da şirket ara", label="Arşivde ara") %}{% endcall %}
+{% if page.items %}
+  {% call ui.data_table([{"label": "Unvan"}, {"label": "Şirket ya da kurum"}, {"label": "Arşivlenme", "low": True},
+                         {"label": "İçerik"}, {"label": "Başvuru", "hidden": True}], caption="Başvuru anı arşiv kayıtları") %}
+    {% for snapshot in page.items %}
+    <tr>
+      <td class="cell-primary"><a href="{{ url_for('applications.snapshot_detail', snapshot_id=snapshot.id) }}">{{ snapshot.job_title or "Adsız başvuru" }}</a></td>
+      <td>{{ snapshot.company_name or "—" }}</td>
+      <td class="col-low">{{ ui.time(snapshot.created_at, mode="datetime") }}</td>
+      <td>
+        <span class="cluster">
+          {{ ui.chip("İlan metni", tone="blue" if snapshot.job_description_text else "gray", icon="check" if snapshot.job_description_text else "minus") }}
+          {{ ui.chip("CV", tone="blue" if snapshot.resume_data else "gray", icon="check" if snapshot.resume_data else "minus") }}
+          {{ ui.chip("Ön yazı", tone="blue" if snapshot.cover_letter_text else "gray", icon="check" if snapshot.cover_letter_text else "minus") }}
+        </span>
+      </td>
+      <td class="cell-actions">{{ ui.button("Başvuruyu aç", href=url_for("applications.detail", id=snapshot.application_id), variant="ghost", size="sm", icon="arrow-right", icon_only=True) }}</td>
+    </tr>
+    {% endfor %}
+  {% endcall %}
+  {{ ui.pagination(page) }}
+{% elif q %}
+  {{ ui.empty_state("Aramaya uyan arşiv kaydı yok", "Unvanın ya da şirket adının bir bölümünü yazmayı deneyin.", icon="search",
+                    action_label="Aramayı temizle", action_href=url_for("applications.archive"), action_icon="x") }}
+{% else %}
+  {{ ui.empty_state("Arşiv boş", "Bir başvuru «Başvuruldu» aşamasına geldiğinde ilan metni, CV ve ön yazı kendiliğinden buraya kaydedilir.",
+                    icon="archive", action_label="Başvurulara git", action_href=url_for("applications.index"), action_icon="kanban") }}
+{% endif %}
+{% endblock %}

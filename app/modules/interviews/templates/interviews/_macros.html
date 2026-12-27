@@ -1,0 +1,98 @@
+{% import "components/ui.html" as ui %}
+
+{# Sorunun nereden geldiği. Bankadan ve üretimden gelen sorular gerçek bir görüşmeden alınmadığı için "tahmini"dir. #}
+{% macro source_chip(question) -%}
+{% if question.source == "llm" %}{{ ui.chip("Yapay zekâ üretimi · tahmini", tone="yellow", icon="sparkles") }}
+{% elif question.source == "debrief" %}{{ ui.chip("Görüşmede soruldu", tone="green", icon="circle-check") }}
+{% elif question.estimated %}{{ ui.chip("Soru bankası · tahmini", tone="gray", icon="library") }}
+{% endif %}
+{%- endmacro %}
+
+{# Leitner kutusu: yalnız renkle değil, "Kutu 2/5" metniyle. #}
+{% macro box_chip(question) -%}
+{% if question.next_review_at is none %}{{ ui.chip("Henüz çalışılmadı", tone="gray", icon="circle-dashed") }}
+{% else %}{{ ui.chip("Kutu " ~ question.box ~ "/5", tone=("green" if question.box >= 4 else "blue" if question.box >= 2 else "orange"), icon="layers", mono=True) }}
+{% endif %}
+{%- endmacro %}
+
+{# Setin sekmeleri: sorular ve (yalnız sahibine) şirket araştırması. #}
+{% macro set_tabs(question_set, active, is_owner=True) -%}
+{% if is_owner %}
+{{ ui.tabs([
+    {"key": "questions", "label": "Sorular", "href": url_for("interviews.set_detail", id=question_set.id), "icon": "list"},
+    {"key": "brief", "label": "Şirket araştırması ve hazırlık", "href": url_for("interviews.brief", id=question_set.id), "icon": "building-2"},
+    {"key": "bank", "label": "Soru bankası", "href": url_for("interviews.bank", id=question_set.id), "icon": "library"},
+  ], active=active, label="Set bölümleri") }}
+{% endif %}
+{%- endmacro %}
+
+{# Bağlı kayıtlar (başvuru, ilan, şirket); karşı modülün ucu yoksa düz metin. #}
+{% macro context_links(links) -%}
+{% if links %}
+<ul class="cluster iv-context" aria-label="Bağlı kayıtlar">
+  {% for link in links %}
+  <li>{{ ui.icon(link.icon, size="sm") }} <span class="text-secondary">{{ link.label }}:</span>
+    {% if link.href %}<a href="{{ link.href }}">{{ link.value }}</a>{% else %}<span>{{ link.value }}</span>{% endif %}</li>
+  {% endfor %}
+</ul>
+{% endif %}
+{%- endmacro %}
+
+{# Hazırlık listesi: her madde kendi küçük formuyla işaretlenir; sayfa betik olmadan da çalışır. #}
+{% macro checklist(question_set, groups, progress, next_url) -%}
+{% set action = url_for("interviews.update_checklist", id=question_set.id) %}
+{{ ui.progress(progress[0], progress[1] or 1, label="Hazırlık listesi", text=progress[0] ~ " / " ~ progress[1], tone="green", size="sm") }}
+<div class="iv-checklist">
+  {% for key, label, group_items in groups %}
+  <section class="iv-check-group" aria-labelledby="check-{{ key }}">
+    <h3 class="overline" id="check-{{ key }}">{{ label }}</h3>
+    <ul class="iv-check-list">
+      {% for item in group_items %}
+      <li class="iv-check-item{% if item.done %} is-done{% endif %}">
+        <form method="post" action="{{ action }}" class="iv-check-toggle">
+          {{ ui.csrf() }}
+          <input type="hidden" name="op" value="toggle">
+          <input type="hidden" name="item_id" value="{{ item.id }}">
+          <input type="hidden" name="next" value="{{ next_url }}">
+          <button type="submit" class="iv-check-button" aria-pressed="{{ "true" if item.done else "false" }}">
+            {{ ui.icon("square-check" if item.done else "square") }}
+            <span class="iv-check-text">{{ item.text }}</span>
+            <span class="visually-hidden">{{ "(tamamlandı; geri almak için basın)" if item.done else "(tamamlandı olarak işaretle)" }}</span>
+          </button>
+        </form>
+        {{ ui.button("Maddeyi düzenle: " ~ item.text, variant="ghost", size="sm", icon="pencil", icon_only=True,
+                     attrs={"data-toggle-target": "#check-edit-" ~ item.id, "aria-controls": "check-edit-" ~ item.id}) }}
+        <form method="post" action="{{ action }}">
+          {{ ui.csrf() }}
+          <input type="hidden" name="op" value="remove">
+          <input type="hidden" name="item_id" value="{{ item.id }}">
+          <input type="hidden" name="next" value="{{ next_url }}">
+          {{ ui.button("Maddeyi kaldır: " ~ item.text, type="submit", variant="ghost", size="sm", icon="x", icon_only=True) }}
+        </form>
+        <form method="post" action="{{ action }}" class="iv-check-add iv-check-rename" id="check-edit-{{ item.id }}" hidden>
+          {{ ui.csrf() }}
+          <input type="hidden" name="op" value="rename">
+          <input type="hidden" name="item_id" value="{{ item.id }}">
+          <input type="hidden" name="next" value="{{ next_url }}">
+          <label class="visually-hidden" for="check-text-{{ item.id }}">Madde metni</label>
+          <input type="text" class="form-control" id="check-text-{{ item.id }}" name="text" value="{{ item.text }}" maxlength="300" required>
+          {{ ui.button("Kaydet", type="submit", size="sm") }}
+        </form>
+      </li>
+      {% else %}
+      <li class="text-muted">Bu başlıkta madde yok.</li>
+      {% endfor %}
+    </ul>
+    <form method="post" action="{{ action }}" class="iv-check-add">
+      {{ ui.csrf() }}
+      <input type="hidden" name="op" value="add">
+      <input type="hidden" name="group" value="{{ key }}">
+      <input type="hidden" name="next" value="{{ next_url }}">
+      <label class="visually-hidden" for="check-add-{{ key }}">{{ label }} başlığına madde ekle</label>
+      <input type="text" class="form-control" id="check-add-{{ key }}" name="text" maxlength="300" placeholder="Madde ekle" required>
+      {{ ui.button("Ekle", type="submit", size="sm", icon="plus") }}
+    </form>
+  </section>
+  {% endfor %}
+</div>
+{%- endmacro %}

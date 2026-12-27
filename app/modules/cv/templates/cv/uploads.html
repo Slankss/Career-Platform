@@ -1,0 +1,60 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% block title %}Dosyadan içe aktar{% endblock %}
+{% block breadcrumb %}
+  {{ ui.breadcrumb([{"label": "CV", "href": url_for("cv.index")}, {"label": "Dosyadan içe aktar"}]) }}
+{% endblock %}
+{% block content %}
+{% call ui.page_header("Dosyadan içe aktar", subtitle="Elinizdeki CV'yi yükleyin; metni okunur, bölümlere ayrılır ve siz onaylamadan hiçbir şey kaydedilmez.") %}{% endcall %}
+{% call ui.card("CV dosyası yükle") %}
+  <form method="post" action="{{ url_for('cv.upload_create') }}" enctype="multipart/form-data" novalidate>
+    {{ form.hidden_tag() }}
+    {{ ui.field(form.file, attrs={"accept": ".pdf,.docx,.txt"}) }}
+    {% call ui.form_actions() %}
+      {{ ui.button("Yükle ve oku", type="submit", variant="primary", icon="upload") }}
+    {% endcall %}
+  </form>
+  <p class="field-help">Yüklediğiniz dosyayı yalnız siz görürsünüz. Aynı dosyayı bir ilana göre ATS denetiminde de kullanabilirsiniz.</p>
+{% endcall %}
+
+{% if page.total or q %}
+  {% call ui.filter_bar(q=q, placeholder="Dosya adıyla ara") %}{% endcall %}
+{% endif %}
+{% if page.items %}
+  {% call ui.data_table([{"label": "Dosya"}, {"label": "Yüklenme"}, {"label": "Durum"}, {"label": "Uyarı", "numeric": True},
+                         {"label": "Eylemler", "hidden": True}], caption="Yüklenen CV dosyaları") %}
+    {% for upload in page.items %}
+    {% set done = (upload.parsed or {}).get("status") == "done" %}
+    <tr>
+      <td class="cell-primary"><a href="{{ url_for('cv.upload_detail', id=upload.id) }}">{{ upload.filename }}</a></td>
+      <td>{{ ui.time(upload.created_at) }}</td>
+      <td>
+        {% if not done %}{{ ui.chip("Okunuyor", tone="cyan", icon="loader") }}
+        {% elif upload.text %}{{ ui.chip("Okundu", tone="green", icon="file-check") }}
+        {% else %}{{ ui.chip("Metin çıkarılamadı", tone="red", icon="file-x") }}{% endif %}
+      </td>
+      <td class="num">{{ (upload.parse_warnings or [])|length }}</td>
+      <td class="cell-actions">
+        {% set menu = [
+          {"label": "İncele", "href": url_for("cv.upload_detail", id=upload.id), "icon": "file-search"},
+          {"label": "Dosyayı indir", "href": url_for("cv.upload_file", id=upload.id), "icon": "download"},
+          {"divider": True},
+          {"label": "Dosyayı sil", "post": url_for("cv.upload_delete", id=upload.id), "icon": "trash-2", "danger": True,
+           "confirm": "1 dosya («" ~ upload.filename ~ "») ve ondan çıkarılan metin silinecek. Bu dosyadan oluşturduğunuz CV'ler etkilenmez."},
+        ] %}
+        {% if endpoint_exists("ats.new") and done and upload.text %}
+          {% set _ = menu.insert(1, {"label": "Bir ilana göre denetle (ATS)", "href": url_for("ats.new", upload_id=upload.id), "icon": "scan-search"}) %}
+        {% endif %}
+        {{ ui.dropdown(upload.filename ~ " için eylemler", menu, icon="ellipsis", icon_only=True) }}
+      </td>
+    </tr>
+    {% endfor %}
+  {% endcall %}
+  {{ ui.pagination(page) }}
+{% elif q %}
+  {{ ui.empty_state("Eşleşen dosya yok", "Başka bir adla arayın ya da aramayı temizleyin.", icon="search",
+                    action_label="Aramayı temizle", action_href=url_for("cv.uploads"), action_icon="x") }}
+{% else %}
+  {{ ui.empty_state("Henüz dosya yüklemediniz", "Yukarıdan bir PDF, DOCX ya da TXT dosyası seçin.", icon="upload", compact=True) }}
+{% endif %}
+{% endblock %}

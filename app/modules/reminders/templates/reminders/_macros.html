@@ -1,0 +1,60 @@
+{% import "components/ui.html" as ui %}
+
+{# Hatırlatma satırı ("yapılacak" görünümü): tamamla kutusu, başlık, bağlantılar, zaman, ertele ve diğer eylemler.
+   `back`: eylemden sonra dönülecek adres; `snooze_labels`: (anahtar, etiket) çiftleri; `overdue`: gecikti mi. #}
+{% macro row(reminder, back, snooze_labels=(), overdue=False) -%}
+<li class="todo-row{% if reminder.is_done %} is-done{% elif overdue %} is-overdue{% endif %}" data-row>
+  {% if reminder.is_done %}
+  <form method="post" action="{{ url_for('reminders.reopen', reminder_id=reminder.id) }}">
+    {{ ui.csrf() }}<input type="hidden" name="next" value="{{ back }}">
+    {{ ui.button("Yeniden aç: " ~ reminder.title, type="submit", variant="ghost", size="sm", icon="square-check", icon_only=True) }}
+  </form>
+  {% else %}
+  <form method="post" action="{{ url_for('reminders.complete', reminder_id=reminder.id) }}">
+    {{ ui.csrf() }}<input type="hidden" name="next" value="{{ back }}">
+    {{ ui.button("Tamamlandı olarak işaretle: " ~ reminder.title, type="submit", variant="ghost", size="sm", icon="square", icon_only=True) }}
+  </form>
+  {% endif %}
+  <div class="todo-main">
+    <p class="todo-title"><a href="{{ url_for('reminders.edit', reminder_id=reminder.id) }}" data-shortcut-row="e">{{ reminder.title }}</a></p>
+    <p class="todo-meta">
+      {{ ui.status_chip("reminder_kind", reminder.kind) }}
+      {% if reminder.auto %}<span class="text-muted">Otomatik</span>{% endif %}
+      {% if reminder.application %}
+        <a href="{{ url_for('applications.detail', id=reminder.application_id) }}">{{ reminder.application.title }}</a>
+      {% endif %}
+      {% if reminder.company %}<span class="text-secondary">{{ reminder.company.name }}</span>{% endif %}
+    </p>
+    {% if reminder.note %}<p class="todo-note">{{ reminder.note|truncate(200, False, "…") }}</p>{% endif %}
+  </div>
+  <p class="todo-when">
+    {% if overdue %}{{ ui.icon("triangle-alert", label="Gecikti", size="sm") }}{% endif %}
+    {% if reminder.is_done %}<span class="visually-hidden">Tamamlanma: </span>{{ ui.time(reminder.done_at, mode="datetime") }}
+    {% else %}{{ ui.time(reminder.due_at, mode="datetime") }}{% endif %}
+  </p>
+  {% call ui.dropdown("Ertele ve diğer eylemler: " ~ reminder.title, icon="ellipsis", icon_only=True, size="sm") %}
+    {% if not reminder.is_done %}
+    <li><h6 class="dropdown-header">Ertele</h6></li>
+    {% for preset, label in snooze_labels %}
+    <li>
+      <form method="post" action="{{ url_for('reminders.snooze', reminder_id=reminder.id) }}">
+        {{ ui.csrf() }}
+        <input type="hidden" name="preset" value="{{ preset }}">
+        <input type="hidden" name="next" value="{{ back }}">
+        <button type="submit" class="dropdown-item">{{ ui.icon("clock") }}<span>{{ label }}</span></button>
+      </form>
+    </li>
+    {% endfor %}
+    <li><hr class="dropdown-divider"></li>
+    {% endif %}
+    <li><a class="dropdown-item" href="{{ url_for('reminders.edit', reminder_id=reminder.id) }}">{{ ui.icon("pencil") }}<span>Düzenle</span></a></li>
+    <li>
+      <form method="post" action="{{ url_for('reminders.delete', reminder_id=reminder.id) }}">
+        {{ ui.csrf() }}
+        <input type="hidden" name="next" value="{{ back }}">
+        <button type="submit" class="dropdown-item dropdown-item-danger" data-confirm="1 hatırlatma kalıcı olarak silinecek: «{{ reminder.title }}»." data-confirm-title="Hatırlatmayı sil" data-confirm-label="Sil" data-confirm-danger>{{ ui.icon("trash-2") }}<span>Sil</span></button>
+      </form>
+    </li>
+  {% endcall %}
+</li>
+{%- endmacro %}

@@ -1,0 +1,26 @@
+# Sağlık alan bilgisi havuzu (başlangıç).
+
+@ clinical | Klinik uygulama | technical | Hasta bakımı, Hemşirelik, Triyaj, İlaç uygulama, Hasta takibi, Acil servis, İlk yardım, Yoğun bakım, Ameliyathane, Kan alma, Fizyoterapi, Beslenme ve diyetetik
+Aynı anda birden çok hastanın ihtiyacı olduğunda önceliği nasıl belirlersiniz? || || Aciliyet ve hasta güvenliği ölçütünüzü, yardım istediğiniz noktayı ve kaydı anlatın.
+İlaç uygulamasında hatayı önlemek için hangi denetimleri yaparsınız? || || Doğru hasta, ilaç, doz, yol, zaman; çift kontrol ve kayıt.
+Durumu aniden kötüleşen bir hastada ilk adımlarınız nelerdir?
+Bir uygulama hatası fark ettiğinizde ne yaparsınız?
+Enfeksiyon kontrol kurallarını günlük işinizde nasıl uyguluyorsunuz?
+Nöbet devrinde hangi bilgileri, nasıl aktarırsınız?
+Hekimle ya da ekip arkadaşınızla tedavi konusunda görüş ayrılığı yaşadığınızda nasıl ilerlersiniz?
+Yoğun ve duygusal olarak zor bir vardiyayı nasıl yönetirsiniz?
+[ms] Yeni başlayan bir meslektaşınıza nasıl rehberlik edersiniz?
+
+@ patient | Hasta ve yakınlarıyla iletişim | technical | Hasta ilişkileri, Psikoloji, Psikoterapi, Sağlık turizmi
+Kaygılı ya da öfkeli bir hasta yakınıyla nasıl konuşursunuz?
+Tedaviyi reddeden bir hastayla nasıl ilerlersiniz?
+Hasta mahremiyetini ve kişisel sağlık verisini nasıl korursunuz?
+Kötü bir haberi hastaya ya da yakınına nasıl iletirsiniz?
+
+@ management | Sağlık yönetimi ve sektör | technical | Sağlık yönetimi, Tıbbi dokümantasyon, HBYS, Tıbbi kodlama, Sağlıkta kalite standartları, Klinik araştırma, Farmakovijilans, Ruhsatlandırma, Tıbbi cihazlar, Eczacılık, Medikal satış
+Hasta kayıtlarının doğruluğunu ve eksiksizliğini nasıl sağlarsınız?
+Kalite ve akreditasyon denetimine nasıl hazırlanırsınız?
+Kullandığınız hastane bilgi sisteminde hangi işlemleri yapıyorsunuz?
+Bir olay bildirimini (ramak kala, istenmeyen olay) nasıl yaparsınız?
+[ms] Hasta bekleme süresini ya da iş akışını iyileştirdiğiniz bir çalışmayı anlatın.
+[s] Bir birimin personel planlamasını ve bütçesini nasıl yönetirsiniz?

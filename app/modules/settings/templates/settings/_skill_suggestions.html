@@ -1,0 +1,10 @@
+{# Beceri önerileri (HTMX parçası). Düğmeler `data-insert-text` ile beceri alanına ekler; betik gerekmez. #}
+{% import "components/ui.html" as ui %}
+{% if suggestions %}
+  {% for item in suggestions %}
+  {{ ui.button(item.name, size="sm", icon="plus",
+               attrs={"data-insert-text": item.name ~ ", ", "data-insert-target": "#skills", "title": item.domain ~ " · listeye ekle"}) }}
+  {% endfor %}
+{% elif query|length >= 2 %}
+  <p class="text-secondary">Sözlükte “{{ query }}” için öneri yok. Terimi beceri alanına olduğu gibi yazabilirsiniz.</p>
+{% endif %}

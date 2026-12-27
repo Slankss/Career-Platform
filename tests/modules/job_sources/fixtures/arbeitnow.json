@@ -1,0 +1,30 @@
+{
+  "data": [
+    {
+      "slug": "pflegefachkraft-berlin-900001",
+      "company_name": "Klinik Beispiel",
+      "title": "Pflegefachkraft (m/w/d)",
+      "description": "<p>Wir suchen eine Pflegefachkraft für unsere Station.</p>",
+      "remote": false,
+      "url": "https://www.arbeitnow.com/jobs/companies/klinik-beispiel/pflegefachkraft-berlin-900001",
+      "tags": ["Healthcare", "Nursing"],
+      "job_types": ["Vollzeit", "berufserfahren"],
+      "location": "Berlin",
+      "created_at": 1798304440
+    },
+    {
+      "slug": "remote-tax-advisor-900002",
+      "company_name": "Steuer Team",
+      "title": "Tax Advisor",
+      "description": "<p>Advise clients remotely.</p>",
+      "remote": true,
+      "url": "https://www.arbeitnow.com/jobs/companies/steuer-team/remote-tax-advisor-900002",
+      "tags": ["Remote", "Tax"],
+      "job_types": ["Freiberufler / selbstständiger"],
+      "location": "Munich",
+      "created_at": 1798218040
+    }
+  ],
+  "links": {"first": "https://www.arbeitnow.com/api/job-board-api?page=1", "next": "https://www.arbeitnow.com/api/job-board-api?page=2"},
+  "meta": {"current_page": 1, "per_page": 300}
+}

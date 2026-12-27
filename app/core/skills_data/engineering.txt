@@ -1,0 +1,83 @@
+# Mühendislik (yazılım dışı)
+
+[Tasarım ve analiz araçları]
+AutoCAD
+SolidWorks
+CATIA
+Siemens NX | unigraphics, nx cad
+PTC Creo | pro/engineer, creo parametric
+Autodesk Inventor | =Inventor
+Revit | autodesk revit
+BIM | building information modeling, yapı bilgi modellemesi
+ANSYS
+Abaqus
+Simulink | matlab/simulink
+LabVIEW
+SAP2000 | etabs
+Civil 3D
+Netcad
+ArcGIS | qgis
+EPLAN
+Altium Designer | altium, kicad, orcad
+Mastercam
+
+[Makine ve imalat]
+Mekanik tasarım | mechanical design, makine tasarımı
+Teknik resim | technical drawing, teknik çizim
+GD&T | geometrik toleranslandırma
+Sonlu elemanlar analizi | finite element analysis, =FEA
+Hesaplamalı akışkanlar dinamiği | =CFD, computational fluid dynamics
+CNC | cnc programlama, cnc tezgah, cnc operatörlüğü
+CAD/CAM | =CAD, =CAM
+Kaynak teknolojisi | welding, kaynakçılık
+Sac metal | sheet metal, sac şekillendirme
+Plastik enjeksiyon | injection molding, enjeksiyon kalıplama
+Kalıp tasarımı | mold design, kalıp imalatı
+HVAC | iklimlendirme, mekanik tesisat, ısıtma soğutma havalandırma
+3D baskı | 3d printing, eklemeli imalat, additive manufacturing
+Metroloji | metrology, ölçüm ve kalibrasyon, kalibrasyon, cmm ölçüm
+Güvenilirlik mühendisliği | reliability engineering
+Proses mühendisliği | process engineering, proses tasarımı
+Ürün geliştirme | product development, yeni ürün geliştirme
+Ar-Ge | r&d, arge, araştırma geliştirme, research and development
+Test mühendisliği | test engineering, doğrulama ve geçerleme
+Endüstri 4.0 | industry 4.0
+
+[Elektrik, elektronik ve otomasyon]
+PLC | plc programlama, plc programming, siemens s7, tia portal, simatic
+SCADA
+=HMI
+Endüstriyel otomasyon | industrial automation, otomasyon sistemleri
+Robotik | robotics, robot programlama
+Gömülü sistemler | embedded systems, gömülü yazılım, embedded software, firmware
+Mikrodenetleyiciler | microcontrollers, mikrodenetleyici, stm32, arduino
+FPGA | vhdl, verilog
+PCB tasarımı | pcb design, devre tasarımı, baskı devre
+Elektronik | electronics, analog devre, elektronik devre tasarımı
+Elektrik projelendirme | electrical design, elektrik tesisatı, elektrik proje çizimi
+Güç sistemleri | power systems, enerji sistemleri, yüksek gerilim, orta gerilim
+Yenilenebilir enerji | renewable energy, güneş enerjisi, rüzgar enerjisi, solar pv
+Enerji verimliliği | energy efficiency, enerji yönetimi, iso 50001
+Sinyal işleme | signal processing
+Kontrol sistemleri | control systems, otomatik kontrol
+Haberleşme sistemleri | telecommunications, telekomünikasyon, rf tasarım, anten tasarımı
+CAN bus | canbus, autosar
+RTOS | freertos
+IoT | nesnelerin interneti, internet of things
+
+[İnşaat, çevre ve sektörler]
+Yapısal analiz | structural analysis, statik hesap, statik proje
+Şantiye yönetimi | construction management, şantiye şefliği, inşaat yönetimi, saha yönetimi
+Metraj ve hakediş | quantity surveying, metraj, hakediş, keşif metraj
+Harita mühendisliği | surveying, topografya
+Coğrafi bilgi sistemleri | =GIS, =CBS, geographic information systems
+Çevre mühendisliği | environmental engineering, çed raporu, atık yönetimi, çevre mevzuatı
+Analitik kimya | analytical chemistry, laboratuvar analizleri, hplc
+Otomotiv | automotive, apqp, ppap
+Havacılık | aviation, uçak bakım, easa part 66
+Savunma sanayi | defense industry, defence industry
+Gemi inşa | shipbuilding, gemi makineleri
+Tekstil | textile, konfeksiyon
+Gıda mühendisliği | food engineering
+Madencilik | mining, maden mühendisliği
+Tarım | ziraat mühendisliği, agriculture, tarımsal üretim

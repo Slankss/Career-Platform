@@ -1,0 +1,88 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% macro check_group(field, help=None) -%}
+<fieldset class="field field-group"{% if help %} aria-describedby="{{ field.id }}-help"{% endif %}>
+  <legend class="field-label">{{ field.label.text }}</legend>
+  <div class="settings-check-grid">
+    {% for value, label in field.choices %}
+    <div class="form-check">
+      <input class="form-check-input" type="checkbox" id="{{ field.id }}-{{ loop.index }}" name="{{ field.name }}" value="{{ value }}"{% if value in (field.data or []) %} checked{% endif %}>
+      <label class="form-check-label" for="{{ field.id }}-{{ loop.index }}">{{ label }}</label>
+    </div>
+    {% endfor %}
+  </div>
+  {% if help %}<p class="field-help" id="{{ field.id }}-help">{{ help }}</p>{% endif %}
+  {% if field.errors %}<p class="field-error" role="alert">{{ ui.icon("circle-alert", size="sm") }}<span>{{ field.errors|join(" ") }}</span></p>{% endif %}
+</fieldset>
+{%- endmacro %}
+
+{% block title %}Kariyer profili · Ayarlar{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/settings.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Ayarlar", "href": url_for("settings.index")}, {"label": "Kariyer profili"}]) }}{% endblock %}
+
+{% block content %}
+{% call ui.page_header("Kariyer profili", subtitle="İlan önerileri, eşleşme, beceri karşılaştırması, ön yazı ve mülakat hazırlığı bu bilgilere göre çalışır. Hangi meslekten olursanız olun kendi sözcüklerinizle doldurun; tüm alanlar isteğe bağlıdır.") %}{% endcall %}
+
+{% if profile.is_complete %}
+  {{ ui.alert("Profiliniz öneri ve eşleşme için yeterli. Dilediğiniz zaman güncelleyebilirsiniz.", tone="success", title="Profil hazır") }}
+{% else %}
+  {{ ui.alert("Öneriler için en az bir hedef unvan ya da alan ve en az bir beceri gerekir.", tone="info", title="Profil eksik") }}
+{% endif %}
+
+{# Beceri araması ana formdan ayrıdır: Enter tuşu profili kaydetmez, yalnız önerileri getirir. #}
+<form id="skill-search" method="get" action="{{ url_for('settings.career_profile') }}"
+      hx-get="{{ url_for('settings.skill_suggest') }}" hx-target="#skill-suggestions" hx-swap="innerHTML"
+      hx-trigger="submit, input changed delay:250ms from:#skill-q"></form>
+
+<form method="post" action="{{ url_for('settings.career_profile') }}" novalidate>
+  {{ form.hidden_tag() }}
+
+  {% call ui.card("Ne arıyorsunuz?") %}
+    {{ check_group(form.domains, help="Birden çok alan seçebilirsiniz. Alanınız listede yoksa boş bırakın; hedef unvan ve beceriler yeterlidir.") }}
+    {{ ui.field(form.target_titles, attrs={"rows": 4}) }}
+    <div class="grid-2">
+      {{ ui.field(form.seniority) }}
+    </div>
+  {% endcall %}
+
+  {% call ui.card("Beceriler") %}
+    {{ ui.field(form.skills, attrs={"rows": 5}, mono=True) }}
+    <div class="field">
+      <label class="field-label" for="skill-q">Sözlükte ara</label>
+      <input type="search" class="form-control" id="skill-q" name="skill_q" form="skill-search" autocomplete="off"
+             placeholder="Örnek: bordro, triyaj, SIEM, Figma" aria-describedby="skill-q-help" aria-controls="skill-suggestions">
+      <p class="field-help" id="skill-q-help">Yazdıkça öneriler belirir; bir öneriye basınca beceri listesine eklenir.</p>
+    </div>
+    <div id="skill-suggestions" class="cluster settings-suggestions" aria-live="polite"></div>
+    {% if endpoint_exists("settings.skills") %}
+    <p class="text-secondary">Sözlükte olmayan, mesleğinize özgü terimleri <a href="{{ url_for('settings.skills') }}">Beceri terimleri</a> sayfasından tanımlayabilirsiniz.</p>
+    {% endif %}
+  {% endcall %}
+
+  {% call ui.card("Nerede ve nasıl?") %}
+    <div class="grid-2">
+      {{ ui.field(form.locations, attrs={"rows": 2}) }}
+      {{ ui.field(form.countries, mono=True) }}
+    </div>
+    <div class="grid-2">
+      {{ check_group(form.workplace_types) }}
+      {{ check_group(form.employment_types) }}
+    </div>
+    {{ ui.field(form.languages) }}
+  {% endcall %}
+
+  {% call ui.card("Ücret ve süzgeçler") %}
+    <div class="grid-2">
+      {{ ui.field(form.salary_min, mono=True, attrs={"min": 0, "inputmode": "numeric"}) }}
+      {{ ui.field(form.salary_currency) }}
+    </div>
+    {{ ui.field(form.exclude_keywords, attrs={"rows": 2}) }}
+  {% endcall %}
+
+  {% call ui.form_actions(sticky=True) %}
+    {{ ui.button("Kaydet", type="submit", variant="primary", icon="save", attrs={"data-shortcut": "save"}) }}
+    {% if endpoint_exists("jobs.recommended") %}{{ ui.button("Size uygun ilanlar", href=url_for("jobs.recommended"), variant="ghost", icon_end="arrow-right") }}{% endif %}
+  {% endcall %}
+</form>
+{% endblock %}

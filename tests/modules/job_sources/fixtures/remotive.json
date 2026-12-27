@@ -1,0 +1,32 @@
+{
+  "0-legal-notice": "Please link back to the URL found on Remotive AND mention Remotive as a source.",
+  "job-count": 2,
+  "jobs": [
+    {
+      "id": 2091138,
+      "url": "https://remotive.com/remote-jobs/finance/payments-operations-specialist-2091138",
+      "title": "Payments Operations Specialist",
+      "company_name": "Bütçe Ltd.",
+      "category": "Finance / Legal",
+      "tags": ["reporting", "fintech"],
+      "job_type": "full_time",
+      "publication_date": "2026-12-18T17:17:18",
+      "candidate_required_location": "USA",
+      "salary": "$75k - $95k",
+      "description": "<p>Run daily payment reconciliation.</p>"
+    },
+    {
+      "id": 2091139,
+      "url": "https://remotive.com/remote-jobs/hr/people-partner-2091139",
+      "title": "People Partner",
+      "company_name": "Ekip A.Ş.",
+      "category": "Human Resources",
+      "tags": [],
+      "job_type": "contract",
+      "publication_date": "2026-12-10T09:00:00",
+      "candidate_required_location": "Worldwide",
+      "salary": "",
+      "description": "<p>Support managers with people topics.</p>"
+    }
+  ]
+}

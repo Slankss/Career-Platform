@@ -1,0 +1,23 @@
+{# Kılavuz sayfasının kendi yardımcıları (bölüm ve örnek kutusu). Uygulama ekranlarında kullanılmaz. #}
+
+{% macro section(id, title, lead=None) -%}
+<section class="sg-section" id="{{ id }}" aria-labelledby="{{ id }}-title">
+  <h2 class="sg-title" id="{{ id }}-title">{{ title }}</h2>
+  {% if lead %}<p class="sg-lead">{{ lead }}</p>{% endif %}
+  {{ caller() }}
+</section>
+{%- endmacro %}
+
+{# `code`: örneğin şablondaki çağrısı (düz metin olarak gösterilir). `stack=True` örnekleri alt alta dizer. #}
+{% macro example(title, code=None, note=None, stack=False) -%}
+<div class="sg-example">
+  <h3 class="sg-example-title overline">{{ title }}</h3>
+  {% if note %}<p class="sg-note">{{ note }}</p>{% endif %}
+  <div class="sg-demo{% if stack %} sg-demo-stack{% endif %}">{{ caller() }}</div>
+  {% if code %}<pre class="sg-code" tabindex="0"><code>{{ code }}</code></pre>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro swatch(token, label=None) -%}
+<li class="sg-swatch"><span class="sg-swatch-chip" style="--swatch: var(--{{ token }})"></span><span class="sg-swatch-name mono">--{{ token }}</span>{% if label %}<span class="sg-swatch-label">{{ label }}</span>{% endif %}</li>
+{%- endmacro %}

@@ -1,0 +1,67 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Davetler · Yönetim{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Yönetim", "href": url_for("admin.index")}, {"label": "Davetler"}]) }}{% endblock %}
+
+{% block content %}
+{% call ui.page_header("Davetler", subtitle="Her davet tek kullanımlıktır. Bağlantıyı alan kişi kendi parolasını belirleyerek kaydolur.") %}{% endcall %}
+
+{% if registration_mode == "open" %}
+  {{ ui.alert("Kayıt herkese açık; davet bağlantısı olmadan da kaydolunabiliyor.", tone="info", title="Kayıt kipi: herkese açık") }}
+{% elif registration_mode == "closed" %}
+  {{ ui.alert("Kayıt kapalı; davet bağlantıları şu an kullanılamaz. Kip sunucu yapılandırmasından değiştirilir.", tone="warning", title="Kayıt kipi: kapalı") }}
+{% endif %}
+
+<div class="grid-cards">
+  {{ ui.stat("Kullanılabilir davet", counts.usable|number, icon="mail-plus") }}
+  {{ ui.stat("Kullanılmış davet", counts.used|number, icon="user-check") }}
+</div>
+
+{% call ui.card("Yeni davet") %}
+  <form method="post" action="{{ url_for('admin.invites') }}" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="grid-2">
+      {{ ui.field(form.email, mono=True, attrs={"autocomplete": "off", "placeholder": "kisi@example.com"}) }}
+      {{ ui.field(form.days, mono=True, attrs={"min": 1, "max": 90, "inputmode": "numeric"}) }}
+    </div>
+    {% call ui.form_actions() %}{{ ui.button("Davet oluştur", type="submit", variant="primary", icon="mail-plus") }}{% endcall %}
+  </form>
+{% endcall %}
+
+{% if rows %}
+  {% call ui.data_table([{"label": "Kimin için"}, "Durum", {"label": "Bitiş", "low": True}, {"label": "Oluşturan", "low": True}, {"label": "Kullanan", "low": True}, {"label": "Bağlantı"}, {"label": "Eylemler", "hidden": True}], caption="Davetler") %}
+    {% for row in rows %}
+    {% set invite = row.invite %}
+    <tr{% if created == invite.id %} id="yeni-davet"{% endif %}>
+      <td class="cell-primary">{% if invite.email %}<span class="mono">{{ invite.email }}</span>{% else %}<span class="text-secondary">Herhangi bir adres</span>{% endif %}</td>
+      <td>
+        {% if row.state == "usable" %}{{ ui.chip("Kullanılabilir", tone="green", icon="circle-check") }}
+        {% elif row.state == "used" %}{{ ui.chip("Kullanıldı", tone="blue", icon="user-check") }}
+        {% else %}{{ ui.chip("Süresi doldu", tone="gray", icon="clock") }}{% endif %}
+      </td>
+      <td class="col-low">{{ ui.time(invite.expires_at, mode="datetime") }}</td>
+      <td class="col-low mono">{{ row.created_by or "—" }}</td>
+      <td class="col-low mono">{% if row.used_by %}{{ row.used_by }}{% if invite.used_at %} · {{ invite.used_at|dt("date") }}{% endif %}{% else %}—{% endif %}</td>
+      <td>
+        {% if row.state == "usable" %}
+          {{ ui.copy_button(text=url_for("auth.register", token=invite.token, _external=True), label="Davet bağlantısını kopyala", icon_only=False) }}
+        {% else %}<span class="text-muted">—</span>{% endif %}
+      </td>
+      <td class="cell-actions">
+        {% if row.state != "used" %}
+        <form method="post" action="{{ url_for('admin.invite_revoke', id=invite.id) }}">
+          {{ ui.csrf() }}
+          {{ ui.button("İptal et", type="submit", variant="ghost", size="sm", icon="trash-2",
+                       attrs={"data-confirm": "1 davet silinecek; bağlantısı artık çalışmaz.", "data-confirm-title": "Daveti iptal et", "data-confirm-label": "İptal et", "data-confirm-danger": ""}) }}
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  {% endcall %}
+  {{ ui.pagination(page) }}
+{% else %}
+  {{ ui.empty_state("Henüz davet yok", "Yukarıdaki formla ilk daveti oluşturun; bağlantıyı kopyalayıp davet ettiğiniz kişiye iletin.", icon="mail-plus", compact=True) }}
+{% endif %}
+{% endblock %}

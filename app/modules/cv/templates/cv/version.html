@@ -1,0 +1,64 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "cv/_macros.html" as cv %}
+{% block title %}{{ version.label }} · {{ resume.name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/cv.css') }}">{% endblock %}
+{% block breadcrumb %}
+  {{ ui.breadcrumb([{"label": "CV", "href": url_for("cv.index")}, {"label": "Sürümler", "href": url_for("cv.versions")},
+                    {"label": version.label}]) }}
+{% endblock %}
+{% block actions %}
+  {% set more = [
+    {"label": "CV'yi düzenle", "href": url_for("cv.edit", id=resume.id), "icon": "pencil"},
+    {"label": "PDF'i yeniden üret", "post": url_for("cv.version_render", id=version.id), "icon": "refresh-cw"},
+    {"divider": True},
+    {"label": "Sürümü sil", "post": url_for("cv.version_delete", id=version.id), "icon": "trash-2", "danger": True,
+     "disabled": usage > 0,
+     "confirm": "«" ~ version.label ~ "» sürümü ve 1 PDF dosyası kalıcı olarak silinecek. Bu işlem geri alınamaz."},
+  ] %}
+  {{ ui.dropdown("Diğer eylemler", more, icon="ellipsis", icon_only=True) }}
+  {% if has_pdf %}
+    {{ ui.button("PDF indir", href=url_for("cv.version_pdf", id=version.id), variant="primary", icon="download") }}
+  {% endif %}
+{% endblock %}
+{% block content %}
+{% call ui.page_header(version.label, subtitle=resume.name, overline="CV sürümü") %}{% endcall %}
+<div class="cv-preview">
+  <div class="cv-preview-main">
+    {{ cv.document_preview(document, label="Sürüm içeriği") }}
+  </div>
+  <div class="cv-preview-side stack">
+    {% call ui.card("PDF") %}
+      <div data-reload-on-done="{{ url_for('cv.version_detail', id=version.id) }}">
+      {% if run %}
+        {{ ui.task_log(run) }}
+      {% endif %}
+      </div>
+      {% if has_pdf %}
+        <p>{{ ui.chip("PDF hazır", tone="green", icon="file-check") }}</p>
+        <div class="cluster">
+          {{ ui.button("İndir", href=url_for("cv.version_pdf", id=version.id), variant="primary", icon="download") }}
+          {{ ui.button("Tarayıcıda aç", href=url_for("cv.version_pdf", id=version.id, inline=1), icon="external-link", attrs={"target": "_blank", "rel": "noopener"}) }}
+        </div>
+      {% elif not run or not run.is_active %}
+        <p class="text-secondary">Bu sürümün PDF'i henüz yok.</p>
+        <form method="post" action="{{ url_for('cv.version_render', id=version.id) }}">
+          {{ ui.csrf() }}
+          {{ ui.button("PDF üret", type="submit", variant="primary", icon="file-check") }}
+        </form>
+      {% endif %}
+    {% endcall %}
+    {% call ui.card("Sürüm bilgisi") %}
+      {{ ui.meta_list([
+        {"label": "CV", "value": resume.name, "href": url_for("cv.edit", id=resume.id)},
+        {"label": "Oluşturulma", "value": version.created_at|dt, "mono": True},
+        {"label": "Kullanan başvuru", "value": usage, "mono": True},
+      ]) }}
+      <p class="field-help">Sürüm değiştirilemez. CV'yi düzenleyip yeni bir sürüm oluşturabilirsiniz.{% if usage %} Başvurularda kullanıldığı için silinemez.{% endif %}</p>
+    {% endcall %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/modules/cv.js') }}"></script>
+{% endblock %}

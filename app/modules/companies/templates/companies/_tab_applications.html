@@ -1,0 +1,46 @@
+{# Başvurular ve ilanlar sekmesi: bu şirketle ilgili başvurular ve açık ilanlar (salt-okunur, bağlantılı). #}
+{% import "components/ui.html" as ui %}
+{% set can_open_application = endpoint_exists("applications.detail") %}
+{% set can_open_job = endpoint_exists("jobs.detail") %}
+
+{% set application_actions %}
+{% if endpoint_exists("applications.new") %}{{ ui.button("Başvuru kaydı oluştur", href=url_for("applications.new", company_id=company.id), icon="plus", size="sm") }}{% endif %}
+{% endset %}
+{% call ui.card("Başvurularım", actions=application_actions, flush=applications|length > 0) %}
+  {% if applications %}
+  <ul class="list-rows">
+    {% for application in applications %}
+    <li data-row>
+      <div class="co-row-main">
+        {% if can_open_application %}<a href="{{ url_for('applications.detail', id=application.id) }}">{{ application.title }}</a>{% else %}<span>{{ application.title }}</span>{% endif %}
+        <span class="co-sub">Son değişiklik {{ ui.time(application.stage_changed_at or application.created_at) }}</span>
+      </div>
+      {{ ui.status_chip("application_stage", application.stage.value) }}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  {{ ui.empty_state("Bu şirkete başvurunuz yok", "Başvurduğunuzda ya da başvurmayı planladığınızda kaydı burada görürsünüz.", icon="briefcase", compact=True) }}
+  {% endif %}
+{% endcall %}
+
+{% set job_actions %}
+{% if endpoint_exists("jobs.index") %}{{ ui.button("Tüm ilanlarda ara", href=url_for("jobs.index", company_id=company.id), icon="search", size="sm", variant="ghost") }}{% endif %}
+{% endset %}
+{% call ui.card("Açık ilanlar", actions=job_actions, flush=jobs|length > 0) %}
+  {% if jobs %}
+  <ul class="list-rows">
+    {% for job in jobs %}
+    <li data-row>
+      <div class="co-row-main">
+        {% if can_open_job %}<a href="{{ url_for('jobs.detail', id=job.id) }}">{{ job.title }}</a>{% else %}<span>{{ job.title }}</span>{% endif %}
+        <span class="co-sub">{{ job.location_raw or job.city or "Konum belirtilmemiş" }}{% if job.posted_at %} · {{ ui.time(job.posted_at) }}{% endif %}</span>
+      </div>
+      {{ ui.status_chip("workplace", job.workplace_type.value) }}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  {{ ui.empty_state("Bu şirket için açık ilan görünmüyor", "İlan kataloğunda bu kurumun adıyla eşleşen ilan çıktığında burada listelenir.", icon="newspaper", compact=True) }}
+  {% endif %}
+{% endcall %}

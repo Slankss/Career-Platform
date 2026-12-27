@@ -1,0 +1,64 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Bildirimler · Pano{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/dashboard.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Pano", "href": url_for("dashboard.index")}, {"label": "Bildirimler"}]) }}{% endblock %}
+{% block actions %}
+{% if counts.unread %}
+<form method="post" action="{{ url_for('dashboard.notifications_read_all') }}">
+  {{ ui.csrf() }}
+  {{ ui.button("Tümünü okundu yap", type="submit", icon="check-check",
+               attrs={"data-confirm": counts.unread ~ " okunmamış bildirim okundu olarak işaretlenecek.",
+                      "data-confirm-title": "Tümünü okundu yap", "data-confirm-label": "İşaretle"}) }}
+</form>
+{% endif %}
+{% if endpoint_exists("settings.notifications") %}{{ ui.button("Tercihler", href=url_for("settings.notifications"), variant="ghost", icon="settings") }}{% endif %}
+{% endblock %}
+
+{% block content %}
+{% call ui.page_header("Bildirimler", subtitle="Hatırlatmalar, gelen yanıtlar ve arka planda biten işlerden haberler.") %}{% endcall %}
+
+{{ ui.tabs([
+    {"key": "all", "label": "Tümü", "href": url_for("dashboard.notifications"), "count": counts.all},
+    {"key": "unread", "label": "Okunmamış", "href": url_for("dashboard.notifications", filter="unread"), "count": counts.unread},
+], active="unread" if unread_only else "all", label="Bildirim süzgeci") }}
+
+{% if page.items %}
+<ul class="list-rows dash-notifications" data-list>
+  {% for item in page.items %}
+  <li data-row class="dash-notification{% if not item.read_at %} is-unread{% endif %}">
+    <div class="dash-step-body">
+      <span class="dash-step-title">
+        {% if not item.read_at %}{{ ui.chip("Yeni", tone="blue") }}{% endif %}
+        {{ item.title }}
+      </span>
+      {% if item.body %}<span class="text-secondary">{{ item.body }}</span>{% endif %}
+      <span class="text-muted">{{ ui.time(item.created_at) }}</span>
+    </div>
+    <div class="cluster">
+      {% if item.url %}
+      <form method="post" action="{{ url_for('dashboard.notification_read', id=item.id, open=1) }}">
+        {{ ui.csrf() }}
+        {{ ui.button("Aç", type="submit", size="sm", icon_end="arrow-right") }}
+      </form>
+      {% endif %}
+      {% if not item.read_at %}
+      <form method="post" action="{{ url_for('dashboard.notification_read', id=item.id, next=request.full_path) }}">
+        {{ ui.csrf() }}
+        {{ ui.button("“" ~ item.title ~ "” bildirimini okundu yap", type="submit", variant="ghost", size="sm", icon="check", icon_only=True) }}
+      </form>
+      {% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{{ ui.pagination(page) }}
+{% elif unread_only %}
+  {{ ui.empty_state("Okunmamış bildirim yok", "Hepsini okudunuz.", icon="circle-check", action_label="Tüm bildirimler", action_href=url_for("dashboard.notifications"), action_icon="bell") }}
+{% else %}
+  {{ ui.empty_state("Henüz bildirim yok", "Bir hatırlatmanın vadesi geldiğinde, e-postanıza yanıt alındığında ya da size uygun yeni ilan bulunduğunda burada görürsünüz.", icon="bell",
+                    action_label="Bildirim tercihleri" if endpoint_exists("settings.notifications") else none,
+                    action_href=url_for("settings.notifications") if endpoint_exists("settings.notifications") else none, action_icon="settings") }}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "reminders/_macros.html" as parts %}
+{% block title %}Tamamlanan hatırlatmalar{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/reminders.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Hatırlatmalar", "href": url_for("reminders.index")}, {"label": "Tamamlananlar"}]) }}{% endblock %}
+{% block content %}
+{% set here = request.full_path.rstrip("?") %}
+{% call ui.filter_bar(q=q, placeholder="Tamamlananlarda ara", label="Tamamlanan hatırlatmalarda ara") %}{% endcall %}
+{% if page.items %}
+  {% call ui.card("Tamamlandı", subtitle=page.total ~ " hatırlatma", flush=True, class_="todo-group todo-done") %}
+    <ul class="list-rows todo-list">
+      {% for reminder in page.items %}{{ parts.row(reminder, here) }}{% endfor %}
+    </ul>
+  {% endcall %}
+  {{ ui.pagination(page) }}
+{% elif q %}
+  {{ ui.empty_state("Aramaya uyan kayıt yok", "Başlığın bir bölümünü yazmayı deneyin.", icon="search",
+                    action_label="Aramayı temizle", action_href=url_for("reminders.done"), action_icon="x") }}
+{% else %}
+  {{ ui.empty_state("Henüz tamamlanan hatırlatma yok", "Bir hatırlatmayı tamamladığınızda burada listelenir.", icon="check",
+                    action_label="Hatırlatmalara git", action_href=url_for("reminders.index"), action_icon="bell") }}
+{% endif %}
+{% endblock %}

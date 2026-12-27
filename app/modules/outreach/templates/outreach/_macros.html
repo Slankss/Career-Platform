@@ -1,0 +1,87 @@
+{% import "components/ui.html" as ui %}
+
+{# Outreach alt gezinmesi olmayan sayfalarda ortak stil ve betik bağlantıları. #}
+{% macro assets() -%}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/outreach.css') }}">
+{%- endmacro %}
+
+{# Dakikayı okunur süreye çevirir: 45 dakika, 3 saat, 5 gün. #}
+{% macro duration(minutes) -%}
+{% if minutes < 120 %}{{ minutes }} dakika{% elif minutes < 2880 %}{{ (minutes / 60)|round(0, "ceil")|int }} saat{% else %}{{ (minutes / 1440)|round(0, "ceil")|int }} gün{% endif %}
+{%- endmacro %}
+
+{# Dosya boyutu: bayt, KB ya da MB (küçük dosya "0 KB" görünmesin). #}
+{% macro file_size(size) -%}
+{% if size < 1024 %}{{ size }} bayt{% elif size < 1048576 %}{{ (size / 1024)|number(0) }} KB{% else %}{{ (size / 1048576)|number(1) }} MB{% endif %}
+{%- endmacro %}
+
+{# İletinin durum çipi: yanıt, geri dönme ve "karar bekliyor" durumları ayrı etiketlenir. #}
+{% macro message_status(message) -%}
+{% if message.replied_at %}{{ ui.status_chip("message", "replied") }}
+{% elif message.status == "failed" and message.error_kind == "unknown" %}{{ ui.status_chip("message", "failed", label="Karar bekliyor") }}
+{% elif message.status == "failed" and message.error_kind == "bounce" %}{{ ui.status_chip("message", "failed", label="Geri döndü") }}
+{% elif message.status == "queued" and message.next_attempt_at %}{{ ui.status_chip("message", "queued", label="Yeniden denenecek") }}
+{% else %}{{ ui.status_chip("message", message.status) }}
+{% endif %}
+{% if message.auto_reply_at and not message.replied_at %}{{ ui.chip("Otomatik yanıt", tone="gray", icon="bot") }}{% endif %}
+{%- endmacro %}
+
+{# Süzgeç çipleri: `endpoint` ve sabit parametrelerle bağlantı üretir. #}
+{% macro state_chips(filters, counts, state, endpoint, params) -%}
+{% set chips = [{"label": "Tümü", "href": url_for(endpoint, **params), "count": counts.get("all", 0), "active": not state}] %}
+{% for key, label in filters.items() %}
+{% if counts.get(key) or state == key %}
+{% set link = {} %}
+{% set _ = link.update(params) %}
+{% set _ = link.update({"state": key}) %}
+{% set _ = chips.append({"label": label, "href": url_for(endpoint, **link), "count": counts.get(key, 0), "active": state == key}) %}
+{% endif %}
+{% endfor %}
+{{ ui.chip_group(chips, label="Duruma göre süz") }}
+{%- endmacro %}
+
+{# İleti tablosu + toplu eylem çubuğu. Tek form, tek POST ucu (`outreach.messages_bulk`); eylem düğmenin değeridir.
+   Satır içinde ayrı form yoktur (iç içe form geçersizdir); satır eylemleri seçim + toplu çubukla yapılır. #}
+{% macro message_table(page, next_url, show_campaign=True, caption="İletiler") -%}
+<form method="post" action="{{ url_for('outreach.messages_bulk') }}" data-select-scope>
+  {{ ui.csrf() }}
+  <input type="hidden" name="next" value="{{ next_url }}">
+  {% set columns = [{"label": "Alıcı"}, {"label": "Şirket"}] %}
+  {% if show_campaign %}{% set _ = columns.append({"label": "Kampanya", "low": True}) %}{% endif %}
+  {% set _ = columns.extend([{"label": "Durum"}, {"label": "Deneme", "numeric": True, "low": True}, {"label": "Zaman", "low": True}, {"label": "Açıklama"}]) %}
+  {% call ui.data_table(columns, caption=caption, selectable=True) %}
+    {% for message in page.items %}
+    <tr>
+      {{ ui.row_select(message.id, message.to_email) }}
+      <td class="cell-primary mono">{{ message.to_email }}</td>
+      <td>{% if message.company %}{% if endpoint_exists("companies.detail") %}<a href="{{ url_for('companies.detail', id=message.company.id) }}">{{ message.company.name }}</a>{% else %}{{ message.company.name }}{% endif %}{% else %}—{% endif %}</td>
+      {% if show_campaign %}
+      <td class="col-low">{% if message.campaign %}<a href="{{ url_for('outreach.campaign', id=message.campaign.id) }}">{{ message.campaign.name }}</a>{% elif message.source == "mailbox" %}<span class="text-muted">Posta kutusundan</span>{% else %}—{% endif %}</td>
+      {% endif %}
+      <td>{{ message_status(message) }}</td>
+      <td class="num col-low">{{ message.attempts }}</td>
+      <td class="col-low">{% if message.replied_at %}{{ ui.time(message.replied_at) }}{% elif message.sent_at %}{{ ui.time(message.sent_at) }}{% elif message.next_attempt_at %}{{ ui.time(message.next_attempt_at) }}{% else %}—{% endif %}</td>
+      <td class="cell-wide outreach-note">{% if message.replied_at and message.reply_subject %}{{ message.reply_subject }}{% elif message.last_error %}{{ message.last_error }}{% elif message.subject %}<span class="text-muted">{{ message.subject }}</span>{% else %}—{% endif %}</td>
+    </tr>
+    {% endfor %}
+  {% endcall %}
+  {% call ui.bulk_bar(noun="ileti") %}
+    {{ ui.button("Şimdi gönder", type="submit", variant="primary", icon="send", size="sm", attrs={"name": "action", "value": "send", "data-confirm": "Seçilen {count} iletiden sırada bekleyenler hemen gönderilecek. Günlük limit yine geçerli.", "data-confirm-title": "Şimdi gönder", "data-confirm-label": "Gönder"}) }}
+    {{ ui.button("Yeniden sıraya al", type="submit", icon="rotate-ccw", size="sm", attrs={"name": "action", "value": "requeue", "data-confirm": "Seçilen {count} iletiden başarısız, atlanmış ya da iptal edilmiş olanlar yeniden sıraya alınacak. Sonucu bilinmeyen bir ileti gitmişse alıcıya ikinci kez gider.", "data-confirm-title": "Yeniden sıraya al", "data-confirm-label": "Sıraya al"}) }}
+    {{ ui.button("Gönderildi say", type="submit", icon="check", size="sm", attrs={"name": "action", "value": "mark_sent", "data-confirm": "Seçilen {count} iletiden sonucu bilinmeyenler gönderilmiş sayılacak ve yeniden gönderilmeyecek.", "data-confirm-title": "Gönderildi say", "data-confirm-label": "Gönderildi say"}) }}
+    {{ ui.button("İptal et", type="submit", icon="ban", size="sm", attrs={"name": "action", "value": "cancel", "data-confirm": "Seçilen {count} iletiden sırada bekleyenler iptal edilecek.", "data-confirm-title": "İletileri iptal et", "data-confirm-label": "İptal et"}) }}
+    {{ ui.button("Yanıt geldi", type="submit", icon="reply", size="sm", attrs={"name": "action", "value": "mark_replied", "data-confirm": "Seçilen {count} iletiden gönderilmiş olanlar “yanıt geldi” olarak işaretlenecek. Yanıt veren şirketin kalan adreslerine artık yazılmaz.", "data-confirm-title": "Yanıt geldi olarak işaretle", "data-confirm-label": "İşaretle"}) }}
+    {{ ui.button("Eski yazışma kaydını sil", type="submit", icon="trash-2", size="sm", attrs={"name": "action", "value": "delete_mailbox", "data-confirm": "Seçilen {count} iletiden posta kutusu taramasının eklediği “daha önce yazıldı” kayıtları silinecek; o şirketlere yeniden yazılabilir. Kampanyalardan giden iletiler silinmez.", "data-confirm-title": "Eski yazışma kaydını sil", "data-confirm-label": "Sil", "data-confirm-danger": ""}) }}
+    {{ ui.button("Bir daha yazma", type="submit", variant="danger", icon="circle-slash", size="sm", attrs={"name": "action", "value": "suppress", "data-confirm": "Seçilen {count} iletinin adresi gönderilmeyecekler listesine eklenecek; bu adreslere bekleyen iletiler de atlanacak.", "data-confirm-title": "Gönderilmeyecekler listesine ekle", "data-confirm-label": "Listeye ekle", "data-confirm-danger": ""}) }}
+  {% endcall %}
+</form>
+{{ ui.pagination(page) }}
+{%- endmacro %}
+
+{# Bugünkü kota satırı (hesap başına). #}
+{% macro quota_row(quota) -%}
+<div class="outreach-quota">
+  <p class="outreach-quota-label"><span class="mono">{{ quota.account.email }}</span>{% if quota.remaining == 0 %} {{ ui.chip("Limit doldu", tone="yellow", icon="hourglass") }}{% endif %}</p>
+  {{ ui.progress(quota.used, quota.limit, label=quota.account.email ~ " için bugünkü gönderim", text=quota.used ~ " / " ~ quota.limit, tone=("yellow" if quota.remaining == 0 else none)) }}
+</div>
+{%- endmacro %}

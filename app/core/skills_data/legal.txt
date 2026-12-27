@@ -1,0 +1,40 @@
+# Hukuk
+
+[Hukuk dalları]
+Sözleşmeler hukuku | contract law, sözleşme hukuku
+Şirketler hukuku | corporate law, ticaret hukuku, commercial law
+İş hukuku | labor law, labour law, iş kanunu, 4857 sayılı iş kanunu, employment law, iş ve sosyal güvenlik hukuku
+İcra ve iflas hukuku | enforcement law, icra takibi, icra hukuku
+Fikri mülkiyet hukuku | intellectual property, fikri mülkiyet, fikri ve sınai haklar, marka ve patent
+Veri koruma hukuku | data protection law, kişisel verilerin korunması hukuku
+Rekabet hukuku | competition law, antitrust
+Vergi hukuku | tax law
+Bankacılık hukuku | banking law, finans hukuku
+Sermaye piyasası hukuku | capital markets law
+Ceza hukuku | criminal law
+İdare hukuku | administrative law
+Borçlar hukuku | civil law, medeni hukuk, law of obligations
+Tüketici hukuku | consumer law
+Gayrimenkul hukuku | real estate law
+Bilişim hukuku | it law, teknoloji hukuku
+Sigorta hukuku | insurance law
+Deniz ticareti hukuku | maritime law, deniz hukuku
+Uluslararası hukuk | international law, milletlerarası hukuk
+Yabancılar hukuku | immigration law, göçmenlik hukuku
+Enerji hukuku | energy law
+Kamu ihale mevzuatı | public procurement law, kamu ihale kanunu
+
+[Uygulama]
+Sözleşme yönetimi | contract drafting, sözleşme hazırlama, contract management, sözleşme inceleme, contract review
+Dava takibi | litigation, dava yönetimi, dava ve icra takibi
+Tahkim | arbitration, arabuluculuk, mediation, alternatif uyuşmazlık çözümü
+Mevzuata uyum | compliance, mevzuat uyumu, regulatory compliance, yasal uyum, compliance management
+Hukuki araştırma | legal research
+Dilekçe yazımı | legal writing, hukuki yazım
+Hukuki durum tespiti | legal due diligence
+Hukuk müşavirliği | legal counseling, hukuki danışmanlık, legal counsel
+Kurumsal yönetim | corporate governance
+UYAP
+eDiscovery
+Marka tescili | trademark registration, patent başvurusu
+Vekâletname ve noter işlemleri | noter işlemleri

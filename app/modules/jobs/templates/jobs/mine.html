@@ -1,0 +1,25 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "jobs/_macros.html" as jm with context %}
+
+{% block title %}Eklediğim ilanlar{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/jobs.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "İlanlar", "href": url_for("jobs.index")}, {"label": "Eklediklerim"}]) }}{% endblock %}
+{% block actions %}{{ ui.button("İlan ekle", href=url_for("jobs.new"), variant="primary", icon="plus", attrs={"data-shortcut": "n"}) }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header("Eklediğim ilanlar", subtitle="Yapıştırdığınız, adresten eklediğiniz, canlı aramadan kaydettiğiniz ve e-posta uyarılarından gelen ilanlar. Yayınlamadıkça yalnız siz görürsünüz.") }}
+
+{% call ui.filter_bar(q=params.q, placeholder="Eklediğim ilanlarda ara", label="Eklediğim ilanlarda ara") %}{% endcall %}
+
+{% if page.total %}
+  {{ jm.job_table(page, states, matches, source_label, caption="Eklediğim ilanlar") }}
+  {{ ui.pagination(page) }}
+{% elif params.is_filtered %}
+  {{ ui.empty_state("Aramaya uyan ilan yok", "Arama metnini değiştirin.", icon="search", action_label="Aramayı temizle", action_href=url_for("jobs.mine"), action_icon="x") }}
+{% else %}
+  {% call ui.empty_state("Henüz ilan eklemediniz", "Başka bir sitede gördüğünüz ilanın metnini yapıştırın ya da adresini verin; eşleşme, ön yazı ve başvuru takibi bu ilan üzerinden de çalışır.", icon="file-plus", action_label="İlan ekle", action_href=url_for("jobs.new")) %}
+    {{ ui.button("Canlı arama yap", href=url_for("jobs.live_index"), icon="radar") }}
+  {% endcall %}
+{% endif %}
+{% endblock %}

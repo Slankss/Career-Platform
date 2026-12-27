@@ -1,0 +1,75 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Şirket panoları{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/jobs.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "İlanlar", "href": url_for("jobs.index")}, {"label": "Şirket panoları"}]) }}{% endblock %}
+{% block actions %}{{ ui.button("Pano ekle", variant="primary", icon="plus", attrs={"data-dialog-open": "board-add", "data-shortcut": "n"}) }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header("Şirket panoları", subtitle="Şirketlerin kariyer sayfalarının arkasındaki başvuru sistemleri. Eklenen panonun ilanları ortak kataloğa düzenli olarak çekilir ve tüm kullanıcılar görür.") }}
+
+{% call ui.filter_bar(q=q, placeholder="Kurum ya da pano adında ara", label="Panolarda ara") %}
+  <select name="type" class="form-select jb-select" aria-label="Başvuru sistemi" data-autosubmit>
+    <option value="">Sistem: tümü</option>
+    {% for value, label in types %}<option value="{{ value }}"{% if kind == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+{% endcall %}
+
+{% if page.total %}
+{% call ui.data_table([{"label": "Pano"}, {"label": "Sistem", "low": True}, {"label": "Durum"}, {"label": "Son çekim", "low": True}, {"label": "İlan", "numeric": True}, {"label": "Eylemler", "hidden": True}], caption="Şirket panoları") %}
+  {% for board in page %}
+  {% set provider = providers.get(board.ats_type) %}
+  <tr>
+    <td class="cell-primary">
+      <a href="{{ url_for('jobs.index', q='kaynak:' ~ board.ats_type ~ ' şirket:"' ~ (board.company_name or board.slug) ~ '"') }}">{{ board.company_name or board.slug }}</a>
+      <span class="jb-sub mono">{{ board.slug }}</span>
+    </td>
+    <td class="col-low">{{ provider.label if provider else board.ats_type }}</td>
+    <td class="cell-wide">
+      {% if not board.enabled %}{{ ui.status_chip("job_source", "disabled", label="Duraklatıldı") }}
+      {% elif board.last_status == "ok" %}{{ ui.status_chip("job_source", "ok") }}
+      {% elif board.last_status %}{{ ui.status_chip("job_source", "error") }}{% if board.last_error %}<span class="jb-sub">{{ board.last_error }}</span>{% endif %}
+      {% else %}{{ ui.status_chip("job_source", "never") }}{% endif %}
+    </td>
+    <td class="col-low">{% if board.last_polled_at %}{{ ui.time(board.last_polled_at) }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+    <td class="num">{{ board.job_count|number }}</td>
+    <td class="cell-actions">
+      {% if board.id in manageable %}
+      {{ ui.dropdown((board.company_name or board.slug) ~ " için eylemler", [
+          {"label": "Şimdi çek", "post": url_for("jobs.board_fetch", id=board.id), "icon": "download", "disabled": not board.enabled},
+          {"label": "Duraklat" if board.enabled else "Sürdür", "post": url_for("jobs.board_toggle", id=board.id, next=request.full_path), "icon": "pause" if board.enabled else "play", "attrs": {"name": "enabled", "value": "0" if board.enabled else "1"}},
+          {"divider": True},
+          {"label": "Kaldır", "post": url_for("jobs.board_delete", id=board.id, next=request.full_path), "icon": "trash-2", "danger": True,
+           "confirm": "“" ~ (board.company_name or board.slug) ~ "” panosu kaldırılacak ve bu panodan gelen " ~ board.job_count ~ " ilan tüm kullanıcılar için kapatılacak. Kaydedilen ilanlar listelerde kalır."},
+        ], icon="ellipsis", icon_only=True) }}
+      {% else %}
+      <span class="text-muted jb-sub">Başka bir kullanıcı ekledi</span>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+{% endcall %}
+{{ ui.pagination(page) }}
+{% elif q or kind %}
+  {{ ui.empty_state("Aramaya uyan pano yok", "Arama metnini ya da sistem süzgecini değiştirin.", icon="search", action_label="Süzgeçleri temizle", action_href=url_for("jobs.boards"), action_icon="x") }}
+{% else %}
+  {% call ui.empty_state("Henüz şirket panosu yok", "İlgilendiğiniz kurumun kariyer sayfasının adresini verin. Bilinen bir başvuru sistemi kullanıyorsa ilanları kataloğa düzenli olarak gelir.", icon="building-2") %}
+    {{ ui.button("Pano ekle", variant="primary", icon="plus", attrs={"data-dialog-open": "board-add"}) }}
+  {% endcall %}
+{% endif %}
+
+{% call ui.modal("board-add", "Pano ekle") %}
+<form method="post" action="{{ url_for('jobs.board_add') }}" novalidate>
+  {{ form.hidden_tag() }}
+  {{ ui.field(form.target, mono=True, help="Kariyer sayfasının adresi (örnek: https://boards.greenhouse.io/kurum) ya da panonun kısa adı.") }}
+  {{ ui.field(form.ats_type, help="Yalnız kısa ad yazdıysanız sistemi seçin. Adres verdiyseniz kendiliğinden bulunur.") }}
+  {{ ui.field(form.company_name) }}
+  <p class="field-help">Pano herkese açık kariyer sayfasından okunur ve ilanları tüm kullanıcılar görür. Eklediğiniz panoyu yalnız siz ya da yönetici kaldırabilir.</p>
+  {% call ui.form_actions() %}
+    {{ ui.button("Ekle", type="submit", variant="primary") }}
+    {{ ui.button("Vazgeç", variant="ghost", attrs={"data-dialog-close": ""}) }}
+  {% endcall %}
+</form>
+{% endcall %}
+{% endblock %}

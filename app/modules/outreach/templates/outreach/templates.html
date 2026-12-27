@@ -1,0 +1,85 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "outreach/_macros.html" as parts %}
+{% block title %}Şablonlar ve ekler{% endblock %}
+{% block head %}{{ parts.assets() }}{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Outreach", "href": url_for("outreach.index")}, {"label": "Şablonlar ve ekler"}]) }}{% endblock %}
+{% block actions %}
+  {{ ui.button("Yeni şablon", href=url_for("outreach.template_new"), variant="primary", icon="plus", attrs={"data-shortcut": "n"}) }}
+{% endblock %}
+{% block content %}
+{% call ui.page_header("Şablonlar ve ekler", subtitle="Şablon, her alıcıya göre doldurulan e-posta metnidir. Bir şirketin etiketine şablon bağlıysa o, değilse kampanyanın şablonu, o da yoksa varsayılan şablon kullanılır.") %}{% endcall %}
+
+{% call ui.filter_bar(q=q, placeholder="Şablon adı ya da konu ara", label="Şablonlarda ara") %}{% endcall %}
+
+{% if page.items %}
+  {% call ui.data_table([{"label": "Şablon"}, {"label": "Konu", "low": True}, {"label": "Dil", "low": True}, {"label": "Ek", "numeric": True}, {"label": "Görünürlük", "low": True}, {"label": "Eylemler", "hidden": True}], caption="E-posta şablonları") %}
+    {% for template in page.items %}
+    <tr>
+      <td class="cell-primary">
+        <a href="{{ url_for('outreach.template_detail', id=template.id) }}">{{ template.name }}</a>
+        {% if template.is_default %}{{ ui.chip("Varsayılan", tone="blue", icon="star") }}{% endif %}
+      </td>
+      <td class="col-low">{{ template.subject }}</td>
+      <td class="col-low">{{ "İngilizce" if template.language == "en" else "Türkçe" }}</td>
+      <td class="num">{{ template.attachments|length }}</td>
+      <td class="col-low">{{ ui.status_chip("visibility", template.visibility) }}</td>
+      <td class="cell-actions">
+        {% set menu = [
+          {"label": "Düzenle", "href": url_for("outreach.template_edit", id=template.id), "icon": "pencil", "attrs": {"data-shortcut-row": "e"}},
+          {"label": "Çoğalt", "post": url_for("outreach.template_duplicate", id=template.id), "icon": "copy"},
+        ] %}
+        {% if not template.is_default %}{% set _ = menu.append({"label": "Varsayılan yap", "post": url_for("outreach.template_default", id=template.id), "icon": "star"}) %}{% endif %}
+        {{ ui.dropdown("Eylemler: " ~ template.name, menu, icon="ellipsis", icon_only=True) }}
+      </td>
+    </tr>
+    {% endfor %}
+  {% endcall %}
+  {{ ui.pagination(page) }}
+{% elif q %}
+  {{ ui.empty_state("Aramaya uyan şablon yok", "Arama sözcüğünü değiştirin.", icon="search",
+                    action_label="Aramayı temizle", action_href=url_for("outreach.templates"), action_icon="x") }}
+{% else %}
+  {% call ui.empty_state("Henüz şablon yok", "İlk şablonunuzu yazın: şirket adı, kişinin adı ve kendi bilgileriniz her alıcı için kendiliğinden yerine konur.", icon="file-text",
+                         action_label="Şablon yaz", action_href=url_for("outreach.template_new")) %}
+    {% if endpoint_exists("community.index") %}{{ ui.button("Yayınlanan şablonlara bak", href=url_for("community.index"), variant="ghost", icon="library") }}{% endif %}
+  {% endcall %}
+{% endif %}
+
+<section id="ekler" aria-label="Ekler">
+{% call ui.card("Ekler", subtitle="CV ya da tanıtım dosyası gibi, şablonla birlikte gönderilecek dosyalar. Ekler yalnız size aittir; şablonu yayınlasanız da paylaşılmaz.") %}
+  <form method="post" action="{{ url_for('outreach.attachment_upload') }}" enctype="multipart/form-data" class="outreach-inline-form">
+    {{ ui.csrf() }}
+    <input type="hidden" name="next" value="{{ url_for('outreach.templates') }}#ekler">
+    <div class="field">
+      <label class="field-label" for="attachment-file">Dosya seç</label>
+      <input type="file" class="form-control" id="attachment-file" name="file" required aria-describedby="attachment-file-help">
+      <p class="field-help" id="attachment-file-help">Aynı adlı dosyalar birbirinin üzerine yazılmaz; her yükleme ayrı saklanır.</p>
+    </div>
+    {{ ui.button("Yükle", type="submit", icon="upload") }}
+  </form>
+  {% if attachments %}
+  <ul class="list-rows">
+    {% for item in attachments %}
+    {% set used_by = item.templates|length %}
+    <li class="outreach-attachment" data-row>
+      {{ ui.icon("paperclip") }}
+      <a class="mono" href="{{ url_for('outreach.attachment_download', id=item.id) }}">{{ item.filename }}</a>
+      <span class="text-muted mono">{{ parts.file_size(item.size) }}</span>
+      <span class="text-muted">{{ used_by }} şablonda</span>
+      {% if item.id in missing %}{{ ui.chip("Dosya bulunamıyor", tone="red", icon="file-x") }}{% endif %}
+      {{ ui.spacer() }}
+      <form method="post" action="{{ url_for('outreach.attachment_delete', id=item.id) }}">
+        {{ ui.csrf() }}
+        <input type="hidden" name="next" value="{{ url_for('outreach.templates') }}#ekler">
+        {{ ui.button("Sil: " ~ item.filename, type="submit", variant="ghost", size="sm", icon="trash-2", icon_only=True, attrs={"data-confirm": "“" ~ item.filename ~ "” silinecek ve " ~ used_by ~ " şablondan çıkarılacak. Bu işlem geri alınamaz.", "data-confirm-title": "Eki sil", "data-confirm-label": "Sil", "data-confirm-danger": ""}) }}
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  {{ ui.empty_state("Henüz ek yok", "Bir dosya yükleyin, sonra şablonu düzenlerken ek olarak seçin.", icon="paperclip", compact=True) }}
+  {% endif %}
+{% endcall %}
+</section>
+{% endblock %}

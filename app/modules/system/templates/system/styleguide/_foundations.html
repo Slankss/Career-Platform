@@ -1,0 +1,123 @@
+{% import "components/ui.html" as ui %}
+{% import "system/styleguide/_macros.html" as sg %}
+
+{% macro palette() -%}
+<div class="sg-palette">
+  <h4 class="overline">Yüzey ve kenarlık</h4>
+  <ul class="sg-swatches">
+    {{ sg.swatch("bg-0", "Çubuklar, günlük") }}{{ sg.swatch("bg-1", "Sayfa zemini") }}{{ sg.swatch("bg-2", "Kart, tablo") }}{{ sg.swatch("bg-3", "Üst katman, vurgu") }}{{ sg.swatch("bg-4", "Seçili satır") }}
+    {{ sg.swatch("border-subtle") }}{{ sg.swatch("border-default") }}{{ sg.swatch("border-strong", "Giriş alanı") }}
+  </ul>
+  <h4 class="overline">Metin ve vurgu</h4>
+  <ul class="sg-swatches">
+    {{ sg.swatch("text-primary") }}{{ sg.swatch("text-secondary") }}{{ sg.swatch("text-muted") }}{{ sg.swatch("accent", "Birincil eylem, odak") }}
+  </ul>
+  <h4 class="overline">Anlam renkleri (çip zeminiyle)</h4>
+  <ul class="sg-swatches">
+    {% for name in ("blue", "cyan", "green", "yellow", "orange", "red", "purple", "gray") %}
+    <li class="sg-swatch"><span class="sg-swatch-chip" style="--swatch: var(--syn-{{ name }})"></span><span class="sg-swatch-name mono">--syn-{{ name }}</span>{{ ui.chip(name, tone=name) }}</li>
+    {% endfor %}
+  </ul>
+  <div class="cluster">
+    {{ ui.button("Birincil", variant="primary") }}
+    {{ ui.button("İkincil") }}
+    {{ ui.button("Sil", variant="danger", icon="trash-2") }}
+    {{ ui.status_chip("application_stage", "interview") }}
+    {{ ui.status_chip("application_stage", "offer") }}
+    {{ ui.status_chip("application_stage", "no_response") }}
+    {{ ui.skill_chip("Vardiya planlama", state="match") }}
+    {{ ui.skill_chip("ISO 27001", state="missing") }}
+  </div>
+  {{ ui.alert("Renk tek başına anlam taşımaz: her durum ikon ya da glif ve metinle birlikte verilir.", tone="info") }}
+</div>
+{%- endmacro %}
+
+{% call sg.section("renkler", "Renkler", "Koyu tema varsayılandır. Şablonlar renk seçmez; değerler css/tokens.css değişkenlerinden gelir. Aşağıda aynı parça iki temada yan yana çizilir.") %}
+<div class="sg-themes">
+  <div class="sg-theme" data-bs-theme="dark"><p class="overline">Koyu</p>{{ palette() }}</div>
+  <div class="sg-theme" data-bs-theme="light"><p class="overline">Açık</p>{{ palette() }}</div>
+</div>
+{% endcall %}
+
+{% call sg.section("yazi", "Yazı", "Arayüz ve okuma metni Inter; eş aralıklı JetBrains Mono yalnız veri içindir (kimlik, e-posta, tarih, sayı, günlük, üst etiket).") %}
+<div class="sg-type">
+  <p class="sg-type-row"><span class="mono text-muted">KPI</span><span class="stat-value">1.284</span></p>
+  <p class="sg-type-row"><span class="mono text-muted">h1</span><span class="page-title sg-h1">Başvuru ayrıntısı</span></p>
+  <p class="sg-type-row"><span class="mono text-muted">h2</span><span class="sg-h2">Görüşme notları</span></p>
+  <p class="sg-type-row"><span class="mono text-muted">h3</span><span class="card-title">Sıradaki adımlar</span></p>
+  <p class="sg-type-row"><span class="mono text-muted">gövde</span><span>Başvurunuz 3 gün önce gönderildi; henüz yanıt gelmedi.</span></p>
+  <p class="sg-type-row"><span class="mono text-muted">küçük</span><span class="field-help">Yalnız size görünür.</span></p>
+  <p class="sg-type-row"><span class="mono text-muted">üst etiket</span><span class="overline">iletişim bilgileri</span></p>
+  <p class="sg-type-row"><span class="mono text-muted">mono veri</span><span class="mono">ik@kuzeysigorta.example · 2026-03-14 09:30 · #A-1042</span></p>
+</div>
+{% call sg.example("Türkçe karakter sınaması", note="Her ağırlıkta ve büyük harfe çevrilmiş üst etikette (i -> İ, ı -> I) aynı aileden görünmelidir.") %}
+<div class="sg-turkish">
+  <p class="sg-w400">İIıi ĞğÜüŞşÖöÇç fi fı — düzenli 400</p>
+  <p class="sg-w500">İIıi ĞğÜüŞşÖöÇç fi fı — orta 500</p>
+  <p class="sg-w600">İIıi ĞğÜüŞşÖöÇç fi fı — yarı kalın 600</p>
+  <p class="mono">İIıi ĞğÜüŞşÖöÇç fi fı — mono 400</p>
+  <p class="overline">ilan iğne ışık şube öğrenci çiğdem</p>
+</div>
+{% endcall %}
+{% call sg.example("Uzun okuma metni", code='<div class="prose">...</div>', note="İlan açıklaması, ön yazı ve notlar: 16 px, 26 px satır, en çok 70 karakter genişlik.") %}
+<div class="prose">
+  <p>Vardiyalı çalışan güvenlik operasyon merkezimiz için olay müdahalesinde deneyimli bir uzman arıyoruz. Aday, uyarıları önceliklendirir, kök nedeni belgeler ve iyileştirme önerilerini ilgili ekiplere aktarır.</p>
+  <p>Benzer biçimde bir muhasebe uzmanı ilanında dönem sonu kapanışı, mutabakat ve raporlama; bir hemşire ilanında nöbet düzeni ve servis deneyimi öne çıkar. Metin her alanda aynı biçimde okunur.</p>
+</div>
+{% endcall %}
+{% endcall %}
+
+{% call sg.section("bosluk", "Boşluk ve köşe", "4 px tabanlı ölçek: --sp-2 … --sp-64. Köşe: --radius-sm (çip, giriş), --radius-md (düğme, kart), --radius-lg (pencere, palet).") %}
+<ul class="sg-spacing">
+  {% for step in (2, 4, 8, 12, 16, 20, 24, 32, 40, 48, 64) %}
+  <li><span class="mono">--sp-{{ step }}</span><span class="sg-space-bar" style="--size: var(--sp-{{ step }})"></span></li>
+  {% endfor %}
+</ul>
+<div class="cluster">
+  <span class="sg-radius sg-radius-sm mono">sm</span>
+  <span class="sg-radius sg-radius-md mono">md</span>
+  <span class="sg-radius sg-radius-lg mono">lg</span>
+</div>
+{% call sg.example("Yoğunluk", code='<button type="button" data-set-pref="density:compact">Sıkı</button>', note="Rahat (satır 44 px) varsayılandır; sıkı (32 px) yalnız ince işaretçili ekranda uygulanır.") %}
+{{ ui.button("Rahat", attrs={"data-set-pref": "density:comfortable"}) }}
+{{ ui.button("Sıkı", attrs={"data-set-pref": "density:compact"}) }}
+{{ ui.button("Koyu tema", icon="moon", attrs={"data-set-pref": "theme:dark"}) }}
+{{ ui.button("Açık tema", icon="sun", attrs={"data-set-pref": "theme:light"}) }}
+{% endcall %}
+{% endcall %}
+
+{% call sg.section("ikonlar", "İkonlar", "Lucide ikonları tek bir sprite dosyasından gelir. Yeni ikon eklemek için docs/DEVELOPING.md bölüm 6.4'e bakın.") %}
+{% call sg.example("Kullanım", code='{{ ui.icon("send") }}  {{ ui.icon("triangle-alert", label="Uyarı", size="lg") }}') %}
+{{ ui.icon("send", size="sm") }} {{ ui.icon("send") }} {{ ui.icon("send", size="lg") }} {{ ui.icon("send", size="xl") }} {{ ui.icon("send", size="2xl") }}
+{{ ui.icon("triangle-alert", label="Uyarı", size="lg") }}
+{% endcall %}
+{% for group, names in icon_groups %}
+<h3 class="overline sg-icon-group">{{ group }} <span class="text-muted">({{ names|length }})</span></h3>
+<ul class="sg-icons">
+  {% for name in names %}
+  <li>{{ ui.icon(name, size="lg") }}<span class="mono">{{ name }}</span></li>
+  {% endfor %}
+</ul>
+{% endfor %}
+{% endcall %}
+
+{% call sg.section("kabuk", "Kabuk", "Bu sayfa kabuğun bütün bölgelerini kullanır: etkinlik çubuğu, bağlam kenar çubuğu, yol satırı ve sayfa eylemleri, sekme şeridi, durum çubuğu.") %}
+<div class="sg-shell" aria-hidden="true">
+  <span class="sg-shell-activity">etkinlik çubuğu</span>
+  <span class="sg-shell-sidebar">kenar çubuğu<br>{% raw %}{% block sidebar %}{% endraw %}</span>
+  <span class="sg-shell-crumb">yol satırı {% raw %}{% block breadcrumb %}{% endraw %} · eylemler {% raw %}{% block actions %}{% endraw %}</span>
+  <span class="sg-shell-tabs">sekme şeridi {% raw %}{% block tabs %}{% endraw %}</span>
+  <span class="sg-shell-main">içerik {% raw %}{% block content %}{% endraw %}</span>
+  <span class="sg-shell-status">durum çubuğu (system.status)</span>
+</div>
+{{ ui.key_value([
+  {"key": ">= 1200 px", "value": "üç sütun", "hint": "Kenar çubuğu düğmeyle daraltılır; tercih çerezde saklanır."},
+  {"key": "768-1199 px", "value": "kenar çubuğu üst katman", "hint": "992 px altında etkinlik çubuğu yalnız ikon gösterir."},
+  {"key": "< 768 px", "value": "üst çubuk + alt sekmeler", "hint": "Kenar çubuğu yatay satıra, durum çubuğu üstteki Durum düğmesine, tablolar karta dönüşür."},
+], label="Kabuk kırılma noktaları") }}
+{% call sg.example("Klavye", note="Tek tuşlu kısayollar yazı alanında çalışmaz ve kısayol penceresinden kapatılabilir.") %}
+<p>{{ ui.kbd("Ctrl K") }} komut paleti · {{ ui.kbd("?") }} kısayollar · {{ ui.kbd("g p") }} Pano · {{ ui.kbd("/") }} arama · {{ ui.kbd("j") }} {{ ui.kbd("k") }} satır · {{ ui.kbd("x") }} seç · {{ ui.kbd("n") }} yeni kayıt</p>
+{{ ui.button("Komut paletini aç", icon="command", attrs={"data-palette-open": ""}) }}
+{{ ui.button("Kısayolları göster", icon="keyboard", attrs={"data-dialog-open": "shortcuts-dialog"}) }}
+{% endcall %}
+{% endcall %}

@@ -1,0 +1,20 @@
+{% extends "layouts/auth.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Yeni parola belirle{% endblock %}
+
+{% block content %}
+<section class="auth-card" aria-labelledby="auth-title">
+  <p class="overline" aria-hidden="true">// parola sıfırlama</p>
+  <h1 id="auth-title">Yeni parola belirle</h1>
+  <p class="auth-note"><span class="mono">{{ account.email }}</span> hesabı için yeni bir parola seçin. Kaydedince bu bağlantı geçersiz olur ve hesabın açık tüm oturumları kapanır.</p>
+  {% if error %}{{ ui.alert(error, tone="danger", role="alert", class_="form-error") }}{% endif %}
+  <form method="post" action="{{ url_for('auth.reset_password', token=token) }}" novalidate class="auth-form">
+    {{ form.hidden_tag() }}
+    {{ ui.field(form.password, attrs={"autofocus": True}) }}
+    {{ ui.field(form.password_confirm) }}
+    {{ ui.button("Parolayı kaydet", type="submit", variant="primary", class_="btn-block") }}
+  </form>
+  <p class="auth-alt"><a href="{{ url_for('auth.login') }}">Giriş sayfasına dön</a></p>
+</section>
+{% endblock %}

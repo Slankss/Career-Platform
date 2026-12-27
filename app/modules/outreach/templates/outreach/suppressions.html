@@ -1,0 +1,47 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "outreach/_macros.html" as parts %}
+{% block title %}Gönderilmeyecekler{% endblock %}
+{% block head %}{{ parts.assets() }}{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Outreach", "href": url_for("outreach.index")}, {"label": "Gönderilmeyecekler"}]) }}{% endblock %}
+{% block content %}
+{% call ui.page_header("Gönderilmeyecekler", subtitle="Bu listedeki adreslere ve alan adlarına hiçbir kampanyadan e-posta gönderilmez. Sırada bekleyen iletileri de atlanır.") %}{% endcall %}
+
+{% call ui.card("Listeye ekle") %}
+  <form method="post" action="{{ url_for('outreach.suppression_add') }}" class="outreach-inline-form" novalidate>
+    {{ form.hidden_tag() }}
+    {{ ui.field(form.target, mono=True, attrs={"autocomplete": "off"}) }}
+    {{ ui.field(form.reason, help="İsteğe bağlı; ör. “Yazmamamı istedi”.") }}
+    {{ ui.button("Ekle", type="submit", variant="primary", icon="plus") }}
+  </form>
+{% endcall %}
+
+{% call ui.filter_bar(q=q, placeholder="Adres, alan adı ya da neden ara", label="Listede ara") %}{% endcall %}
+
+{% if page.items %}
+  {% call ui.data_table([{"label": "Hedef"}, {"label": "Kapsam"}, {"label": "Neden", "low": True}, {"label": "Eklenme", "low": True}, {"label": "Eylemler", "hidden": True}], caption="Gönderilmeyecek adresler ve alan adları") %}
+    {% for item in page.items %}
+    {% set target = item.email_norm or item.domain %}
+    <tr>
+      <td class="cell-primary mono">{{ target }}</td>
+      <td>{% if item.domain %}{{ ui.chip("Bütün alan adı", tone="purple", icon="globe") }}{% else %}{{ ui.chip("Tek adres", tone="gray", icon="at-sign") }}{% endif %}</td>
+      <td class="col-low">{{ item.reason or "—" }}</td>
+      <td class="col-low">{{ ui.time(item.created_at) }}</td>
+      <td class="cell-actions">
+        <form method="post" action="{{ url_for('outreach.suppression_delete', id=item.id) }}">
+          {{ ui.csrf() }}
+          {{ ui.button("Listeden çıkar: " ~ target, type="submit", variant="ghost", size="sm", icon="trash-2", icon_only=True, attrs={"data-confirm": target ~ " listeden çıkarılacak. Bu hedefe yeniden e-posta gönderilebilir.", "data-confirm-title": "Listeden çıkar", "data-confirm-label": "Çıkar", "data-confirm-danger": ""}) }}
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  {% endcall %}
+  {{ ui.pagination(page) }}
+{% elif q %}
+  {{ ui.empty_state("Aramaya uyan kayıt yok", "Arama sözcüğünü değiştirin.", icon="search",
+                    action_label="Aramayı temizle", action_href=url_for("outreach.suppressions"), action_icon="x") }}
+{% else %}
+  {{ ui.empty_state("Liste boş", "Size “bir daha yazmayın” diyen ya da iletisi geri dönen adresleri buraya ekleyin. Yukarıdaki formu kullanabilir ya da “Alıcılar” sayfasında iletileri seçip “Bir daha yazma” diyebilirsiniz.", icon="ban",
+                    action_label="Alıcılara git", action_href=url_for("outreach.recipients"), action_icon="users") }}
+{% endif %}
+{% endblock %}

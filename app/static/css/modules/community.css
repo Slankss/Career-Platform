@@ -1,0 +1,90 @@
+/*
+  Topluluk modülü: yayın kartları ızgarası.
+  Yalnız tokens.css değişkenleri kullanılır; sabit renk ya da ölçü yazılmaz.
+*/
+
+.community-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--stat-min-w) * 2), 1fr));
+  gap: var(--sp-16);
+  margin: var(--sp-0) var(--sp-0) var(--sp-16);
+  padding: var(--sp-0);
+  list-style: none;
+}
+
+.community-card {
+  margin-bottom: var(--sp-0);
+}
+
+.community-card .card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+  height: 100%;
+}
+
+.community-title {
+  margin: var(--sp-0);
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  overflow-wrap: anywhere;
+}
+
+.community-title a {
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.community-title a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.community-summary {
+  margin: var(--sp-0);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.community-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4) var(--sp-12);
+  margin: var(--sp-0);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+}
+
+/* Eylemler kartın altına yaslanır; farklı uzunluktaki özetlerde düğmeler aynı hizada kalır. */
+.community-actions {
+  margin-top: auto;
+  padding-top: var(--sp-4);
+}
+
+.community-count {
+  margin: var(--sp-0) var(--sp-0) var(--sp-12);
+  font-size: var(--fs-small);
+}
+
+/* Önizleme alanları: etiket üstte, değer altta; yayıncının satır sonları korunur. */
+.community-preview {
+  display: grid;
+  gap: var(--sp-12);
+  margin: var(--sp-12) var(--sp-0);
+}
+
+.community-preview-row dt,
+.community-preview-row dd {
+  margin: var(--sp-0);
+}
+
+.community-preview-value {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 767.98px) {
+  .community-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

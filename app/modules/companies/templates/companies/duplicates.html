@@ -1,0 +1,31 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Yinelenenler · Şirketler{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/companies.css') }}">{% endblock %}
+
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Şirketler", "href": url_for("companies.index")}, {"label": "Yinelenenler"}]) }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header("Yinelenen şirketler", subtitle="Aynı alan adını ya da aynı adı taşıyan kayıtlar. Birleştirmede hiçbir kişi, not ya da geçmiş kaydı silinmez.") }}
+
+{% for group in groups %}
+{% set group_actions %}{{ ui.button("Birleştir", href=url_for("companies.merge", ids=group.ids|join(",")), icon="git-merge", size="sm") }}{% endset %}
+{% call ui.card(group.key, subtitle="Aynı alan adı" if group.reason == "domain" else "Aynı ad: farklı kurumlar olabilir, birleştirmeden önce denetleyin", actions=group_actions, flush=True, level=2) %}
+  <ul class="list-rows">
+    {% for company in group.companies %}
+    <li data-row>
+      <div class="co-row-main">
+        <a href="{{ url_for('companies.detail', id=company.id) }}">{{ company.name }}</a>
+        <span class="co-sub"><span class="mono">{{ company.domain or "alan adı yok" }}</span>{% if company.city %} · {{ company.city }}{% endif %} · eklenme {{ ui.time(company.created_at, mode="date") }}</span>
+      </div>
+      {% if not company.is_enabled %}{{ ui.status_chip("message", "disabled", label="Gönderime kapalı") }}{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+{% endcall %}
+{% else %}
+{{ ui.empty_state("Yinelenen kayıt bulunamadı", "Şirketler ad ve alan adına göre eşleştirildiği için içe aktarmada aynı kurum iki kez eklenmez.", icon="check-check", action_label="Şirketlere dön", action_href=url_for("companies.index"), action_icon="arrow-left") }}
+{% endfor %}
+{% if groups|length >= max_groups %}<p class="text-muted">İlk {{ max_groups }} küme gösteriliyor; birleştirdikçe diğerleri listelenir.</p>{% endif %}
+{% endblock %}

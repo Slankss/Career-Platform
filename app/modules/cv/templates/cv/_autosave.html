@@ -1,0 +1,4 @@
+{# Otomatik kayıt yanıtı: form yerinde kalır, yalnız durum satırı ve ipuçları bant dışı güncellenir. #}
+{% import "cv/_macros.html" as cv %}
+<div id="cv-save-status" class="cv-save-status" aria-live="polite" hx-swap-oob="true">{{ cv.save_status(problem=problem, saved=not problem) }}</div>
+<div id="cv-hints" hx-swap-oob="true">{{ cv.hints_panel(resume, hints) }}</div>

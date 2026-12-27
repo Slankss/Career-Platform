@@ -1,0 +1,25 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% block title %}Otomatik kurallar{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Başvurular", "href": url_for("applications.index")}, {"label": "Otomatik kurallar"}]) }}{% endblock %}
+{% block content %}
+{% call ui.page_header("Otomatik kurallar", subtitle="Başvurularınızı izlerken sistemin sizin yerinize yapacağı işler. Hiçbir kural e-posta göndermez.") %}{% endcall %}
+<form method="post" novalidate class="stack">
+  {{ form.hidden_tag() }}
+  {% call ui.card("Takip hatırlatması", subtitle="Başvuru «Başvuruldu» aşamasına gelince kurulur; aşama değişince kendiliğinden kalkar.") %}
+    {{ ui.field(form.follow_up_enabled, switch=True) }}
+    {{ ui.field(form.follow_up_days, mono=True, attrs={"min": 1, "max": 365, "inputmode": "numeric"}) }}
+  {% endcall %}
+  {% call ui.card("Yanıtsız başvurular", subtitle="Süre, başvurunun «Başvuruldu» aşamasında beklediği gün sayısıdır.") %}
+    {{ ui.field(form.no_response_days, mono=True, attrs={"min": 1, "max": 365, "inputmode": "numeric"}) }}
+    {{ ui.field(form.no_response_auto, switch=True) }}
+  {% endcall %}
+  {% call ui.card("Gelen yanıtlar", subtitle="Outreach ile gönderdiğiniz e-postalara gelen yanıtlar için.") %}
+    {{ ui.field(form.reply_moves_to_screening, switch=True) }}
+  {% endcall %}
+  {% call ui.form_actions() %}
+    {{ ui.button("Kaydet", type="submit", variant="primary", attrs={"data-shortcut": "save"}) }}
+    {{ ui.button("Vazgeç", href=url_for("applications.index"), variant="ghost") }}
+  {% endcall %}
+</form>
+{% endblock %}

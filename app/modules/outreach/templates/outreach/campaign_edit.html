@@ -1,0 +1,31 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "outreach/_macros.html" as parts %}
+{% block title %}Kampanya ayarları{% endblock %}
+{% block head %}{{ parts.assets() }}{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Outreach", "href": url_for("outreach.index")}, {"label": campaign.name, "href": url_for("outreach.campaign", id=campaign.id)}, {"label": "Ayarlar"}]) }}{% endblock %}
+{% block content %}
+{% call ui.page_header("Kampanya ayarları", subtitle=campaign.name) %}{% endcall %}
+{% if not editable %}
+  {{ ui.alert("Çalışan ya da bitmiş kampanyanın ayarları değiştirilemez. Değiştirmek için önce kampanyayı duraklatın.", tone="warning") }}
+  {{ ui.button("Kampanyaya dön", href=url_for("outreach.campaign", id=campaign.id), icon="arrow-left") }}
+{% else %}
+{% call ui.card() %}
+  <form method="post" class="stack" novalidate>
+    {{ form.hidden_tag() }}
+    {{ ui.field(form.name) }}
+    <div class="outreach-form-grid">
+      {{ ui.field(form.mail_account_id) }}
+      {{ ui.field(form.template_id) }}
+      {{ ui.field(form.batch_size) }}
+      {{ ui.field(form.interval_minutes) }}
+      {{ ui.field(form.start_at) }}
+    </div>
+    {% call ui.form_actions() %}
+      {{ ui.button("Kaydet", type="submit", variant="primary", icon="save") }}
+      {{ ui.button("Vazgeç", href=url_for("outreach.campaign", id=campaign.id), variant="ghost") }}
+    {% endcall %}
+  </form>
+{% endcall %}
+{% endif %}
+{% endblock %}

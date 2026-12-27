@@ -1,0 +1,7 @@
+{# HTMX isteklerine dönen hata parçası; bildirim alanına eklenir (HX-Retarget: #toast-region). #}
+{% import "components/ui.html" as ui %}
+<div class="toast-item toast-danger" role="alert" data-toast data-tone="danger">
+  {{ ui.icon("circle-x", class_="toast-icon") }}
+  <p class="toast-message"><strong>{{ title }}:</strong> {{ message }}</p>
+  <button type="button" class="btn btn-ghost btn-icon btn-sm" data-toast-close aria-label="Bildirimi kapat" title="Bildirimi kapat">{{ ui.icon("x") }}</button>
+</div>

@@ -1,0 +1,13 @@
+{# Veritabanı erişilemezken de çizilebilmesi için kullanıcıya ve gezinmeye dokunmayan sade düzen. #}
+{% extends "layouts/auth.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<section class="error-page" aria-labelledby="error-title">
+  <p class="error-code"><span aria-hidden="true">// </span>hata {{ status }}</p>
+  <h1 id="error-title">{{ title }}</h1>
+  <p class="error-message">{{ message }}</p>
+  <p class="error-actions"><a class="btn btn-primary" href="/">Ana sayfaya dön</a></p>
+</section>
+{% endblock %}

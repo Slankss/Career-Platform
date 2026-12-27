@@ -1,0 +1,93 @@
+{# Dışa aktarılan ZIP paketindeki tek başına açılan özet. Uygulama kabuğunu, betik ve dış kaynak kullanmaz;
+   bu yüzden layouts/app.html genişletilmez ve stil satır içidir (dosya çevrimdışı açılır). #}
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ application.title }}{% if application.company_label %} · {{ application.company_label }}{% endif %}</title>
+<style>
+  body { font-family: system-ui, sans-serif; line-height: 1.5; max-width: 46em; margin: 2em auto; padding: 0 1em; color: #1c1c1c; }
+  h1 { font-size: 1.5em; margin-bottom: 0; }
+  h2 { font-size: 1.15em; margin-top: 2em; border-bottom: 1px solid #ccc; padding-bottom: .25em; }
+  h3 { font-size: 1em; margin-top: 1.5em; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: .25em 1em; }
+  dt { font-weight: 600; }
+  dd { margin: 0; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; vertical-align: top; padding: .35em .5em; border-bottom: 1px solid #ddd; }
+  .text { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .muted { color: #555; }
+</style>
+</head>
+<body>
+<h1>{{ application.title }}</h1>
+{% if application.company_label %}<p class="muted">{{ application.company_label }}</p>{% endif %}
+
+<h2>Başvuru</h2>
+<dl>
+  <dt>Aşama</dt><dd>{{ status_meta("application_stage", application.stage).label }}</dd>
+  <dt>Kanal</dt><dd>{{ status_meta("channel", application.channel).label }}</dd>
+  <dt>Başvuru tarihi</dt><dd>{{ application.applied_at|dt("date") if application.applied_at else "—" }}</dd>
+  <dt>Konum</dt><dd>{{ application.location or "—" }}</dd>
+  <dt>Kaynak bağlantısı</dt><dd>{{ application.source_url or "—" }}</dd>
+  <dt>Ücret notu</dt><dd>{{ application.salary_note or "—" }}</dd>
+  <dt>Tavsiye eden kişi</dt><dd>{{ application.referrer or "—" }}</dd>
+  <dt>Sonraki adım</dt><dd>{{ application.next_action or "—" }}{% if application.next_action_at %} ({{ application.next_action_at|dt("date") }}){% endif %}</dd>
+</dl>
+{% if application.notes %}
+<h3>Notlar</h3>
+<p class="text">{{ application.notes }}</p>
+{% endif %}
+
+<h2>Mülakatlar</h2>
+{% if interviews %}
+<table>
+  <thead><tr><th scope="col">Tarih</th><th scope="col">Tür</th><th scope="col">Süre</th><th scope="col">Yer</th><th scope="col">Sonuç</th><th scope="col">Notlar</th></tr></thead>
+  <tbody>
+    {% for interview in interviews %}
+    <tr>
+      <td>{{ interview.scheduled_at|dt }}</td>
+      <td>{{ status_meta("interview_kind", interview.kind).label }}</td>
+      <td>{{ interview.duration_minutes }} dk</td>
+      <td>{{ interview.location or "—" }}</td>
+      <td>{{ status_meta("interview_outcome", interview.outcome).label }}</td>
+      <td class="text">{{ interview.notes or "—" }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">Mülakat kaydı yok.</p>
+{% endif %}
+
+<h2>Zaman çizelgesi</h2>
+{% if events %}
+<table>
+  <thead><tr><th scope="col">Zaman</th><th scope="col">Olay</th><th scope="col">Ayrıntı</th><th scope="col">Kaynak</th></tr></thead>
+  <tbody>
+    {% for event in events %}
+    <tr><td>{{ event.at|dt }}</td><td>{{ event.title }}</td><td class="text">{{ event.body or "" }}</td><td>{{ event.source or "" }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">Kayıt yok.</p>
+{% endif %}
+
+{% for snapshot in snapshots %}
+<h2>Başvuru anı arşivi · {{ snapshot.created_at|dt }}</h2>
+<dl>
+  <dt>Unvan</dt><dd>{{ snapshot.job_title or "—" }}</dd>
+  <dt>Şirket ya da kurum</dt><dd>{{ snapshot.company_name or "—" }}</dd>
+  <dt>İlan bağlantısı</dt><dd>{{ snapshot.job_url or "—" }}</dd>
+</dl>
+<h3>İlan metni</h3>
+<p class="text">{{ snapshot.job_description_text or "Kaydedilmedi." }}</p>
+<h3>Ön yazı</h3>
+<p class="text">{{ snapshot.cover_letter_text or "Kaydedilmedi." }}</p>
+<h3>Gönderilen CV</h3>
+<p class="text">{{ resume_texts.get(snapshot.id) or "Kaydedilmedi." }}</p>
+{% endfor %}
+</body>
+</html>

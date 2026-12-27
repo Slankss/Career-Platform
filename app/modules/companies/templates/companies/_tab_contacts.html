@@ -1,0 +1,86 @@
+{# Kişiler sekmesi: adres ekleme, önekle üretme ve toplu işlemli adres tablosu. #}
+{% import "components/ui.html" as ui %}
+{% set here = url_for("companies.detail", id=company.id, tab="contacts") %}
+
+<div class="grid-2">
+  {% call ui.card("Adres ekle") %}
+    <form method="post" action="{{ url_for('companies.contact_create', id=company.id) }}" novalidate>
+      {{ contact_form.hidden_tag() }}
+      {{ ui.field(contact_form.email, mono=True, attrs={"autocomplete": "off", "autocapitalize": "none", "spellcheck": "false"}) }}
+      <div class="grid-2">
+        {{ ui.field(contact_form.name) }}
+        {{ ui.field(contact_form.role) }}
+      </div>
+      {% call ui.form_actions() %}{{ ui.button("Ekle", type="submit", variant="primary", icon="plus") }}{% endcall %}
+    </form>
+  {% endcall %}
+
+  {% call ui.card("Adres üret", subtitle="Kurumun alan adı için genel adresler oluşturur") %}
+    {% if address_preview %}
+    <form method="post" action="{{ url_for('companies.contact_generate', id=company.id) }}">
+      {{ ui.csrf() }}
+      <fieldset class="field field-group">
+        <legend class="field-label">Oluşturulacak adresleri seçin</legend>
+        {% for prefix, address, taken in address_preview %}
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="prefixes" value="{{ prefix }}" id="gen-{{ loop.index }}"{% if taken %} disabled{% endif %}>
+          <label class="form-check-label" for="gen-{{ loop.index }}"><span class="mono">{{ address }}</span>{% if taken %} <span class="text-muted">(zaten kayıtlı)</span>{% endif %}</label>
+        </div>
+        {% endfor %}
+        <p class="field-help">Bu adreslerin var olduğu bilinmez; göndermeden önce doğrulayın. <a href="{{ url_for('companies.prefixes') }}">Önekleri düzenle</a></p>
+      </fieldset>
+      {% call ui.form_actions() %}{{ ui.button("Seçilenleri oluştur", type="submit", icon="wand-sparkles") }}{% endcall %}
+    </form>
+    {% elif not company.domain %}
+    <p class="text-muted">Adres üretmek için şirketin web sitesini girin. Genel e-posta sağlayıcılarının alan adları (gmail.com gibi) için adres üretilmez.</p>
+    {{ ui.button("Web sitesini ekle", href=url_for("companies.edit", id=company.id), icon="pencil", size="sm") }}
+    {% else %}
+    <p class="text-muted">Tanımlı adres öneki yok. <a href="{{ url_for('companies.prefixes') }}">Adres önekleri</a> sayfasından ekleyebilirsiniz.</p>
+    {% endif %}
+  {% endcall %}
+</div>
+
+{% if page.total %}
+<form method="post" action="{{ url_for('companies.contacts_bulk') }}" data-select-scope>
+  {{ ui.csrf() }}
+  <input type="hidden" name="next" value="{{ here }}">
+  {% call ui.data_table([
+      "E-posta",
+      {"label": "Ad soyad", "low": True},
+      {"label": "Görev", "low": True},
+      "Doğrulama",
+      "Durum",
+      {"label": "Eylemler", "hidden": True},
+    ], caption=company.name ~ " kişileri", selectable=True) %}
+    {% for contact in page %}
+    <tr>
+      {{ ui.row_select(contact.id, contact.email) }}
+      <td class="cell-primary mono"><a href="{{ url_for('companies.contact_edit', id=contact.id) }}" data-shortcut-row="e">{{ contact.email }}</a></td>
+      <td class="col-low">{{ contact.name or "—" }}</td>
+      <td class="col-low">{{ contact.role or "—" }}</td>
+      <td>{{ ui.status_chip("verify", contact.verify_status.value) }}</td>
+      <td>{% if contact.is_enabled %}<span class="text-muted">Gönderime açık</span>{% else %}{{ ui.status_chip("message", "disabled", label="Gönderime kapalı") }}{% endif %}</td>
+      <td class="cell-actions">
+        {# Düğme tablonun dışındaki ayrı forma bağlıdır: iç içe form olmaz ve toplu işlem formunun
+           varsayılan (Enter ile tetiklenen) düğmesi olmaz. #}
+        {{ ui.button(("Gönderime kapat: " if contact.is_enabled else "Gönderime aç: ") ~ contact.email, type="submit", icon="circle-slash" if contact.is_enabled else "circle-check", icon_only=True, variant="ghost", size="sm", attrs={"form": "contact-toggle-form", "formaction": url_for("companies.contact_toggle", id=contact.id)}) }}
+        {{ ui.button("Düzenle: " ~ contact.email, href=url_for("companies.contact_edit", id=contact.id), icon="pencil", icon_only=True, variant="ghost", size="sm") }}
+      </td>
+    </tr>
+    {% endfor %}
+  {% endcall %}
+  {% call ui.bulk_bar(noun="adres") %}
+    {{ ui.button("Gönderime aç", type="submit", size="sm", icon="circle-check", attrs={"name": "action", "value": "enable"}) }}
+    {{ ui.button("Gönderime kapat", type="submit", size="sm", icon="circle-slash", attrs={"name": "action", "value": "disable"}) }}
+    {{ ui.button("Doğrula", type="submit", size="sm", icon="mail-check", attrs={"name": "action", "value": "verify", "data-confirm": "{count} adres doğrulama servisine (Zeruh) gönderilecek.", "data-confirm-title": "Adresleri doğrula", "data-confirm-label": "Doğrula"}) }}
+    {{ ui.button("Sil", type="submit", variant="danger", size="sm", icon="trash-2", attrs={"name": "action", "value": "delete", "data-confirm": "{count} adres kalıcı olarak silinecek. Gönderim geçmişi korunur.", "data-confirm-title": "Adresleri sil", "data-confirm-label": "Sil", "data-confirm-danger": ""}) }}
+  {% endcall %}
+</form>
+<form method="post" id="contact-toggle-form">
+  {{ ui.csrf() }}
+  <input type="hidden" name="next" value="{{ here }}">
+</form>
+{{ ui.pagination(page) }}
+{% else %}
+{{ ui.empty_state("Bu şirket için adres yok", "Yukarıdan bir adres ekleyin ya da alan adı için genel adresler üretin.", icon="contact", compact=True) }}
+{% endif %}

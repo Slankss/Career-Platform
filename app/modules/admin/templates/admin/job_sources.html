@@ -1,0 +1,84 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}İlan kaynakları · Yönetim{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/admin.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Yönetim", "href": url_for("admin.index")}, {"label": "İlan kaynakları"}]) }}{% endblock %}
+{% block actions %}{% if endpoint_exists("jobs.sources") %}{{ ui.button("Kaynakları aç", href=url_for("jobs.sources"), icon="rss") }}{% endif %}{% endblock %}
+
+{% block content %}
+{% call ui.page_header("İlan kaynakları", subtitle="Ortak ilan kataloğunu besleyen kaynakların anahtarları ve son çalışma durumları.") %}{% endcall %}
+
+<h2>Anahtarlar</h2>
+<p class="text-secondary">Anahtarlar şifreli saklanır ve bir daha gösterilmez; yalnız son dört karakteri görünür. Gizli bir alanı boş bırakırsanız kayıtlı değer korunur.</p>
+
+{% if keys %}
+<div class="grid-2">
+  {% for source in keys %}
+  {% set kv_rows = [] %}
+  {% for item in source.fields %}
+    {% set _ = kv_rows.append({"key": item.key,"value": item.display, "secret": item.secret and item.display, "hint": item.label ~ ("" if item.required else " (isteğe bağlı)")}) %}
+  {% endfor %}
+  {% set state_chip %}{% if source.unreadable %}{{ ui.chip("Okunamıyor", tone="red", icon="triangle-alert") }}{% elif source.configured %}{{ ui.chip("Kayıtlı", tone="green", icon="circle-check") }}{% else %}{{ ui.chip("Ayarlanmadı", tone="gray", icon="circle-dashed") }}{% endif %}{% endset %}
+  {% call ui.card(source.label, subtitle=source.service, actions=state_chip, id="kaynak-" ~ source.name, level=3) %}
+    {% if source.unreadable %}
+      {{ ui.alert("Kayıtlı anahtar çözülemedi (uygulama anahtarı değişmiş olabilir). Yeniden girin.", tone="danger", role="alert") }}
+    {% endif %}
+    {{ ui.key_value(kv_rows, label=source.label ~ " ayarları") }}
+    <form method="post" action="{{ url_for('admin.job_source_key', name=source.name) }}" class="admin-key-form" autocomplete="off" novalidate>
+      {{ ui.csrf() }}
+      {% for item in source.fields %}
+      {% set field_id = "field-" ~ source.name ~ "-" ~ item.name %}
+      <div class="field">
+        <label class="field-label" for="{{ field_id }}">{{ item.label }}{% if item.required %} <span class="field-required">(zorunlu)</span>{% endif %}</label>
+        <input type="{{ 'password' if item.secret else 'text' }}" class="form-control mono" id="{{ field_id }}" name="field-{{ item.name }}"
+               value="{{ '' if item.secret else item.display }}" maxlength="500" autocomplete="{{ 'new-password' if item.secret else 'off' }}"
+               {% if item.help or item.secret %}aria-describedby="{{ field_id }}-help"{% endif %}>
+        {% if item.help or item.secret %}
+        <p class="field-help" id="{{ field_id }}-help">{{ item.help }}{% if item.secret %} {{ "Değiştirmek için yeni değeri yazın." if item.display else "" }}{% endif %}</p>
+        {% endif %}
+      </div>
+      {% endfor %}
+      {% call ui.form_actions() %}
+        {{ ui.button("Kaydet", type="submit", variant="primary", icon="save") }}
+        {% if source.configured or source.unreadable %}
+          {{ ui.spacer() }}
+          {{ ui.button("Anahtarı sil", type="submit", variant="danger", icon="trash-2",
+                       attrs={"formaction": url_for("admin.job_source_key_delete", name=source.name),
+                              "data-confirm": source.label ~ " için kayıtlı 1 anahtar silinecek; bu kaynaktan ilan çekilemez.",
+                              "data-confirm-title": "Anahtarı sil", "data-confirm-label": "Sil", "data-confirm-danger": ""}) }}
+        {% endif %}
+      {% endcall %}
+    </form>
+  {% endcall %}
+  {% endfor %}
+</div>
+{% else %}
+  {{ ui.empty_state("Anahtar isteyen kaynak yok", "Kayıtlı ilan kaynaklarının hiçbiri anahtar kullanmıyor.", icon="key", compact=True) }}
+{% endif %}
+
+<h2>Kaynak durumu</h2>
+{% if states %}
+  {% call ui.data_table([{"label": "Kaynak"}, "Durum", {"label": "Son çalışma", "low": True}, {"label": "Sonuç", "low": True}, {"label": "Çekilen ilan", "numeric": True}], caption="Kaynakların son çalışma durumu") %}
+    {% for row in states %}
+    <tr>
+      <td class="cell-primary">{{ row.label }} <span class="mono text-muted">{{ row.name }}</span>{% if row.needs_key %} {{ ui.icon("key", label="Anahtar ister", size="sm") }}{% endif %}</td>
+      <td>
+        {% if not row.state %}{{ ui.chip("Henüz çalışmadı", tone="gray", icon="circle-dashed") }}
+        {% elif row.state.enabled %}{{ ui.chip("Açık", tone="green", icon="circle-check") }}
+        {% else %}{{ ui.chip("Kapalı", tone="gray", icon="ban") }}{% endif %}
+      </td>
+      <td class="col-low">{% if row.state and row.state.last_run_at %}{{ ui.time(row.state.last_run_at) }}{% else %}—{% endif %}</td>
+      <td class="col-low">
+        {% if row.state and row.state.last_error %}{{ ui.icon("triangle-alert", label="Hata", size="sm") }} <span class="mono">{{ row.state.last_error|truncate(120) }}</span>
+        {% elif row.state and row.state.last_status %}<span class="mono">{{ row.state.last_status }}</span>
+        {% else %}—{% endif %}
+      </td>
+      <td class="num">{{ (row.state.fetched_count if row.state else 0)|number }}</td>
+    </tr>
+    {% endfor %}
+  {% endcall %}
+{% else %}
+  {{ ui.empty_state("Kayıtlı ilan kaynağı yok", "Kaynaklar yüklendiğinde durumları burada görünür.", icon="rss", compact=True) }}
+{% endif %}
+{% endblock %}

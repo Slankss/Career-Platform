@@ -1,0 +1,5 @@
+{# Şirket adı alanları için öneri listesi (`list="sirket-adlari"`). Değişken: company_names (kullanıcının şirketleri).
+   Liste yalnız öneridir: alan serbest metin kabul etmeye devam eder. #}
+<datalist id="sirket-adlari">
+  {% for name in company_names or [] %}<option value="{{ name }}">{% endfor %}
+</datalist>

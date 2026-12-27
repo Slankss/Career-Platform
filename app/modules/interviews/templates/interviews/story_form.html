@@ -1,0 +1,35 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% set heading = "Hikâyeyi düzenle" if story else "Yeni STAR hikâyesi" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/interviews.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Mülakat", "href": url_for("interviews.index")}, {"label": "STAR hikâyeleri", "href": url_for("interviews.stories")}, {"label": heading}]) }}{% endblock %}
+{% block content %}
+{% call ui.page_header(heading, subtitle="Gerçek bir deneyiminizi yazın. Kişi ve kurum adlarını gerekmedikçe vermeyin.") %}{% endcall %}
+{% if story and linked %}
+  {{ ui.alert("Bu hikâye " ~ linked ~ " soruya bağlı; yaptığınız değişiklik o sorularda da görünür.", tone="info", icon="link") }}
+{% endif %}
+<form method="post" novalidate class="stack">
+  {{ form.hidden_tag() }}
+  {% call ui.card("Hikâye") %}
+    {{ ui.field(form.title, attrs={"autofocus": True, "placeholder": "ör. Geciken teslimatı toparlamak"}) }}
+    {{ ui.field(form.tags, attrs={"placeholder": "ör. Takım çalışması, Problem çözme"}) }}
+    <div class="iv-tag-suggestions">
+      <span class="text-secondary">Sık sorulan yetkinlikler:</span>
+      {% for name in suggested_tags %}
+      {{ ui.button(name, variant="ghost", size="sm", attrs={"data-tag-add": name, "data-tag-target": "#" ~ form.tags.id, "aria-label": "Yetkinlik ekle: " ~ name}) }}
+      {% endfor %}
+    </div>
+  {% endcall %}
+  {% call ui.card("Dört adım", subtitle="Kısa tutun: görüşmede bir hikâye iki dakikayı geçmemeli.") %}
+    {% for key, label, help in parts %}
+      {{ ui.field(form[key], attrs={"rows": 4}, help=help) }}
+    {% endfor %}
+  {% endcall %}
+  {% call ui.form_actions() %}
+    {{ ui.button("Kaydet", type="submit", variant="primary", attrs={"data-shortcut": "save"}) }}
+    {{ ui.button("Vazgeç", href=url_for("interviews.stories"), variant="ghost") }}
+  {% endcall %}
+</form>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/modules/interviews.js') }}"></script>{% endblock %}

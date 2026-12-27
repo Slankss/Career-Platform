@@ -1,0 +1,114 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "jobs/_macros.html" as jm with context %}
+
+{% block title %}{% if company %}{{ company.name }} ilanları{% else %}İlanlar{% endif %}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/jobs.css') }}">{% endblock %}
+
+{% block breadcrumb %}
+{% if company %}{{ ui.breadcrumb([{"label": "İlanlar", "href": url_for("jobs.index")}, {"label": company.name}]) }}
+{% else %}{{ ui.breadcrumb([{"label": "İlanlar"}]) }}{% endif %}
+{% endblock %}
+
+{% block actions %}
+{{ ui.button("İlan ekle", href=url_for("jobs.new"), variant="primary", icon="plus", attrs={"data-shortcut": "n"}) }}
+{% endblock %}
+
+{% macro option(value, label, current) -%}
+<option value="{{ value }}"{% if current == value|string %} selected{% endif %}>{{ label }}</option>
+{%- endmacro %}
+
+{% block content %}
+{{ ui.page_header("İlanlar", subtitle="Ortak ilan kataloğu ve sizin eklediğiniz ilanlar") }}
+
+{% if opened_search %}
+{% call ui.alert(tone="info", title="Kayıtlı arama: " ~ opened_search.name, icon="search") %}
+  <span class="cluster">
+    {% if opened_search.user_id != current_user.id %}<span>Başka bir kullanıcının yayınladığı arama.</span>{% endif %}
+    {{ ui.publish_button("saved_search", opened_search, next=request.full_path, confirm_message=jm.publish_search_message) }}
+  </span>
+{% endcall %}
+{% endif %}
+
+{% if company %}
+<p class="cluster jb-active-filters">
+  {{ ui.chip(company.name ~ " ilanları", icon="building-2", tone="blue") }}
+  {{ ui.button("Tüm kurumlar", href=url_for("jobs.index", **params.args()), variant="ghost", size="sm", icon="x") }}
+</p>
+{% endif %}
+
+{% set quick = [] %}
+{% for item in quick_searches %}{% set _ = quick.append({"label": item.name, "href": url_for("jobs.search_open", id=item.id), "icon": "search", "active": opened_search and opened_search.id == item.id}) %}{% endfor %}
+
+{% call ui.filter_bar(q=params.q, placeholder="Unvan, kurum ya da ilan metninde ara; süzgeç yazın", label="İlan ara", syntax_hint=syntax_hint, chips=quick, active=params.selected|length) %}
+  {% if company %}<input type="hidden" name="company_id" value="{{ company.id }}">{% endif %}
+  <div class="cluster jb-filters">
+    <select name="workplace" class="form-select" aria-label="Çalışma biçimi" data-autosubmit>
+      <option value="">Çalışma biçimi: tümü</option>
+      {% for value, label in status_choices("workplace") if value != "unknown" %}{{ option(value, label, params.selected.workplace) }}{% endfor %}
+    </select>
+    <select name="seniority" class="form-select" aria-label="Kıdem" data-autosubmit>
+      <option value="">Kıdem: tümü</option>
+      {% for value, label in status_choices("seniority") %}{{ option(value, label, params.selected.seniority) }}{% endfor %}
+    </select>
+    <select name="employment" class="form-select" aria-label="Çalışma türü" data-autosubmit>
+      <option value="">Tür: tümü</option>
+      {% for value, label in status_choices("employment_type") %}{{ option(value, label, params.selected.employment) }}{% endfor %}
+    </select>
+    <select name="days" class="form-select" aria-label="Yayın tarihi" data-autosubmit>
+      <option value="">Tarih: tümü</option>
+      {% for value in day_choices %}{{ option(value, "Son " ~ value ~ " gün", params.selected.days) }}{% endfor %}
+    </select>
+    {% if sources %}
+    <select name="source" class="form-select" aria-label="Kaynak" data-autosubmit>
+      <option value="">Kaynak: tümü</option>
+      {% for value, label in sources %}{{ option(value, label, params.selected.source) }}{% endfor %}
+    </select>
+    {% endif %}
+    <select name="sort" class="form-select" aria-label="Sıralama" data-autosubmit>
+      {% for value, label in sorts.items() %}{{ option(value, "Sırala: " ~ label, params.sort) }}{% endfor %}
+    </select>
+    <label class="form-check jb-check"><input type="checkbox" class="form-check-input" name="tr" value="1"{% if params.selected.tr %} checked{% endif %} data-autosubmit> <span>Türkiye'den başvurulabilir</span></label>
+    <label class="form-check jb-check"><input type="checkbox" class="form-check-input" name="salary" value="1"{% if params.selected.salary %} checked{% endif %} data-autosubmit> <span>Maaş belirtilmiş</span></label>
+  </div>
+{% endcall %}
+
+{% if params.invalid %}
+  {{ ui.alert("Şu süzgeçler anlaşılamadı ve uygulanmadı: " ~ params.invalid|join(", ") ~ ". Örnek yazım arama kutusunun altındadır.", tone="warning", title="Geçersiz süzgeç") }}
+{% endif %}
+
+{% if params.is_filtered %}
+<div class="cluster jb-active-filters" aria-label="Etkin süzgeçler">
+  <span class="text-muted">{{ page.total|number }} sonuç</span>
+  {% for condition in params.conditions %}{{ ui.chip(condition.token, mono=True, icon="filter") }}{% endfor %}
+  {{ ui.button("Aramayı kaydet", variant="secondary", size="sm", icon="bookmark", attrs={"data-dialog-open": "save-search"}) }}
+  {{ ui.button("Süzgeçleri temizle", href=url_for("jobs.index"), variant="ghost", size="sm", icon="x") }}
+</div>
+{% endif %}
+
+{% if page.total %}
+  {{ jm.pool_note(pool_limited, pool_size) }}
+  {{ jm.job_table(page, states, matches, source_label, show_match=(params.sort == "match")) }}
+  {{ ui.pagination(page) }}
+{% elif params.is_filtered or company %}
+  {{ ui.empty_state("Süzgece uyan ilan yok", "Arama metnini ya da süzgeçleri değiştirin. Kapanan ilanları da görmek için durum:hepsi yazın.", icon="search", action_label="Süzgeçleri temizle", action_href=url_for("jobs.index"), action_icon="x") }}
+{% else %}
+  {% call ui.empty_state("Katalogda henüz ilan yok", "İlanlar kaynaklardan belirli aralıklarla çekilir. Beklemeden bir ilanı kendiniz ekleyebilir ya da kaynakların durumuna bakabilirsiniz.", icon="briefcase", action_label="İlan ekle", action_href=url_for("jobs.new")) %}
+    {{ ui.button("Kaynaklara bak", href=url_for("jobs.sources"), icon="rss") }}
+  {% endcall %}
+{% endif %}
+
+{% call ui.modal("save-search", "Aramayı kaydet") %}
+<form method="post" action="{{ url_for('jobs.search_create') }}" novalidate>
+  {{ save_form.hidden_tag() }}
+  {% for key, value in params.args().items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+  {{ ui.field(save_form.name, attrs={"placeholder": "Örnek: İstanbul, uzaktan"}) }}
+  {{ ui.field(save_form.notify, switch=True) }}
+  <p class="field-help">Kaydedilecek sorgu: <code>{% for condition in params.conditions %}{{ condition.token }} {% endfor %}</code></p>
+  {% call ui.form_actions() %}
+    {{ ui.button("Kaydet", type="submit", variant="primary") }}
+    {{ ui.button("Vazgeç", variant="ghost", attrs={"data-dialog-close": ""}) }}
+  {% endcall %}
+</form>
+{% endcall %}
+{% endblock %}

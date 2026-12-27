@@ -1,0 +1,42 @@
+{
+  "jobs": [
+    {
+      "id": 4011001,
+      "title": "Kıdemli Muhasebe Uzmanı",
+      "absolute_url": "https://boards.greenhouse.io/ornekas/jobs/4011001",
+      "company_name": "Örnek A.Ş.",
+      "location": {"name": "İstanbul, Türkiye"},
+      "updated_at": "2026-12-10T09:30:00-05:00",
+      "first_published": "2026-12-01T08:00:00+03:00",
+      "application_deadline": "2027-01-31T23:59:59+03:00",
+      "requisition_id": "FIN-12",
+      "content": "&lt;h2&gt;Görev tanımı&lt;/h2&gt;&lt;p&gt;Aylık kapanışları yürütür, &lt;strong&gt;Excel&lt;/strong&gt; ve SAP kullanır.&lt;/p&gt;&lt;script&gt;alert(1)&lt;/script&gt;&lt;img src=\"https://izleme.example/p.gif\"&gt;",
+      "departments": [{"id": 1, "name": "Finans"}],
+      "offices": [{"id": 9, "name": "İstanbul"}]
+    },
+    {
+      "id": 4011002,
+      "title": "Customer Support Specialist (Remote)",
+      "absolute_url": "https://boards.greenhouse.io/ornekas/jobs/4011002",
+      "location": {"name": "Remote - US only"},
+      "updated_at": "2026-12-12T10:00:00Z",
+      "content": "&lt;p&gt;Answer customer questions by phone and e-mail.&lt;/p&gt;",
+      "departments": [{"id": 2, "name": "Support"}, "bozuk"],
+      "offices": null
+    },
+    {
+      "id": 4011003,
+      "title": "",
+      "absolute_url": "https://boards.greenhouse.io/ornekas/jobs/4011003",
+      "location": {"name": "Ankara"}
+    },
+    {
+      "id": 4011004,
+      "title": "Depo Sorumlusu",
+      "absolute_url": "javascript:alert(1)",
+      "location": "Ankara"
+    },
+    "ilan değil"
+  ],
+  "meta": {"total": 5}
+}

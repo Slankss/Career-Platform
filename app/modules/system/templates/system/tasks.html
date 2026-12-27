@@ -1,0 +1,26 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Arka plan işleri{% endblock %}
+
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Arka plan işleri"}]) }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header("Arka plan işleri", subtitle="Doğrulama, içe aktarma ve gönderim gibi uzun süren işlerin kaydı.") }}
+{% if page.items %}
+{% call ui.data_table(["İş", "Durum", {"label": "İlerleme", "numeric": True}, "Başlangıç", {"label": "Süre", "numeric": True, "low": True}], caption="Arka plan işleri") %}
+  {% for run in page.items %}
+  <tr>
+    <td class="cell-primary"><a href="{{ url_for('system.task_detail', run_id=run.id) }}">{{ run.title }}</a> <span class="mono text-muted">{{ run.kind }}</span></td>
+    <td>{{ ui.status_chip("task", run.status) }}</td>
+    <td class="num">{% if run.progress_total %}{{ run.progress_current|number }} / {{ run.progress_total|number }}{% else %}—{% endif %}</td>
+    <td>{{ ui.time(run.created_at) }}</td>
+    <td class="num col-low">{% if run.duration_seconds is not none %}{{ run.duration_seconds|number(1) }} sn{% else %}—{% endif %}</td>
+  </tr>
+  {% endfor %}
+{% endcall %}
+{{ ui.pagination(page) }}
+{% else %}
+{{ ui.empty_state("Henüz iş yok", "Doğrulama, içe aktarma ya da gönderim gibi uzun süren işler burada listelenir.", icon="terminal") }}
+{% endif %}
+{% endblock %}

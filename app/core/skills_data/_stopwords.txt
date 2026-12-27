@@ -1,0 +1,39 @@
+# Anahtar sözcük çıkarımında atlanan sözcükler (boşlukla ayrılır; karşılaştırma katlanmış metinle yapılır).
+
+# Türkçe
+acaba ama ancak arada artık aslında ayrıca az bana bazı belki ben beni benim beri bile bir biraz birçok biri birkaç birlikte
+biz bize bizi bizim böyle böylece bu buna bunda bundan bunlar bunları bunların bunu bunun burada çok çünkü da daha dahi dahil
+de defa değil diğer diye dolayı dolayısıyla doğru eden eder ederek edilen edilir edilmesi en etmek etti ettiği fakat falan filan
+gene gereği gerek gibi göre hale halen hangi hani hatta hem henüz hep hepsi her herhangi herkes hiç hiçbir için ile ilgili ise işte
+itibaren iyi kadar karşı kendi kendine kendini ki kim kime kimi kimse madem mi mı mu mü nasıl ne neden nedenle nerede nereye
+nesi neyse niçin niye olan olarak oldu olduğu olduğunu olmak olması olmayan olmaz olsa olsun olup olur olursa oluyor ona
+ondan onlar onları onların onu onun orada oysa öyle önce ötürü pek rağmen sadece sanki şayet şey şeyler şimdi şöyle şu şuna
+şunu tarafından tüm tümü üzere üzerinde üzerine var vardır ve veya veyahut ya yani yapan yapar yapılan yapmak yaptı yaptığı
+yine yoksa yok zaten zira içinde içinden arasında altında yanı sıra birlikte bağlı ait olan olacak olabilir edecek edebilecek
+yer alan almak alacak vermek verecek sağlamak sağlayan sağlayacak yapacak yapabilecek olmalı etmeli gerekli gerekmektedir
+
+# Türkçe ilan kalıpları
+aranan aranıyor aday adaylar adayların aramıza arıyoruz başvuru başvurular başvurabilir bekliyoruz bilgi bilgisi bilgisine
+bölüm bölümü bölümünden bölümlerinden çalışacak çalışma çalışmak çalışan deneyim deneyimi deneyimli deneyimine deneyime
+dönem düzeyde ekip ekibimize ekibimizde en az firma firmamız genel görev görevi görevler gün hakkında hakim iş ilan ilanı
+ilgili imkan istekli iyi kariyer katılacak konusunda konularında mezun mezunu nitelikler olmak olan olarak pozisyon pozisyonu
+pozisyonda sahip sahibi sorumluluk sorumluluklar şirket şirketimiz şirketimizin takım tanım tanımı tecrübe tecrübeli tecrübesi
+tercih tercihen tercihan uzman uzmanı üniversite üniversitelerin yapabilecek yetkin yetkinlik yıl yıllık yılı yılda yönetici
+yeni müşteri müşterilerimiz olanak sunuyoruz lütfen detaylı ilgili birim departman lisans fakülte mühendisliği tamamlamış
+askerlik erkek kadın ikamet eden edebilecek engeli bulunmayan
+içi sebebi hakimiyet hakimiyeti kurallarına hazırlama düzenine sağlayabilecek arkadaşı arkadaşları gösteren
+
+# English
+a about above after again against all also am an and any are as at be because been before being below between both but by can
+could did do does doing don down during each few for from further had has have having he her here hers herself him himself his
+how i if in into is it its itself just me more most my myself no nor not now of off on once only or other our ours ourselves out
+over own same she should so some such than that the their theirs them themselves then there these they this those through to too
+under until up very was we were what when where which while who whom why will with would you your yours yourself yourselves
+may might must shall within without across per via etc including include includes well new one two three
+
+# English posting boilerplate
+ability able applicant applicants apply candidate candidates company degree desired duties employer employment environment
+equal excellent experience experienced good great help ideal including job join knowledge looking minimum must opportunity
+opportunities plus position preferred qualifications required requirement requirements responsibilities responsibility
+role salary skills strong team teams understanding using work working years year like make need needs offer part time full
+ensure provide support related relevant based level high highly will

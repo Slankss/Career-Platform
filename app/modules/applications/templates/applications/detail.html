@@ -1,0 +1,222 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% block title %}{{ application.title }}{% if application.company_label %} · {{ application.company_label }}{% endif %}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/applications.css') }}">{% endblock %}
+{% block breadcrumb %}
+  {{ ui.breadcrumb([{"label": "Başvurular", "href": url_for("applications.index")}, {"label": application.title}]) }}
+{% endblock %}
+{% block actions %}
+  {% set here = url_for("applications.detail", id=application.id) %}
+  {% if move_targets %}
+  {% call ui.dropdown("Taşı", icon="arrow-right", variant="secondary") %}
+    {% for value, label in move_targets %}
+    <li>
+      <form method="post" action="{{ url_for('applications.move', id=application.id) }}">
+        {{ ui.csrf() }}
+        <input type="hidden" name="stage" value="{{ value }}">
+        <button type="submit" class="dropdown-item">{{ ui.icon(status_meta("application_stage", value).icon) }}<span>{{ label }}</span></button>
+      </form>
+    </li>
+    {% endfor %}
+  {% endcall %}
+  {% endif %}
+  {% set more = [] %}
+  {% if application.is_archived %}
+    {% set _ = more.append({"label": "Arşivden çıkar", "post": url_for("applications.unarchive", id=application.id), "icon": "archive-restore"}) %}
+  {% else %}
+    {% set _ = more.append({"label": "Arşive taşı", "post": url_for("applications.archive_one", id=application.id), "icon": "archive"}) %}
+  {% endif %}
+  {% set _ = more.append({"label": "Şu anki halini arşivle", "post": url_for("applications.snapshot_create", id=application.id), "icon": "file-check",
+                          "confirm": "İlan metni, bağlı CV sürümü ve ön yazı şu anki haliyle dondurulup 1 arşiv kaydı oluşturulacak."}) %}
+  {% set _ = more.append({"label": "Paket olarak indir (ZIP)", "href": url_for("applications.export_bundle", id=application.id), "icon": "download"}) %}
+  {% set _ = more.append({"divider": True}) %}
+  {% set _ = more.append({"label": "Başvuruyu sil", "post": url_for("applications.delete", id=application.id), "icon": "trash-2", "danger": True,
+                          "confirm": "Bu başvuru; " ~ delete_counts.events ~ " zaman çizelgesi kaydı, " ~ delete_counts.interviews ~ " mülakat, " ~ delete_counts.snapshots ~ " arşiv kaydı ve " ~ delete_counts.reminders ~ " hatırlatmasıyla birlikte kalıcı olarak silinecek. Bu işlem geri alınamaz."}) %}
+  {{ ui.dropdown("Diğer eylemler", more, icon="ellipsis", icon_only=True) }}
+  {{ ui.button("Düzenle", href=url_for("applications.edit", id=application.id), variant="primary", icon="pencil", attrs={"data-shortcut": "e"}) }}
+{% endblock %}
+{% block content %}
+{% set here = url_for("applications.detail", id=application.id) %}
+{% call ui.page_header(application.title, subtitle=application.company_label or None, overline="Başvuru") %}{% endcall %}
+
+<div class="cluster app-chips">
+  {{ ui.status_chip("application_stage", application.stage) }}
+  {{ ui.status_chip("channel", application.channel) }}
+  {% if application.is_archived %}{{ ui.chip("Arşivde", icon="archive") }}{% endif %}
+  <span class="text-secondary">Bu aşamada: {{ ui.time(application.stage_changed_at) }}</span>
+</div>
+
+{{ ui.pipeline(pipeline, current=pipeline_stage, outcome=pipeline_outcome, label="Başvuru aşamaları") }}
+
+{% if suggest_no_response %}
+  {% call ui.alert(tone="warning", title="Uzun süredir yanıt yok") %}
+    <p>Bu başvuru için bir süredir haber gelmedi. İsterseniz «Yanıt yok» olarak işaretleyin; yanıt gelirse yeniden ilerletebilirsiniz.</p>
+    <form method="post" action="{{ url_for('applications.move', id=application.id) }}">
+      {{ ui.csrf() }}
+      <input type="hidden" name="stage" value="no_response">
+      {{ ui.button("«Yanıt yok» olarak işaretle", type="submit", size="sm", icon="hourglass") }}
+    </form>
+  {% endcall %}
+{% endif %}
+
+<div class="app-detail">
+  <div class="stack app-main">
+    {% call ui.card("Zaman çizelgesi", id="zaman-cizelgesi") %}
+      <form method="post" action="{{ url_for('applications.note', id=application.id) }}" class="note-form">
+        {{ note_form.hidden_tag() }}
+        {{ ui.field(note_form.text, label="Not ekle", attrs={"rows": 2, "placeholder": "Görüşmeden aklınızda kalan, sorulan soru, verilen söz…"}) }}
+        {{ ui.button("Notu ekle", type="submit", size="sm", icon="sticky-note") }}
+      </form>
+      {% if events %}
+        {{ ui.timeline(events, label="Başvurunun zaman çizelgesi") }}
+      {% else %}
+        {{ ui.empty_state("Henüz kayıt yok", "Aşama değişimleri, notlar, e-postalar ve mülakatlar burada sıralanır.", icon="history", compact=True) }}
+      {% endif %}
+    {% endcall %}
+
+    {% if application.notes %}
+    {% call ui.card("Notlar") %}
+      <div class="prose app-notes">{{ application.notes }}</div>
+    {% endcall %}
+    {% endif %}
+  </div>
+
+  <div class="stack app-side">
+    {% set next_actions %}{{ ui.button("Düzenle", href=url_for("applications.edit", id=application.id), variant="ghost", size="sm") }}{% endset %}
+    {% call ui.card("Sonraki adım", actions=next_actions) %}
+      {% if application.next_action or application.next_action_at %}
+        {% set overdue = application.next_action_at and application.next_action_at < now %}
+        <p class="app-next{% if overdue %} is-overdue{% endif %}">
+          {% if overdue %}{{ ui.icon("triangle-alert", label="Gecikti", size="sm") }}{% endif %}
+          <span>{{ application.next_action or "Sonraki adım" }}</span>
+          {% if application.next_action_at %}<span class="mono">{{ application.next_action_at|dt("date") }}</span>{% endif %}
+        </p>
+      {% else %}
+        <p class="text-muted">Sıradaki işi yazarsanız panoda kartın üzerinde görünür.</p>
+      {% endif %}
+    {% endcall %}
+
+    {% call ui.card("Bilgiler") %}
+      {% set rows = [] %}
+      {% set _ = rows.append({"label": "Şirket ya da kurum", "value": application.company_label, "href": links.company}) %}
+      {# `job` görünürlük süzgecinden geçmiş ilandır (service.visible_job); ilişki doğrudan okunmaz. #}
+      {% if job %}{% set _ = rows.append({"label": "İlan", "value": job.title, "href": links.job}) %}{% endif %}
+      {% set _ = rows.append(("Konum", application.location)) %}
+      {% set _ = rows.append(("Başvuru tarihi", application.applied_at|dt("date") if application.applied_at else "")) %}
+      {% set _ = rows.append(("Ücret notu", application.salary_note)) %}
+      {% set _ = rows.append(("Tavsiye eden kişi", application.referrer)) %}
+      {{ ui.meta_list(rows) }}
+      {% if application.source_url %}
+      <p class="app-source">{{ ui.icon("external-link", size="sm") }}
+        <a class="mono" href="{{ application.source_url }}" target="_blank" rel="noopener noreferrer">{{ application.source_url|truncate(60, True, "…") }}</a>
+        <span class="visually-hidden">(yeni sekmede açılır)</span></p>
+      {% endif %}
+    {% endcall %}
+
+    {% call ui.card("Belgeler", subtitle="Bu başvuruyla gönderilenler") %}
+      <ul class="list-rows app-docs">
+        <li>{{ ui.icon("file-text") }}
+          {% if resume_version %}
+            <span>{% if links.resume %}<a href="{{ links.resume }}">{{ resume_version.resume.name }}</a>{% else %}{{ resume_version.resume.name }}{% endif %}
+              {% set version_label = resume_version.label or ("sürüm " ~ resume_version.id) %}
+              {% if links.resume_version %}<a class="mono" href="{{ links.resume_version }}">{{ version_label }}</a>
+              {% else %}<span class="mono text-secondary">{{ version_label }}</span>{% endif %}</span>
+          {% else %}<span class="text-muted">CV sürümü seçilmedi</span>{% endif %}
+        </li>
+        <li>{{ ui.icon("file-signature") }}
+          {% if cover_letter %}
+            <span>{% if links.cover_letter %}<a href="{{ links.cover_letter }}">{{ cover_letter.title }}</a>{% else %}{{ cover_letter.title }}{% endif %}</span>
+          {% else %}<span class="text-muted">Ön yazı seçilmedi</span>{% endif %}
+        </li>
+      </ul>
+      <div class="cluster app-doc-actions">
+        {% if links.ats_new %}{{ ui.button("CV'yi ilana göre denetle", href=links.ats_new, size="sm", icon="scan-search") }}{% endif %}
+        {% if links.cv_tailor %}{{ ui.button("CV'yi bu başvuruya uyarla", href=links.cv_tailor, size="sm", icon="wand-sparkles") }}{% endif %}
+        {% if links.cover_letter_new %}{{ ui.button("Ön yazı hazırla", href=links.cover_letter_new, size="sm", icon="file-pen") }}{% endif %}
+        {{ ui.button("Belge seç", href=url_for("applications.edit", id=application.id), variant="ghost", size="sm") }}
+      </div>
+    {% endcall %}
+
+    {% set interview_actions %}{{ ui.button("Mülakat ekle", href=url_for("applications.interview_new", id=application.id), variant="ghost", size="sm", icon="calendar-plus") }}{% endset %}
+    {% call ui.card("Mülakatlar", id="mulakatlar", actions=interview_actions, flush=True) %}
+      {% if interviews %}
+      <ul class="list-rows app-interviews">
+        {% for interview in interviews %}
+        <li>
+          <div class="app-row-main">
+            {% set day_url = day_urls.get(interview.id) %}
+            <p class="app-row-title">{{ ui.status_chip("interview_kind", interview.kind) }}
+              {% if day_url %}<a class="mono" href="{{ day_url }}" title="Görüşme günü: hazırlık özeti ve değerlendirme">{{ interview.scheduled_at|dt }}</a>
+              {% else %}<span class="mono">{{ interview.scheduled_at|dt }}</span>{% endif %}
+              <span class="text-secondary">{{ interview.duration_minutes }} dk</span></p>
+            {% if interview.location %}
+            <p class="app-row-sub">{{ ui.icon("map-pin", size="sm") }}
+              {% if interview.location.startswith(("http://", "https://")) %}<a href="{{ interview.location }}" target="_blank" rel="noopener noreferrer">Görüşme bağlantısı</a>
+              {% else %}{{ interview.location }}{% endif %}</p>
+            {% endif %}
+            {% if interview.notes %}<p class="app-row-sub app-notes">{{ interview.notes }}</p>{% endif %}
+          </div>
+          {{ ui.status_chip("interview_outcome", interview.outcome) }}
+          {% set interview_menu = [] %}
+          {% if day_url %}
+            {% set _ = interview_menu.append({"label": "Görüşme günü ve değerlendirme" if interview.scheduled_at <= now else "Görüşme gününe hazırlan",
+                                              "href": day_url, "icon": "clipboard-check"}) %}
+          {% endif %}
+          {% set _ = interview_menu.append({"label": "Düzenle ya da sonucu gir", "href": url_for("applications.interview_edit", interview_id=interview.id), "icon": "pencil"}) %}
+          {% set _ = interview_menu.append({"label": "Sil", "post": url_for("applications.interview_delete", interview_id=interview.id), "icon": "trash-2", "danger": True,
+                                            "confirm": "1 mülakat kaydı ve bağlı otomatik hatırlatması silinecek."}) %}
+          {{ ui.dropdown("Mülakat eylemleri", interview_menu, icon="ellipsis", icon_only=True, size="sm") }}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+        {{ ui.empty_state("Mülakat yok", "Görüşme tarihi belli olunca ekleyin; hatırlatması kendiliğinden kurulur.", icon="calendar", compact=True) }}
+      {% endif %}
+      {% if links.question_set_new %}
+      <p class="app-card-foot">{{ ui.button("Mülakat sorularına hazırlan", href=links.question_set_new, variant="ghost", size="sm", icon="messages-square") }}</p>
+      {% endif %}
+    {% endcall %}
+
+    {% set reminder_actions %}{% if links.reminder_new %}{{ ui.button("Hatırlatma ekle", href=links.reminder_new, variant="ghost", size="sm", icon="bell") }}{% endif %}{% endset %}
+    {% call ui.card("Hatırlatmalar", actions=reminder_actions, flush=True) %}
+      {% if reminders %}
+      <ul class="list-rows app-reminders">
+        {% for reminder in reminders %}
+        <li class="{% if reminder.is_done %}is-done{% elif reminder.due_at < now %}is-overdue{% endif %}">
+          {% if reminder.is_done %}
+            {{ ui.icon("check", label="Tamamlandı") }}
+          {% else %}
+          <form method="post" action="{{ url_for('reminders.complete', reminder_id=reminder.id) }}">
+            {{ ui.csrf() }}<input type="hidden" name="next" value="{{ here }}">
+            {{ ui.button("Tamamlandı olarak işaretle: " ~ reminder.title, type="submit", variant="ghost", size="sm", icon="square", icon_only=True) }}
+          </form>
+          {% endif %}
+          <span class="app-reminder-title">{{ reminder.title }}</span>
+          {{ ui.spacer() }}
+          {{ ui.time(reminder.due_at, mode="datetime") }}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+        {{ ui.empty_state("Hatırlatma yok", "Başvurduğunuzda takip hatırlatması kendiliğinden eklenir.", icon="bell", compact=True) }}
+      {% endif %}
+    {% endcall %}
+
+    {% call ui.card("Başvuru anı arşivi", subtitle="İlan kalksa da gönderdikleriniz burada kalır", flush=True) %}
+      {% if snapshots %}
+      <ul class="list-rows">
+        {% for snapshot in snapshots %}
+        <li>{{ ui.icon("archive") }}
+          <a href="{{ url_for('applications.snapshot_detail', snapshot_id=snapshot.id) }}">{{ snapshot.created_at|dt }}</a>
+          {{ ui.spacer() }}
+          <span class="text-secondary">{{ "İlan metni var" if snapshot.job_description_text else "İlan metni yok" }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+        {{ ui.empty_state("Arşiv kaydı yok", "Aşama «Başvuruldu» olduğunda kendiliğinden alınır; isterseniz «Diğer eylemler» menüsünden şimdi alın.", icon="archive", compact=True) }}
+      {% endif %}
+    {% endcall %}
+  </div>
+</div>
+{% endblock %}

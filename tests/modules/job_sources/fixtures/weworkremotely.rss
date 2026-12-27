@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:media="http://search.yahoo.com/mrss">
+  <channel>
+    <title>We Work Remotely: Remote jobs in design, programming, marketing and more</title>
+    <link>https://weworkremotely.com/remote-jobs.rss</link>
+    <item>
+      <media:content url="https://logos.example/logo.gif" type="image/png"/>
+      <title>Örnek Tasarım: Motion Designer</title>
+      <region>Anywhere in the World</region>
+      <country>🇩🇪 Germany, 🇫🇷 France, and 🇪🇸 Spain</country>
+      <skills>After Effects, Illustration, and Storyboarding</skills>
+      <category>Design</category>
+      <type>Contract</type>
+      <description>&lt;img src="https://logos.example/logo.gif"&gt;&lt;p&gt;Animate short product films.&lt;/p&gt;</description>
+      <pubDate>Tue, 22 Dec 2026 18:58:07 +0000</pubDate>
+      <expires_at>Thu, 21 Jan 2027 18:58:07 +0000</expires_at>
+      <guid>https://weworkremotely.com/remote-jobs/ornek-tasarim-motion-designer</guid>
+      <link>https://weworkremotely.com/remote-jobs/ornek-tasarim-motion-designer?utm_source=rss&amp;utm_medium=feed&amp;utm_campaign=remote-design-jobs</link>
+    </item>
+    <item>
+      <title>Destek Hattı: Customer Support Lead</title>
+      <region>Anywhere in the World</region>
+      <category>Customer Support</category>
+      <type>Full-Time</type>
+      <description>&lt;p&gt;Lead a small support team.&lt;/p&gt;</description>
+      <pubDate>Mon, 21 Dec 2026 12:00:00 +0000</pubDate>
+      <guid>https://weworkremotely.com/remote-jobs/destek-hatti-customer-support-lead</guid>
+      <link>https://weworkremotely.com/remote-jobs/destek-hatti-customer-support-lead</link>
+    </item>
+  </channel>
+</rss>

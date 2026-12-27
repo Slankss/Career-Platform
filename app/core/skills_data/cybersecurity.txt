@@ -1,0 +1,265 @@
+# Siber güvenlik
+
+[Güvenlik operasyonları]
+=SOC | security operations center, security operations centre, güvenlik operasyon merkezi, güvenlik operasyonları merkezi, security operations, güvenlik operasyonları
+SIEM | security information and event management
+=SOAR | security orchestration
+Incident response | =~IR, olay müdahale, olay müdahalesi, incident handling, siber olay müdahale, siber olaylara müdahale, =SOME
+Threat hunting | tehdit avcılığı
+Threat intelligence | tehdit istihbaratı, siber tehdit istihbaratı, cyber threat intelligence, =~CTI
+Log analizi | log analysis, log yönetimi, log management, kayıt analizi
+Alarm analizi | alert triage, alarm triyajı, alert analysis, security alert triage
+Detection engineering | tespit mühendisliği, korelasyon kuralı, korelasyon kuralları, correlation rules, use case geliştirme
+Güvenlik izleme | security monitoring, güvenlik izleme ve analiz, 7/24 izleme
+Malware analysis | zararlı yazılım analizi, malware analizi, kötücül yazılım analizi
+Reverse engineering | tersine mühendislik
+Sigma kuralları | sigma rules, =~Sigma
+YARA | yara rules, yara kuralları
+MITRE ATT&CK | mitre attack, att&ck, mitre att&ck framework, mitre
+Cyber Kill Chain | kill chain
+MITRE D3FEND | d3fend
+=IOC | indicators of compromise, ioc analizi
+UEBA | user and entity behavior analytics
+=NDR | network detection and response
+Tabletop exercise | masa başı tatbikat, siber tatbikat
+Phishing | oltalama, phishing analysis, phishing simulation, oltalama simülasyonu, oltalama analizi
+
+[SIEM ve SOAR ürünleri]
+Splunk | splunk es, splunk enterprise security, splunk enterprise
+IBM QRadar | qradar
+Microsoft Sentinel | azure sentinel, ms sentinel
+ArcSight | micro focus arcsight, arcsight esm
+Elastic Security | elastic siem
+LogRhythm
+Wazuh
+Graylog
+Sumo Logic
+Exabeam
+Securonix
+Google Chronicle | chronicle siem, google secops
+FortiSIEM
+AlienVault | alienvault ossim, ossim, alienvault usm
+Logsign
+Cortex XSOAR | xsoar, demisto
+Splunk SOAR | splunk phantom
+TheHive
+MISP
+Cortex XSIAM | xsiam
+Rapid7 InsightIDR | insightidr
+KQL | kusto query language, kusto
+Splunk SPL | =~SPL, search processing language
+
+[EDR, XDR ve uç nokta]
+EDR | endpoint detection and response
+XDR | extended detection and response
+=~MDR | managed detection and response
+CrowdStrike Falcon | crowdstrike
+Microsoft Defender for Endpoint | defender for endpoint, =MDE, microsoft defender, defender atp, microsoft 365 defender
+SentinelOne
+Cortex XDR | palo alto cortex
+Carbon Black | vmware carbon black
+Trend Micro | trend micro apex one, vision one, deep security
+Sophos | sophos intercept x, sophos central
+Symantec Endpoint Protection | =~SEP, symantec
+Trellix | mcafee, mcafee epo, fireeye
+Kaspersky | kaspersky endpoint security
+ESET | eset protect
+Bitdefender | gravityzone
+Cybereason
+Uç nokta güvenliği | endpoint security, endpoint protection, antivirus, antivirüs, anti-virus
+Sysmon
+osquery
+Velociraptor
+
+[Sızma testi ve kırmızı takım]
+Penetration testing | sızma testi, sızma testleri, pentest, pentesting, penetrasyon testi, pen test, pentester
+Red teaming | red team, kırmızı takım
+Blue team | mavi takım
+Purple team | mor takım
+Vulnerability management | zafiyet yönetimi, güvenlik açığı yönetimi, açıklık yönetimi
+Vulnerability assessment | zafiyet analizi, zafiyet taraması, zafiyet değerlendirme, vulnerability scanning, zafiyet tarama
+Web application security | web uygulama güvenliği, web güvenliği, web app pentest, web uygulama sızma testi
+Mobile application security | mobil uygulama güvenliği, mobil sızma testi
+API security | api güvenliği
+Exploit development | exploit geliştirme, exploit yazma
+Social engineering | sosyal mühendislik
+Bug bounty | bug hunting
+=CTF | capture the flag
+Active Directory security | active directory güvenliği, ad security, ad pentest, active directory pentest
+Privilege escalation | yetki yükseltme
+Lateral movement | yanal hareket
+OSINT | open source intelligence, açık kaynak istihbaratı
+Kali Linux | =Kali
+Metasploit | metasploit framework
+Burp Suite | burp, burpsuite
+OWASP ZAP | zaproxy, =~ZAP
+Nmap
+Nessus | tenable nessus
+Qualys | qualysguard
+Rapid7 Nexpose | nexpose, insightvm
+OpenVAS | greenbone
+Acunetix
+Netsparker | invicti
+=Nikto
+sqlmap
+Wireshark
+tcpdump
+=~Hydra
+John the Ripper
+Hashcat
+Cobalt Strike
+BloodHound
+Mimikatz
+Impacket
+Aircrack-ng
+Ghidra
+IDA Pro | ida disassembler
+x64dbg | ollydbg
+Radare2
+=Frida
+MobSF
+ffuf | gobuster, dirbuster
+Shodan
+Maltego
+Tenable | tenable.io, tenable.sc
+Kablosuz ağ sızma testi | wireless pentest, wifi pentest, wireless security
+Kaynak kod analizi | source code review, secure code review, güvenli kod inceleme
+
+[DFIR]
+Digital forensics | adli bilişim, dijital adli analiz, bilgisayar adli bilişimi, computer forensics, forensics
+DFIR
+Memory forensics | bellek analizi, bellek adli analizi
+Disk forensics | disk analizi, disk imaging, imaj alma
+Network forensics | ağ adli analizi
+=~Volatility | volatility framework
+=~Autopsy
+=FTK | ftk imager, forensic toolkit
+EnCase
+=KAPE
+Sleuth Kit
+Magnet AXIOM | =AXIOM
+Cellebrite
+X-Ways | x-ways forensics
+Delil zinciri | chain of custody
+
+[Bulut ve uygulama güvenliği]
+Cloud security | bulut güvenliği
+CSPM | cloud security posture management
+CWPP
+CNAPP
+CASB
+AWS Security Hub | security hub
+AWS GuardDuty | guardduty
+Microsoft Defender for Cloud | defender for cloud, azure security center
+Prisma Cloud
+=Wiz
+Container security | konteyner güvenliği, kubernetes security, kubernetes güvenliği
+Trivy
+=~Falco
+DevSecOps
+SAST | static application security testing
+DAST | dynamic application security testing
+Software composition analysis | =~SCA
+Secure SDLC | güvenli yazılım geliştirme, secure coding, güvenli kod geliştirme, ssdlc
+Snyk
+Checkmarx
+=~Fortify | fortify sca, micro focus fortify
+Veracode
+Threat modeling | tehdit modelleme, =STRIDE
+HashiCorp Vault | =~Vault, secrets management, sır yönetimi
+Application security | uygulama güvenliği, appsec
+
+[Kimlik ve erişim yönetimi]
+IAM | identity and access management, kimlik ve erişim yönetimi, kimlik yönetimi
+=PAM | privileged access management, ayrıcalıklı erişim yönetimi, yetkili hesap yönetimi
+CyberArk
+BeyondTrust
+Okta
+Microsoft Entra ID | azure ad, azure active directory, entra id
+Active Directory | =~AD, aktif dizin
+SSO | single sign-on, tek oturum açma
+MFA | multi-factor authentication, çok faktörlü kimlik doğrulama, 2fa, iki faktörlü doğrulama
+SAML
+LDAP
+Kerberos
+Zero Trust | sıfır güven, zero trust architecture, ztna
+SailPoint
+Ping Identity | pingfederate
+RBAC | role based access control, rol tabanlı erişim
+PKI | public key infrastructure, açık anahtar altyapısı
+
+[Ağ güvenliği]
+Network security | ağ güvenliği, network güvenliği
+Firewall | güvenlik duvarı, firewalls, firewall yönetimi
+NGFW | next generation firewall, yeni nesil güvenlik duvarı
+IDS/IPS | =IDS, =IPS, intrusion detection, intrusion prevention, saldırı tespit sistemi, saldırı önleme sistemi
+WAF | web application firewall, web uygulama güvenlik duvarı
+DLP | data loss prevention, veri sızıntısı önleme, veri kaybı önleme
+=NAC | network access control, ağ erişim kontrolü
+VPN | ssl vpn
+IPsec
+SSL/TLS | =TLS, =SSL
+Secure web gateway | web proxy, proxy sunucu, =SWG
+E-posta güvenliği | email security, e-mail security, mail gateway, secure email gateway
+DDoS koruması | ddos, ddos mitigation, anti-ddos
+Palo Alto Networks | palo alto, pan-os
+Fortinet | fortigate, fortinet fortigate
+Check Point | checkpoint firewall
+Cisco ASA | cisco firepower, firepower
+pfSense
+=~Snort
+Suricata
+Zeek
+F5 BIG-IP | =~F5, big-ip
+Imperva
+Cloudflare
+Zscaler
+Cisco ISE
+Forcepoint
+Proofpoint
+Mimecast
+Ağ segmentasyonu | network segmentation, mikro segmentasyon, microsegmentation
+Paket analizi | packet analysis, trafik analizi
+Honeypot | bal küpü
+
+[Yönetişim, risk ve uyum]
+=GRC | governance risk and compliance, yönetişim risk ve uyum
+ISO 27001 | iso/iec 27001, iso27001, iso 27001:2022, bilgi güvenliği yönetim sistemi, bgys, isms
+ISO 27002
+ISO 27701
+ISO 22301 | iş sürekliliği yönetim sistemi
+ISO 27005
+ISO 27017 | iso 27018
+NIST CSF | nist cybersecurity framework, nist siber güvenlik çerçevesi
+NIST SP 800-53 | nist 800-53, 800-53
+=NIST
+PCI DSS | pci-dss, pci dss 4.0
+KVKK | 6698 sayılı kanun, kişisel verilerin korunması kanunu, kişisel verilerin korunması
+GDPR | general data protection regulation, genel veri koruma tüzüğü
+HIPAA
+SOC 2 | soc2, soc 2 type ii, soc 2 type 2
+=SOX | sarbanes-oxley, sarbanes oxley
+COBIT | cobit 2019
+CIS Controls | cis benchmarks, cis kontrolleri
+OWASP | owasp top 10, owasp top ten
+OWASP ASVS | asvs
+Bilgi güvenliği risk yönetimi | information security risk management, siber risk yönetimi, cyber risk management, it risk management, bt risk yönetimi, bilgi güvenliği risk analizi
+Güvenlik denetimi | security audit, bilgi güvenliği denetimi, it audit, bt denetimi, bilgi sistemleri denetimi
+Güvenlik farkındalığı | security awareness, farkındalık eğitimi, bilgi güvenliği farkındalık eğitimi
+Güvenlik politikaları | security policy, bilgi güvenliği politikaları, security policies
+İş sürekliliği | business continuity, =BCP, business continuity planning
+Felaket kurtarma | disaster recovery, =DRP, felaketten kurtarma
+Üçüncü taraf risk yönetimi | third-party risk, tedarikçi risk yönetimi, vendor risk management, tprm
+Veri gizliliği | data privacy, veri mahremiyeti
+Veri sınıflandırma | data classification
+BDDK mevzuatı | bddk uyum, bddk bilgi sistemleri, bddk
+NIS2 | nis 2
+Bilgi güvenliği | information security, infosec, bilgi güvenliği yönetimi
+Siber güvenlik | cyber security, cybersecurity
+Kriptografi | cryptography, şifreleme, encryption
+Sıkılaştırma | hardening, sistem sıkılaştırma, system hardening
+Yama yönetimi | patch management
+Güvenlik mimarisi | security architecture
+OT güvenliği | ot security, ics security, scada güvenliği, endüstriyel kontrol sistemleri güvenliği, ics/scada
+IoT güvenliği | iot security
+Saldırı yüzeyi yönetimi | attack surface management, easm

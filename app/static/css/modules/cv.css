@@ -1,0 +1,445 @@
+/*
+  CV modülü: bölüm bölüm düzenleyici, belge önizlemesi ve yan yana fark görünümü.
+  Yalnız tokens.css değişkenleri kullanılır; sabit renk ya da ölçü yazılmaz.
+*/
+
+.cv-chips {
+  margin-bottom: var(--sp-16);
+}
+
+.cv-row-chips {
+  margin-top: var(--sp-4);
+}
+
+/* --- Düzenleyici ------------------------------------------------------------------------------ */
+
+.cv-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-16);
+  align-items: start;
+}
+
+.cv-editor-nav,
+.cv-editor-main,
+.cv-editor-side {
+  min-width: 0;
+}
+
+/* Form her genişlikte en geniş sütundur. 992 px üstünde bölüm listesi solda, form sağda; ipuçları formun
+   altına iner (dar bölüm sütununa sıkışmaz). Üç sütun ancak forma yeterli yer kaldığında (1680 px ve üstü)
+   kurulur ve ipucu sütunu çekmece genişliğinde değil, bölüm listesinden biraz geniştir: 1440 px'te eski
+   düzen (15rem + form + 30rem) forma yaklaşık 330 px bırakıyor, başlık üç satıra bölünüyordu. */
+@media (min-width: 992px) {
+  .cv-editor {
+    grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  }
+
+  .cv-editor-nav {
+    grid-row: 1 / span 2;
+    grid-column: 1;
+  }
+
+  .cv-editor-main {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .cv-editor-side {
+    grid-row: 2;
+    grid-column: 2;
+  }
+}
+
+@media (min-width: 1680px) {
+  .cv-editor {
+    grid-template-columns: var(--sidebar-w) minmax(0, 1fr) calc(var(--sidebar-w) + var(--sp-64));
+  }
+
+  .cv-editor-nav {
+    grid-row: 1;
+  }
+
+  .cv-editor-side {
+    grid-row: 1;
+    grid-column: 3;
+  }
+}
+
+/* Kart başlığı kayıt durumu yüzünden sıkışmaz: başlık kendi genişliğini korur, durum satırı gerekirse alta iner. */
+.cv-editor-main .card-header {
+  flex-wrap: wrap;
+}
+
+.cv-editor-main .card-heading {
+  flex: 1 0 auto;
+  max-width: 100%;
+}
+
+.cv-nav {
+  margin: var(--sp-0);
+  padding: var(--sp-0);
+  list-style: none;
+}
+
+.cv-nav-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  border-radius: var(--radius-sm);
+}
+
+.cv-nav-row.is-hidden .cv-nav-label {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.cv-nav-handle {
+  display: inline-flex;
+  flex: 0 0 var(--icon);
+  justify-content: center;
+  color: var(--text-muted);
+}
+
+.cv-nav-handle[data-drag-handle] {
+  cursor: grab;
+}
+
+.cv-nav-link {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--sp-8);
+  min-width: 0;
+  min-height: var(--sidebar-item-h);
+  padding: var(--sp-4) var(--sp-8);
+  border: var(--bw) solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.cv-nav-link:hover {
+  background: var(--bg-3);
+  color: var(--text-primary);
+}
+
+.cv-nav-link[aria-current="page"] {
+  border-color: var(--border-default);
+  background: var(--bg-3);
+  color: var(--text-primary);
+  font-weight: var(--weight-medium);
+}
+
+.cv-nav-label {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cv-nav-note,
+.cv-nav-count {
+  flex: 0 0 auto;
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+}
+
+.cv-nav-add {
+  margin-top: var(--sp-16);
+  padding-top: var(--sp-12);
+  border-top: var(--bw) solid var(--border-subtle);
+}
+
+.cv-nav-add .form-control {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+
+.sortable-ghost {
+  opacity: var(--opacity-disabled);
+}
+
+.cv-save-status {
+  font-size: var(--fs-small);
+}
+
+.cv-save-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-4);
+  color: var(--text-muted);
+}
+
+.cv-save-state.is-saved {
+  color: var(--success);
+}
+
+.cv-save-state.is-problem {
+  color: var(--warning);
+}
+
+/* En çok iki sütun; her sütun en az bölüm listesi genişliğindedir. Form daralırsa alanlar tek sütuna iner,
+   değerler kırpılmaz. (Kap sorgusu kullanılmaz: `container-type` sabit konumlu açılır menüleri kaba hapseder.) */
+.cv-fields {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, max(var(--sidebar-w), calc(50% - var(--sp-16)))), 1fr)
+  );
+  gap: var(--sp-0) var(--sp-16);
+}
+
+.cv-field-wide {
+  grid-column: 1 / -1;
+}
+
+.cv-item {
+  position: relative;
+  min-width: 0;
+  margin: var(--sp-0) var(--sp-0) var(--sp-16);
+  padding: var(--sp-12) var(--sp-16) var(--sp-4);
+  border: var(--bw) solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-1);
+  scroll-margin-top: var(--sp-64);
+}
+
+.cv-item:target {
+  border-color: var(--accent);
+}
+
+.cv-item-legend {
+  display: flex;
+  float: none;
+  align-items: baseline;
+  gap: var(--sp-8);
+  width: auto;
+  max-width: calc(100% - var(--control-h));
+  margin: var(--sp-0);
+  padding: var(--sp-0) var(--sp-4);
+  font-size: var(--fs-body);
+}
+
+.cv-item-title {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-weight: var(--weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cv-item-menu {
+  position: absolute;
+  top: var(--sp-4);
+  right: var(--sp-8);
+}
+
+.cv-subhead {
+  margin: var(--sp-16) var(--sp-0) var(--sp-8);
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+}
+
+.cv-hints-count {
+  margin-bottom: var(--sp-12);
+}
+
+.cv-template-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-8);
+  margin: var(--sp-0);
+  font-weight: var(--weight-medium);
+}
+
+/* --- Önizleme --------------------------------------------------------------------------------- */
+
+.cv-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-16);
+  align-items: start;
+}
+
+.cv-preview-main,
+.cv-preview-side {
+  min-width: 0;
+}
+
+@media (min-width: 1200px) {
+  .cv-preview {
+    grid-template-columns: minmax(0, 1fr) var(--drawer-w);
+  }
+}
+
+.cv-paper {
+  max-width: var(--content-max);
+  padding: var(--sp-32);
+  border: var(--bw) solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-1);
+  box-shadow: var(--shadow-card);
+  font-size: var(--fs-long);
+  line-height: var(--lh-long);
+  overflow-wrap: anywhere;
+}
+
+.cv-doc-head {
+  margin-bottom: var(--sp-16);
+  text-align: center;
+}
+
+.cv-doc-name {
+  margin: var(--sp-0);
+  font-size: var(--fs-h1);
+  font-weight: var(--weight-semibold);
+  line-height: var(--lh-h1);
+}
+
+.cv-doc-label {
+  margin: var(--sp-0);
+  color: var(--text-secondary);
+}
+
+.cv-doc-contacts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-4) var(--sp-16);
+  margin: var(--sp-8) var(--sp-0) var(--sp-0);
+  padding: var(--sp-0);
+  color: var(--text-secondary);
+  font-size: var(--fs-small);
+  list-style: none;
+}
+
+.cv-doc-section {
+  margin-top: var(--sp-20);
+}
+
+.cv-doc-title {
+  margin: var(--sp-0) var(--sp-0) var(--sp-8);
+  padding-bottom: var(--sp-4);
+  border-bottom: var(--bw) solid var(--border-strong);
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+}
+
+.cv-doc-entry {
+  margin-bottom: var(--sp-12);
+}
+
+.cv-doc-entry-head,
+.cv-doc-meta,
+.cv-doc-text {
+  margin: var(--sp-0);
+}
+
+.cv-doc-meta {
+  color: var(--text-secondary);
+  font-size: var(--fs-small);
+}
+
+.cv-doc-text {
+  white-space: pre-line;
+}
+
+.cv-doc-bullets {
+  margin: var(--sp-4) var(--sp-0) var(--sp-0);
+  padding-left: var(--sp-20);
+}
+
+.cv-raw-text {
+  position: relative;
+  max-height: var(--log-max-h);
+  margin: var(--sp-0);
+  padding: var(--sp-12);
+  overflow: auto;
+  border: var(--bw) solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-0);
+  font-family: var(--font-mono);
+  font-size: var(--fs-mono);
+  line-height: var(--lh-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* --- Yan yana fark ---------------------------------------------------------------------------- */
+
+.cv-diff-summary {
+  margin-bottom: var(--sp-16);
+  font-family: var(--font-mono);
+  font-size: var(--fs-mono);
+}
+
+.cv-diff {
+  font-family: var(--font-mono);
+  font-size: var(--fs-mono);
+  line-height: var(--lh-mono);
+}
+
+.cv-diff-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-8);
+  border-bottom: var(--bw) solid var(--border-subtle);
+}
+
+.cv-diff-head {
+  padding-bottom: var(--sp-4);
+  font-family: var(--font-sans);
+  font-weight: var(--weight-medium);
+}
+
+.cv-diff-cell {
+  min-width: 0;
+  padding: var(--sp-2) var(--sp-8);
+  overflow-wrap: anywhere;
+}
+
+.cv-diff-row.is-remove .cv-diff-cell.diff-group-remove,
+.cv-diff-row.is-change .cv-diff-cell.diff-group-remove {
+  background: var(--diff-remove-bg);
+}
+
+.cv-diff-row.is-add .cv-diff-cell.diff-group-add,
+.cv-diff-row.is-change .cv-diff-cell.diff-group-add {
+  background: var(--diff-add-bg);
+}
+
+.cv-diff .diff-mark {
+  display: inline-block;
+  width: var(--diff-mark-w);
+}
+
+@media (max-width: 767.98px) {
+  .cv-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cv-paper {
+    padding: var(--sp-16);
+  }
+
+  /* Dar ekranda sütunlar alt alta gelir; yön, hücredeki + / − işaretinden okunur. */
+  .cv-diff-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-0);
+  }
+
+  .cv-diff-row.is-same .cv-diff-cell:last-child,
+  .cv-diff-cell.is-empty {
+    display: none;
+  }
+
+  .cv-nav-link {
+    min-height: var(--tap);
+  }
+}

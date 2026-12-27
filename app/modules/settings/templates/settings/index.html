@@ -1,0 +1,41 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Profil · Ayarlar{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Ayarlar", "href": url_for("settings.index")}, {"label": "Profil"}]) }}{% endblock %}
+
+{% block content %}
+{% call ui.page_header("Profil", subtitle="Adınız, giriş e-postanız ve bölgesel tercihleriniz.") %}{% endcall %}
+
+{% call ui.card("Hesap", subtitle="Şu anki değerler") %}
+  {{ ui.key_value([
+      {"key": "E_POSTA", "value": current_user.email, "hint": "Giriş adresiniz"},
+      {"key": "GÖRÜNEN_AD", "value": current_user.display_name, "hint": "Yayınladığınız kayıtlarda görünür"},
+      {"key": "SAAT_DİLİMİ", "value": current_user.timezone, "hint": "Tarih ve saat gösterimi"},
+      {"key": "BELGE_DİLİ", "value": "Türkçe" if document_language == "tr" else "İngilizce", "hint": "Yeni CV ve ön yazılar"},
+  ], label="Hesap bilgileri") }}
+{% endcall %}
+
+{% call ui.card("Profili düzenle") %}
+  <form method="post" action="{{ url_for('settings.index') }}" novalidate>
+    {{ profile_form.hidden_tag() }}
+    {{ ui.field(profile_form.display_name) }}
+    <div class="grid-2">
+      {{ ui.field(profile_form.timezone) }}
+      {{ ui.field(profile_form.language) }}
+    </div>
+    {% call ui.form_actions() %}{{ ui.button("Kaydet", type="submit", variant="primary", icon="save", attrs={"data-shortcut": "save"}) }}{% endcall %}
+  </form>
+{% endcall %}
+
+{% call ui.card("E-postayı değiştir", subtitle="Giriş adresiniz değişir; kayıtlarınız aynı kalır.") %}
+  <form method="post" action="{{ url_for('settings.email') }}" novalidate>
+    {{ email_form.hidden_tag() }}
+    <div class="grid-2">
+      {{ ui.field(email_form.new_email, mono=True) }}
+      {{ ui.field(email_form.password) }}
+    </div>
+    {% call ui.form_actions() %}{{ ui.button("E-postayı değiştir", type="submit", icon="at-sign") }}{% endcall %}
+  </form>
+{% endcall %}
+{% endblock %}

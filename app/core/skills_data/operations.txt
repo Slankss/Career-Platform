@@ -1,0 +1,70 @@
+# Operasyon ve lojistik
+
+[Tedarik zinciri ve lojistik]
+Tedarik zinciri yönetimi | supply chain management, tedarik zinciri, supply chain
+Lojistik | logistics, lojistik yönetimi
+Satın alma | procurement, satınalma, purchasing
+Stratejik satın alma | strategic sourcing, tedarikçi geliştirme
+Tedarikçi yönetimi | supplier management, vendor management, tedarikçi ilişkileri
+Stok yönetimi | inventory management, envanter yönetimi, stok kontrol, stok takibi
+Depo yönetimi | warehouse management, =WMS
+Talep planlama | demand planning, talep tahmini
+Üretim planlama | production planning, üretim planlaması, =MRP, malzeme ihtiyaç planlaması
+S&OP | sales and operations planning, satış ve operasyon planlama
+Sipariş yönetimi | order management
+Sevkiyat planlama | transportation management, nakliye, taşımacılık, sevkiyat
+Filo yönetimi | fleet management
+Dış ticaret | foreign trade, ithalat, ihracat, import export, ithalat ihracat
+Gümrük mevzuatı | customs, gümrük işlemleri, gümrükleme
+Incoterms
+Navlun | freight forwarding
+Dağıtım yönetimi | distribution management, dağıtım kanalları yönetimi
+Soğuk zincir | cold chain
+Barkod sistemleri | rfid, el terminali
+E-ticaret operasyonları | e-commerce operations
+
+[Üretim ve kalite]
+Yalın üretim | lean manufacturing
+Kaizen
+5S
+Six Sigma | altı sigma, 6 sigma
+Toplam üretken bakım | total productive maintenance, =~TPM
+Kalite yönetimi | quality management, kalite yönetim sistemi, =QMS
+Kalite kontrol | quality control, kalite kontrolü
+ISO 9001 | iso 9001:2015
+ISO 14001
+ISO 45001 | ohsas 18001
+IATF 16949 | iso/ts 16949
+HACCP
+ISO 22000
+=GMP | good manufacturing practices, iyi üretim uygulamaları
+İş sağlığı ve güvenliği | occupational health and safety, =İSG, =ISG, iş güvenliği, =HSE, =OHS, =EHS, çevre sağlık güvenlik
+Bakım planlama | maintenance planning, bakım yönetimi, planlı bakım, preventive maintenance, önleyici bakım
+Kök neden analizi | root cause analysis, 8d, 5 neden analizi
+FMEA
+Maliyet düşürme | cost reduction, maliyet azaltma
+Fason üretim | contract manufacturing
+Gıda güvenliği | food safety
+İş etüdü | time study, zaman etüdü, metot etüdü
+Süreç haritalama | process mapping, value stream mapping, değer akış haritalama
+
+[Kurumsal sistemler]
+ERP | kurumsal kaynak planlama, erp sistemleri
+=SAP | sap erp, sap s/4hana, s/4hana, sap r/3
+SAP MM | sap sd, sap pp, sap wm, sap ewm
+Oracle ERP | oracle netsuite, netsuite
+Microsoft Dynamics NAV | navision, business central, dynamics ax, axapta
+=IFS | ifs applications
+Canias | canias erp
+
+[Hizmet operasyonları]
+Operasyon yönetimi | operations management
+Tesis yönetimi | facility management, idari işler
+Mağaza yönetimi | retail operations, mağaza operasyonları
+Otel yönetimi | hotel management, otelcilik, ön büro, front office
+Turizm | tourism, tur operatörlüğü, rezervasyon yönetimi
+Aşçılık | culinary arts, mutfak şefliği, menü planlama, mutfak yönetimi
+Kat hizmetleri | housekeeping
+Forklift kullanımı | forklift operatörlüğü
+Sürücü belgesi | b sınıfı ehliyet, driving license, aktif araç kullanımı
+Güvenlik hizmetleri | özel güvenlik, security guard

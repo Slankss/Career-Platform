@@ -1,0 +1,32 @@
+# Mühendislik (yazılım dışı) alan bilgisi havuzu (başlangıç).
+
+@ design | Tasarım ve analiz | technical | Mekanik tasarım, Teknik resim, GD&T, Sonlu elemanlar analizi, Hesaplamalı akışkanlar dinamiği, AutoCAD, SolidWorks, CATIA, Siemens NX, ANSYS, Revit, BIM, Yapısal analiz
+Üzerinde çalıştığınız bir tasarımı gereksinimden üretime kadar anlatır mısınız? || Could you walk me through a design you worked on, from requirement to production? || Gereksinim, kısıtlar, seçenekler, hesap ve analiz, prototip, doğrulama, üretime aktarım.
+Malzeme seçimini nasıl yaparsınız? || How do you select a material?
+Tolerans belirlerken neleri dikkate alırsınız? || What do you consider when setting tolerances?
+Bir analizin sonucuna güvenip güvenmeyeceğinize nasıl karar verirsiniz? || How do you decide whether to trust the result of an analysis?
+Tasarımda maliyeti düşürmek için ne yaptınız?
+Tasarım değişikliği sürecini nasıl yönetirsiniz?
+[ms] Üretilebilirlik için tasarımı (DFM) işinize nasıl katıyorsunuz? || How do you build design for manufacturability into your work?
+
+@ manufacturing | İmalat ve saha | technical | CNC, CAD/CAM, Kaynak teknolojisi, Sac metal, Plastik enjeksiyon, Kalıp tasarımı, HVAC, Metroloji, Şantiye yönetimi, Metraj ve hakediş
+Sahada ya da atölyede karşılaştığınız bir sorunu ve çözümünü anlatın.
+Bir imalat hatasının kök nedenini nasıl ararsınız?
+İş güvenliğini günlük işinize nasıl yerleştirirsiniz?
+Taşeron ya da tedarikçiyle teknik bir anlaşmazlığı nasıl çözdünüz?
+İş programını ve ilerlemeyi nasıl takip edersiniz?
+Ölçüm ve kalibrasyon konusunda nelere dikkat edersiniz?
+
+@ electrical | Elektrik, elektronik ve otomasyon | technical | PLC, SCADA, HMI, Endüstriyel otomasyon, Robotik, Gömülü sistemler, Mikrodenetleyiciler, PCB tasarımı, Elektronik, Elektrik projelendirme, Güç sistemleri, Yenilenebilir enerji, Enerji verimliliği
+Devreye aldığınız bir sistemi ve karşılaştığınız zorlukları anlatın. || Describe a system you commissioned and the difficulties you met.
+Arızalı bir sistemde hatayı nasıl ararsınız? || How do you troubleshoot a faulty system?
+Bir otomasyon projesinde güvenlik fonksiyonlarını nasıl ele alırsınız?
+Tasarımınızı hangi standartlara göre doğrularsınız?
+Enerji tüketimini azaltan bir çalışmanızı anlatın.
+[ms] Teknik dokümantasyonu nasıl hazırlar ve güncel tutarsınız?
+
+@ professional | Mühendislik uygulaması | technical | Otomotiv, Havacılık, Savunma sanayi, Gıda mühendisliği, Çevre mühendisliği, Tekstil, Madencilik, Gemi inşa
+Sektörünüzdeki standart ve mevzuatı işinizde nasıl uyguluyorsunuz?
+Teknik bir kararı teknik olmayan birine nasıl anlatırsınız?
+Zaman, maliyet ve kalite çatıştığında nasıl karar verirsiniz?
+[s] Bir mühendislik ekibinin iş yükünü ve teknik gelişimini nasıl yönetirsiniz?

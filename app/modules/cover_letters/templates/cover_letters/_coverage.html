@@ -1,0 +1,43 @@
+{% import "components/ui.html" as ui %}
+{# Yan panel: ilanın aradıkları ile yazının değindikleri ve CV'de karşılığı olmayan iddialar.
+   Otomatik kayıttan sonra `letter-saved` olayıyla kendini yeniler. #}
+<div class="stack" id="letter-coverage" hx-get="{{ url_for('cover_letters.coverage', id=letter.id) }}" hx-trigger="letter-saved from:body" hx-swap="outerHTML">
+  {% if not letter.is_template %}
+  <section class="card" aria-labelledby="letter-claims-title">
+    <header class="card-header"><div class="card-heading"><h2 class="card-title" id="letter-claims-title">CV'nizde bulunmayan iddia</h2></div></header>
+    <div class="card-body">
+      {% if review.claims %}
+      <p class="letter-side-note">Metinde CV'nizde karşılığını bulamadığımız {{ review.claims|length|number }} ifade var. Doğruysa CV'nize ekleyin, değilse metinden çıkarın.</p>
+      {% set claim_items = [] %}
+      {% for claim in review.claims %}{% set _ = claim_items.append({"level": "warn", "ref": claim.label, "message": claim.text}) %}{% endfor %}
+      {{ ui.lint_list(claim_items, label="CV'nizde bulunmayan iddialar") }}
+      {% else %}
+      {{ ui.lint_list([{"level": "ok", "message": "Metindeki işveren, unvan, beceri, sertifika ve sayılar CV'nizle uyumlu görünüyor."}], label="İddia denetimi") }}
+      {% endif %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if review.variables %}
+  {% call ui.alert(tone="info", title="Doldurulmamış değişken") %}
+    <p>{% for name in review.variables %}<span class="tpl-var">{{ "{{" ~ name ~ "}}" }}</span>{% if not loop.last %}, {% endif %}{% endfor %} {{ "dışa aktarırken bağlı ilan ve şirket bilgisiyle doldurulur; karşılığı yoksa olduğu gibi kalır." if not letter.is_template else "bu şablondan ön yazı oluşturulurken doldurulur." }}</p>
+  {% endcall %}
+  {% endif %}
+
+  {% if not letter.is_template %}
+  <section class="card" aria-labelledby="letter-coverage-title">
+    <header class="card-header"><div class="card-heading"><h2 class="card-title" id="letter-coverage-title">İlanın aradıkları</h2>
+      {% if review.coverage %}<p class="card-subtitle">{{ review.coverage|length|number }} nitelikten {{ review.addressed|number }} tanesine yazıda değindiniz</p>{% endif %}</div></header>
+    <div class="card-body">
+      {% if review.coverage %}
+      {{ ui.diff_list(review.coverage, summary=False, label="İlanın aradıkları ve ön yazının değindikleri") }}
+      <p class="letter-side-note">"CV'nizde yok" yazan nitelikleri yalnız gerçekten sahipseniz yazıya ekleyin.</p>
+      {% elif review.has_job %}
+      <p class="text-muted">Bu ilanda tanıdığımız bir nitelik listesi bulunamadı.</p>
+      {% else %}
+      <p class="text-muted">Bu ön yazı bir ilana bağlı değil. İlana bağlı yazılarda aranan nitelikler burada listelenir.</p>
+      {% endif %}
+    </div>
+  </section>
+  {% endif %}
+</div>

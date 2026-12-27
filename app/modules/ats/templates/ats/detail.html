@@ -1,0 +1,172 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "ats/_macros.html" as ats %}
+{% block title %}{{ view.title }} · ATS raporu{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/ats.css') }}">{% endblock %}
+{% block breadcrumb %}
+  {{ ui.breadcrumb([{"label": "CV", "href": url_for("cv.index")}, {"label": "ATS denetimi", "href": url_for("ats.index")},
+                    {"label": view.title}]) }}
+{% endblock %}
+{% block actions %}
+  {{ ui.dropdown("Diğer eylemler", [
+    {"label": "CV'nin güncel haliyle yeniden denetle", "post": url_for("ats.rerun", id=report.id), "icon": "refresh-cw", "disabled": not source_url},
+    {"label": "Başka bir ilanla denetle", "href": url_for("ats.new"), "icon": "scan-search"},
+    {"divider": True},
+    {"label": "Raporu sil", "post": url_for("ats.delete", id=report.id), "icon": "trash-2", "danger": True,
+     "confirm": "1 rapor («" ~ view.title ~ "») kalıcı olarak silinecek. CV'niz ve ilan etkilenmez."},
+  ], icon="ellipsis", icon_only=True) }}
+  {% if can_tailor %}
+  <form method="post" action="{{ url_for('ats.tailor', id=report.id) }}">
+    {{ ui.csrf() }}
+    {{ ui.button("Bu ilana göre uyarlanmış kopya oluştur", type="submit", variant="primary", icon="git-branch") }}
+  </form>
+  {% endif %}
+{% endblock %}
+{% block content %}
+{% call ui.page_header(view.title, subtitle=view.company or None, overline="ATS raporu") %}{% endcall %}
+
+<div class="cluster ats-meta">
+  {{ ui.chip((view.source_label), tone="blue", icon="file-text", href=source_url) }}
+  {% if job_url %}{{ ui.chip("İlana git", icon="briefcase", href=job_url) }}{% endif %}
+  {% for application in applications %}
+    {% if endpoint_exists("applications.detail") %}
+      {{ ui.chip("Başvuru: " ~ (application.title or view.title), icon="send", href=url_for("applications.detail", id=application.id)) }}
+    {% endif %}
+  {% endfor %}
+  {% if report.llm_used %}{{ ui.chip("Yapay zekâ yorumu var", tone="purple", icon="sparkles") }}{% endif %}
+  <span class="text-secondary">{{ ui.time(report.created_at, mode="datetime") }}</span>
+</div>
+
+{% if not view.complete %}
+  {{ ui.alert("Bu rapor eski bir biçimde kaydedilmiş ve ayrıntı içermiyor. «Diğer eylemler» menüsünden yeniden denetleyin.", tone="warning") }}
+{% else %}
+
+{{ ui.alert(disclaimer, tone="info", title="Bu bir tahmin değildir") }}
+
+<div class="ats-layout">
+  <div class="ats-main stack">
+    {% call ui.card("İlanla örtüşme", id="ortusme") %}
+      {% if groups %}
+        <ul class="ats-statements" aria-label="Özet">
+          {% for statement in view.statements %}<li>{{ statement.text }}</li>{% endfor %}
+        </ul>
+        {% if not view.zones_detected %}
+          <p class="field-help">İlan «zorunlu» ve «tercih sebebi» ayrımı yapmıyor; tüm gereksinimler tek listede.</p>
+        {% endif %}
+        {% if view.used_keywords %}
+          <p class="field-help">Bu ilanda beceri sözlüğünden az terim tanındı; sık geçen sözcükler de eklendi. Anahtar sözcük eşleşmesi kabadır, bağlama bakmaz.</p>
+        {% endif %}
+        {% for group in groups %}
+          <h3 class="ats-group-title">{{ group.title }}</h3>
+          {{ ui.diff_list(group.rows, label=group.title) }}
+        {% endfor %}
+        <p class="field-help">Eksik görünen bir beceriye gerçekten sahipseniz CV'nizde ilanın kullandığı adla geçirin. Sahip olmadığınız bir beceriyi eklemeyin.</p>
+      {% else %}
+        <p class="text-secondary">İlan metninde tanınan bir gereksinim bulunamadı. İlanın tamamını yapıştırdığınızdan emin olun.</p>
+      {% endif %}
+    {% endcall %}
+
+    {% call ui.card("Otomatik okunabilirlik", subtitle="Dosyanızı bir başvuru sistemi nasıl okur", id="okunabilirlik") %}
+      {% if view.source_kind != "upload" %}
+        <p class="field-help">Bu CV düzenleyicide tutuluyor; PDF'i tek sütunlu, tablosuz ve metni seçilebilir üretilir. Dosya düzeni kuralları bu yüzden geçmiş sayılır.</p>
+      {% endif %}
+      {{ ui.lint_list(lint, label="Okunabilirlik bulguları") }}
+    {% endcall %}
+
+    {% if content %}
+    {% call ui.card("İçerik", subtitle="Öneridir; her madde her meslek için geçerli olmayabilir", id="icerik") %}
+      {{ ui.lint_list(content, label="İçerik bulguları") }}
+    {% endcall %}
+    {% endif %}
+
+    {% call ui.card("Yapay zekâ yorumu", subtitle="İsteğe bağlı", id="yorum") %}
+      <div data-reload-on-done="{{ url_for('ats.detail', id=report.id) }}">
+        {% if run %}{{ ui.task_log(run) }}{% endif %}
+      </div>
+      {% if view.llm %}
+        <p class="field-help">Aşağıdaki her öneri CV'nizle karşılaştırıldı: CV'de olmayan bir sayı, beceri ya da özel ad ekleyen, ya da CV'nizde bulunmayan bir maddeyi «yeniden yazan» öneriler gösterilmez.{% if view.llm.dropped %} Bu yüzden {{ view.llm.dropped }} öneri elendi.{% endif %}</p>
+        {% if view.llm.gaps %}
+          <h3 class="ats-group-title">Eksikler</h3>
+          <ul class="list-rows">
+            {% for gap in view.llm.gaps %}
+            <li><div><strong>{{ gap.requirement }}</strong>{% if gap.comment %}<p class="text-secondary">{{ gap.comment }}</p>{% endif %}</div></li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+        {% if view.llm.rewrites %}
+          <h3 class="ats-group-title">Yeniden yazım önerileri</h3>
+          {% for rewrite in view.llm.rewrites %}
+          <div class="ats-rewrite">
+            {{ ui.diff_list([{"kind": "remove", "text": rewrite.original}, {"kind": "add", "text": rewrite.suggestion}], summary=False, label="Yeniden yazım önerisi") }}
+            {% if rewrite.reason %}<p class="field-help">{{ rewrite.reason }}</p>{% endif %}
+            {{ ui.copy_button(text=rewrite.suggestion, label="Öneriyi kopyala", icon_only=False) }}
+          </div>
+          {% endfor %}
+          <p class="field-help">Öneriler CV'nize kendiliğinden yazılmaz. Uygun bulduğunuzu kopyalayıp düzenleyicide kendiniz yapıştırın.</p>
+        {% endif %}
+        {% if not view.llm.gaps and not view.llm.rewrites %}
+          <p class="text-secondary">Doğrulanabilen bir öneri çıkmadı.</p>
+        {% endif %}
+      {% elif not run or not run.is_active %}
+        {% if llm_enabled and source_url %}
+          <p>İlanın açıkça isteyip CV'de karşılığı olmayan noktalar ve var olan maddeleriniz için yeniden yazım önerileri üretilir.</p>
+          <form method="post" action="{{ url_for('ats.analyze', id=report.id) }}">
+            {{ ui.csrf() }}
+            {{ ui.button("Yapay zekâ yorumu iste", type="submit", icon="sparkles",
+                         attrs={"data-confirm": "CV metniniz ve ilan metni ayarlarınızdaki yapay zekâ sağlayıcısına gönderilecek.",
+                                "data-confirm-title": "Metin dışarıya gönderilecek", "data-confirm-label": "Gönder"}) }}
+          </form>
+        {% elif not source_url %}
+          <p class="text-secondary">Bu raporun CV'si silinmiş; yorum üretilemez.</p>
+        {% else %}
+          <p class="text-secondary">Yapay zekâ desteği kapalı. Yukarıdaki denetimlerin hiçbiri yapay zekâ kullanmaz.{% if endpoint_exists("settings.ai") %} İsterseniz <a href="{{ url_for('settings.ai') }}">yapay zekâ ayarlarından</a> açabilirsiniz.{% endif %}</p>
+        {% endif %}
+      {% endif %}
+    {% endcall %}
+  </div>
+
+  <div class="ats-side stack">
+    {% call ui.card("Sonraki adım") %}
+      {% if can_tailor %}
+        <p>Temel CV'nize dokunmadan bu ilana özel bir kopya oluşturun, eksikleri orada giderin ve kopyayı yeniden denetleyin.</p>
+        <form method="post" action="{{ url_for('ats.tailor', id=report.id) }}">
+          {{ ui.csrf() }}
+          {{ ui.button("Bu ilana göre uyarlanmış kopya oluştur", type="submit", variant="primary", icon="git-branch") }}
+        </form>
+      {% elif view.source_kind == "upload" and source_url %}
+        <p>Bu rapor yüklenen bir dosya için. Dosyayı CV olarak kaydederseniz bölümleri düzenleyip ilana özel kopya çıkarabilirsiniz.</p>
+        {{ ui.button("Dosyayı incele ve CV olarak kaydet", href=source_url, icon="file-plus") }}
+      {% else %}
+        <p class="text-secondary">Bu raporun CV'si silinmiş.</p>
+        {{ ui.button("Yeni denetim", href=url_for("ats.new"), icon="scan-search") }}
+      {% endif %}
+    {% endcall %}
+
+    {% call ui.card("Aynı ilanın diğer raporları") %}
+      {% if history %}
+      <ul class="list-rows">
+        {% for row in history %}
+        <li>
+          <div>
+            <a href="{{ url_for('ats.detail', id=row.report.id) }}">{{ row.view.source_label }}</a>
+            <p class="text-secondary">{{ ui.time(row.report.created_at, mode="datetime") }}</p>
+          </div>
+          {{ ui.button("Karşılaştır", href=url_for("ats.compare", a=row.report.id, b=report.id), size="sm", icon="git-compare") }}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+        <p class="text-secondary">Bu ilan için başka rapor yok. CV'yi düzelttikten sonra yeniden denetlerseniz farkı burada karşılaştırabilirsiniz.</p>
+      {% endif %}
+    {% endcall %}
+
+    {% call ui.card("İlan metni", subtitle=(report.job_text|length|number ~ " karakter")) %}
+      <pre class="ats-job-text" tabindex="0" aria-label="Denetimde kullanılan ilan metni">{{ report.job_text }}</pre>
+    {% endcall %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/modules/cv.js') }}"></script>
+{% endblock %}

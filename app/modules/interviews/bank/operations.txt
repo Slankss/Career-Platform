@@ -1,0 +1,28 @@
+# Operasyon ve lojistik alan bilgisi havuzu (başlangıç).
+
+@ supply_chain | Tedarik zinciri ve lojistik | technical | Tedarik zinciri yönetimi, Lojistik, Satın alma, Stratejik satın alma, Tedarikçi yönetimi, Stok yönetimi, Depo yönetimi, Talep planlama, Sipariş yönetimi, Sevkiyat planlama, Filo yönetimi, Dış ticaret, S&OP
+Stok düzeyini belirlerken hangi verilere bakarsınız? || Which data do you look at when setting stock levels? || Talep, tedarik süresi, emniyet stoğu, devir hızı, elde tutma maliyeti.
+Bir tedarikçiyi nasıl seçer ve performansını nasıl izlersiniz? || How do you select a supplier and monitor its performance?
+Geciken kritik bir sevkiyatı nasıl yönetirsiniz? || How do you manage a critical shipment that is running late?
+Depoda sayım farkı çıktığında nasıl ilerlersiniz?
+Talep tahmini tutmadığında planı nasıl düzeltirsiniz? || How do you adjust the plan when the demand forecast turns out wrong?
+Satın almada fiyat pazarlığını nasıl yürütürsünüz?
+Nakliye maliyetini düşürmek için ne yaptınız?
+İthalat ya da ihracat işleminde hangi belgeleri hazırlarsınız?
+[ms] Tek tedarikçiye bağımlılık riskini nasıl azaltırsınız? || How do you reduce the risk of depending on a single supplier?
+
+@ production | Üretim ve kalite | technical | Üretim planlama, Yalın üretim, Kaizen, 5S, Six Sigma, Toplam üretken bakım, Kalite yönetimi, Kalite kontrol, ISO 9001, ISO 14001, ISO 45001, IATF 16949, HACCP, GMP, ERP, SAP
+Üretim planını hazırlarken hangi kısıtları dikkate alırsınız?
+Bir kalite sorununda kök nedeni nasıl bulursunuz? || How do you find the root cause of a quality problem? || 5 neden, balık kılçığı, veriyle doğrulama, düzeltici ve önleyici faaliyet.
+Yaptığınız bir iyileştirme çalışmasını ve kazancını anlatın. || Describe an improvement project you ran and what it gained.
+Hat durduğunda ilk ne yaparsınız?
+İş güvenliği kuralına uymayan bir çalışanla nasıl konuşursunuz?
+Kalite denetimine nasıl hazırlanırsınız?
+[ms] Verimliliği hangi göstergelerle izlersiniz? || Which indicators do you use to track efficiency?
+
+@ service | Hizmet operasyonları | technical | Operasyon yönetimi, Tesis yönetimi, Mağaza yönetimi, Otel yönetimi, Turizm, Güvenlik hizmetleri
+Yoğun bir günde ekibi ve işi nasıl düzenlersiniz?
+Vardiya planını hazırlarken nelere dikkat edersiniz?
+Hizmet kalitesini nasıl ölçer ve korursunuz?
+Beklenmedik bir aksaklıkta (arıza, eksik personel) nasıl ilerlersiniz?
+[s] Birden çok şubenin ya da tesisin performansını nasıl karşılaştırır ve yönetirsiniz?

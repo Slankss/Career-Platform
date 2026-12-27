@@ -1,0 +1,95 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "outreach/_macros.html" as parts %}
+{% block title %}Yanıtlar{% endblock %}
+{% block head %}{{ parts.assets() }}{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Outreach", "href": url_for("outreach.index")}, {"label": "Yanıtlar"}]) }}{% endblock %}
+{% block actions %}
+  {% if accounts %}
+  <form method="post" action="{{ url_for('outreach.check_replies') }}">
+    {{ ui.csrf() }}
+    {{ ui.button("Yanıtları kontrol et", type="submit", variant="primary", icon="refresh-cw") }}
+  </form>
+  {% endif %}
+{% endblock %}
+{% block tabs %}
+  {% set tab_items = [] %}
+  {% for key, label in views.items() %}
+    {% set _ = tab_items.append({"key": key, "label": label, "href": url_for("outreach.replies", view=key), "count": counts.get(key, 0)}) %}
+  {% endfor %}
+  {{ ui.tabs(tab_items, active=view, label="Yanıt türleri") }}
+{% endblock %}
+{% block content %}
+{% call ui.page_header("Yanıtlar", subtitle="Posta kutunuz yarım saatte bir kendiliğinden taranır. Yanıt veren şirketin kalan adreslerine artık yazılmaz.") %}{% endcall %}
+{% if run %}{{ ui.task_log(run) }}{% endif %}
+
+{% if not accounts %}
+  {{ ui.empty_state("Posta hesabı yok", "Yanıtların izlenebilmesi için önce posta hesabınızı ekleyin.", icon="at-sign",
+                    action_label="Posta hesabı ekle", action_href=url_for("outreach.account_new")) }}
+{% else %}
+  {% if view == "bounce" and page.items %}
+    {{ ui.alert("Bu adresler iletiyi kabul etmedi. Adresleri seçip “Bir daha yazma” derseniz gönderilmeyecekler listesine eklenir ve sonraki kampanyalarda atlanır.", tone="warning", title="Geri dönen iletiler") }}
+  {% elif view == "auto_reply" and page.items %}
+    {{ ui.alert("Bunlar izin iletisi ya da “iletiniz alındı” gibi kendiliğinden gelen yanıtlardır; gerçek yanıt sayılmaz.", tone="info") }}
+  {% endif %}
+
+  {% call ui.filter_bar(q=q, placeholder="Adres, şirket ya da konu ara", label="Yanıtlarda ara") %}
+    <input type="hidden" name="view" value="{{ view }}">
+  {% endcall %}
+
+  {% if page.items and view == "replied" %}
+    {% call ui.data_table([{"label": "Şirket"}, {"label": "Yanıtlayan"}, {"label": "Konu", "low": True}, {"label": "Yanıt zamanı"}, {"label": "Kampanya", "low": True}, {"label": "Eylemler", "hidden": True}], caption="Gelen yanıtlar") %}
+      {% for message in page.items %}
+      <tr>
+        <td class="cell-primary">{% if message.company %}{% if endpoint_exists("companies.detail") %}<a href="{{ url_for('companies.detail', id=message.company.id) }}">{{ message.company.name }}</a>{% else %}{{ message.company.name }}{% endif %}{% else %}<span class="mono">{{ message.to_email }}</span>{% endif %}</td>
+        <td><span class="mono">{{ message.reply_from or message.to_email }}</span>{% if message.reply_from and message.reply_from != message.to_email %}<span class="outreach-sub">Yazılan adres: <span class="mono">{{ message.to_email }}</span></span>{% endif %}</td>
+        <td class="col-low cell-wide">{{ message.reply_subject or "—" }}</td>
+        <td>{{ ui.time(message.replied_at) }}</td>
+        <td class="col-low">{% if message.campaign %}<a href="{{ url_for('outreach.campaign', id=message.campaign.id) }}">{{ message.campaign.name }}</a>{% else %}—{% endif %}</td>
+        <td class="cell-actions">
+          <form method="post" action="{{ url_for('outreach.message_unreplied', id=message.id) }}">
+            {{ ui.csrf() }}
+            <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+            {{ ui.button("Yanıt değil: " ~ message.to_email, type="submit", variant="ghost", size="sm", icon="undo-2", icon_only=True, attrs={"data-confirm": message.to_email ~ " için yanıt işareti kaldırılacak. İleti yeniden “gönderildi” olarak görünür.", "data-confirm-title": "Yanıt işaretini kaldır", "data-confirm-label": "Kaldır"}) }}
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    {% endcall %}
+    {{ ui.pagination(page) }}
+  {% elif page.items %}
+    {{ parts.message_table(page, request.full_path.rstrip("?"), caption=views[view]) }}
+  {% elif q %}
+    {{ ui.empty_state("Aramaya uyan kayıt yok", "Arama sözcüğünü değiştirin.", icon="search",
+                      action_label="Aramayı temizle", action_href=url_for("outreach.replies", view=view), action_icon="x") }}
+  {% elif view == "replied" %}
+    {{ ui.empty_state("Henüz yanıt yok", "Gönderdiğiniz e-postalara yanıt geldiğinde burada görünür. Hemen bakmak için “Yanıtları kontrol et” deyin.", icon="reply",
+                      action_label="Gönderilenlere bak", action_href=url_for("outreach.recipients", state="sent"), action_icon="mail-check") }}
+  {% elif view == "bounce" %}
+    {{ ui.empty_state("Geri dönen ileti yok", "Adresi geçersiz olduğu için teslim edilemeyen iletiler burada listelenir.", icon="mail-x", compact=True) }}
+  {% else %}
+    {{ ui.empty_state("Otomatik yanıt yok", "İzin iletisi gibi kendiliğinden gelen yanıtlar burada listelenir.", icon="bot", compact=True) }}
+  {% endif %}
+
+  {% call ui.card("Daha önce yazdıklarım", subtitle="Bu aracı kullanmadan önce elle e-posta gönderdiğiniz şirketler varsa, Gönderilenler klasörünüz taranır ve o şirketler “daha önce yazıldı” olarak işaretlenir; yeni kampanyalar onlara ikinci kez yazmaz. Posta kutunuzda hiçbir şey değiştirilmez.") %}
+    <form method="post" action="{{ url_for('outreach.scan_sent') }}" class="outreach-inline-form">
+      {{ ui.csrf() }}
+      <div class="field">
+        <label class="field-label" for="scan-account">Posta hesabı</label>
+        <select class="form-select" id="scan-account" name="account_id" required>
+          {% for account in accounts %}<option value="{{ account.id }}">{{ account.email }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label class="field-label" for="scan-days">Ne kadar geriye bakılsın</label>
+        <select class="form-select" id="scan-days" name="days">
+          <option value="90">Son 3 ay</option>
+          <option value="365" selected>Son 1 yıl</option>
+          <option value="1095">Son 3 yıl</option>
+        </select>
+      </div>
+      {{ ui.button("Gönderilenleri tara", type="submit", icon="mail-search") }}
+    </form>
+  {% endcall %}
+{% endif %}
+{% endblock %}

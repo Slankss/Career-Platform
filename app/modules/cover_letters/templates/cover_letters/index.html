@@ -1,0 +1,47 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "cover_letters/_macros.html" as parts %}
+
+{% block title %}Ön yazılarım{% endblock %}
+{% block head %}{{ parts.assets() }}{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Ön yazı"}]) }}{% endblock %}
+
+{% block actions %}
+{{ ui.button("Yeni ön yazı", href=url_for("cover_letters.new"), variant="primary", icon="plus", attrs={"data-shortcut": "n"}) }}
+{% endblock %}
+
+{% block content %}
+{{ ui.page_header("Ön yazılarım", subtitle="Başvurularınıza eklediğiniz ön yazılar. Taslak CV'nizden oluşturulur; son sözü siz söylersiniz.") }}
+
+{% if not counts.letters %}
+  {% call ui.empty_state("Henüz ön yazınız yok", "Bir ilan ya da şirket için CV'nizden taslak oluşturun, sonra kendi sözlerinizle düzenleyin.", icon="pen-line", action_label="Yeni ön yazı", action_href=url_for("cover_letters.new")) %}
+    {% if counts.templates %}{{ ui.button("Şablonlarım", href=url_for("cover_letters.templates"), icon="file-text") }}{% endif %}
+  {% endcall %}
+{% else %}
+  {% call ui.filter_bar(q=q, placeholder="Başlıkta ara", label="Ön yazı ara") %}
+    <select name="language" class="form-select" aria-label="Dil" data-autosubmit>
+      <option value="">Dil: tümü</option>
+      {% for value, label in language_labels.items() %}<option value="{{ value }}"{% if language == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  {% endcall %}
+
+  {% if page %}
+  {% call ui.data_table(["Başlık", {"label": "Dil", "low": True}, {"label": "Ton", "low": True}, {"label": "Sözcük", "numeric": True}, "Görünürlük", "Son değişiklik", {"label": "Eylemler", "hidden": True}], caption="Ön yazılar") %}
+    {% for letter in page %}
+    <tr>
+      <td class="cell-primary"><a href="{{ url_for('cover_letters.detail', id=letter.id) }}">{{ letter.title }}</a></td>
+      <td class="col-low">{{ language_labels.get(letter.language|string, "Türkçe") }}</td>
+      <td class="col-low">{{ tone_labels[parse_tone(letter.tone)] }}</td>
+      <td class="num">{{ letter.body.split()|length|number }}</td>
+      <td>{{ ui.status_chip("visibility", "published" if letter.is_published else "private") }}</td>
+      <td>{{ ui.time(letter.updated_at) }}</td>
+      <td class="cell-actions">{{ parts.row_menu(letter, linked.get(letter.id, 0)) }}</td>
+    </tr>
+    {% endfor %}
+  {% endcall %}
+  {{ ui.pagination(page) }}
+  {% else %}
+  {{ ui.empty_state("Aramanıza uyan ön yazı yok", "Arama sözcüğünü ya da dil süzgecini değiştirin.", icon="search", action_label="Süzgeçleri temizle", action_href=url_for("cover_letters.index"), action_icon="x", compact=True) }}
+  {% endif %}
+{% endif %}
+{% endblock %}

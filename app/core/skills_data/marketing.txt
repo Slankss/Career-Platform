@@ -1,0 +1,64 @@
+# Pazarlama
+
+[Dijital pazarlama]
+Dijital pazarlama | digital marketing
+SEO | search engine optimization, arama motoru optimizasyonu
+=SEM | search engine marketing, arama motoru pazarlaması
+Google Ads | adwords, google adwords
+Meta Ads | facebook ads, instagram ads, facebook reklamları, meta reklamları, meta business suite
+LinkedIn Ads | linkedin reklamları
+TikTok Ads | tiktok reklamları
+Google Analytics | ga4, google analytics 4
+Google Tag Manager
+Google Search Console | search console
+Performans pazarlaması | performance marketing, performans pazarlama
+PPC | pay per click, tıklama başı ödeme
+Programatik reklam | programmatic advertising
+Satış ortaklığı | affiliate marketing
+Influencer pazarlaması | influencer marketing
+Dönüşüm oranı optimizasyonu | conversion rate optimization, =~CRO
+E-ticaret | e-commerce, eticaret, ecommerce
+Pazaryeri yönetimi | marketplace management, trendyol, hepsiburada, amazon seller
+ASO | app store optimization
+Pazarlama otomasyonu | marketing automation
+HubSpot
+Mailchimp
+Marketo
+Salesforce Marketing Cloud
+Semrush
+Ahrefs
+Hotjar
+Pazarlama analitiği | marketing analytics
+
+[İçerik ve iletişim]
+İçerik pazarlaması | content marketing, içerik pazarlama
+İçerik üretimi | content creation, içerik oluşturma, içerik yönetimi, content management
+Metin yazarlığı | copywriting, reklam yazarlığı
+Sosyal medya yönetimi | social media management, sosyal medya uzmanlığı, social media marketing, sosyal medya pazarlaması
+E-posta pazarlaması | email marketing, e-mail marketing, e-posta pazarlama
+Halkla ilişkiler | public relations, =~PR
+Kurumsal iletişim | corporate communications
+Etkinlik yönetimi | event management, organizasyon yönetimi
+Medya planlama | media planning, medya satın alma
+Topluluk yönetimi | community management
+Hikâye anlatıcılığı | storytelling, hikaye anlatıcılığı
+Video pazarlama | video marketing
+Basın bülteni | press release, basın ilişkileri, media relations
+Editörlük | editorial, içerik editörlüğü, yayın yönetimi
+
+[Strateji]
+Marka yönetimi | brand management
+Pazarlama stratejisi | marketing strategy, pazarlama stratejileri
+Pazar araştırması | market research, pazar analizi
+Büyüme pazarlaması | growth marketing, growth hacking
+Ürün pazarlaması | product marketing
+Müşteri segmentasyonu | customer segmentation
+Kampanya yönetimi | campaign management
+Ticari pazarlama | trade marketing
+B2B pazarlama | b2b marketing
+Reklamcılık | advertising, reklam yönetimi
+Müşteri yolculuğu | customer journey
+Net Promoter Score | =NPS
+Sadakat programları | loyalty programs, müşteri sadakati
+Sponsorluk yönetimi | sponsorship management
+Fiyat ve promosyon yönetimi | promosyon yönetimi, promotion management

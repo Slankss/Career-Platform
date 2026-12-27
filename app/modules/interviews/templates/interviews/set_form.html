@@ -1,0 +1,55 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% set heading = "Seti düzenle" if question_set else "Yeni soru seti" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/interviews.css') }}">{% endblock %}
+{% block breadcrumb %}
+  {% if question_set %}
+  {{ ui.breadcrumb([{"label": "Mülakat", "href": url_for("interviews.index")}, {"label": question_set.title, "href": url_for("interviews.set_detail", id=question_set.id)}, {"label": "Düzenle"}]) }}
+  {% else %}
+  {{ ui.breadcrumb([{"label": "Mülakat", "href": url_for("interviews.index")}, {"label": heading}]) }}
+  {% endif %}
+{% endblock %}
+{% block content %}
+{% call ui.page_header(heading, subtitle=None if question_set else "Sorular ilanın aradıklarına, kıdeme ve kariyer profilinize göre seçilir; sonradan ekleyip çıkarabilirsiniz.") %}{% endcall %}
+
+{% if context and (context.application or context.job or context.company) %}
+  {% set parts = [] %}
+  {% if context.application %}{% set _ = parts.append("başvuru: " ~ context.application.title) %}{% endif %}
+  {% if context.job %}{% set _ = parts.append("ilan: " ~ context.job.title) %}{% endif %}
+  {% if context.company %}{% set _ = parts.append("şirket: " ~ context.company.name) %}{% endif %}
+  {{ ui.alert("Bu set şu kayıtlara bağlanacak: " ~ parts|join(" · ") ~ ".", tone="info", icon="link") }}
+{% endif %}
+
+<form method="post" novalidate class="stack">
+  {{ form.hidden_tag() }}
+  {% call ui.card("Set") %}
+    {{ ui.field(form.title, attrs={"autofocus": True, "placeholder": "ör. Muhasebe uzmanı görüşmesi"}) }}
+    {{ ui.field(form.language) }}
+    {{ ui.field(form.description, attrs={"rows": 3}) }}
+  {% endcall %}
+  {% if not question_set %}
+  {% call ui.card("Sorular", subtitle="Banka soruları gerçek bir görüşmeden alınmadı; sette «tahmini» olarak işaretlenir.") %}
+    {{ ui.field(form.fill) }}
+    <fieldset class="iv-domains" aria-describedby="domains-help">
+      <legend class="form-label">{{ form.domains.label.text }}</legend>
+      <div class="iv-domain-grid">
+        {% for value, label in form.domains.choices %}
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="domains" id="domain-{{ value }}" value="{{ value }}"{% if value in (form.domains.data or []) %} checked{% endif %}>
+          <label class="form-check-label" for="domain-{{ value }}">{{ label }}</label>
+        </div>
+        {% endfor %}
+      </div>
+      <p class="form-text" id="domains-help">Alan bilgisi soruları seçtiğiniz alanlardan gelir. İlanınıza ve kariyer profilinize göre önerilenler işaretlidir; hiçbirini seçmezseniz yalnız davranışsal ve şirket soruları eklenir.</p>
+      {% for error in form.domains.errors %}<p class="invalid-feedback d-block" role="alert">{{ error }}</p>{% endfor %}
+    </fieldset>
+    {{ ui.field(form.size) }}
+  {% endcall %}
+  {% endif %}
+  {% call ui.form_actions() %}
+    {{ ui.button("Kaydet" if question_set else "Seti oluştur", type="submit", variant="primary", attrs={"data-shortcut": "save"}) }}
+    {{ ui.button("Vazgeç", href=url_for("interviews.set_detail", id=question_set.id) if question_set else url_for("interviews.index"), variant="ghost") }}
+  {% endcall %}
+</form>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "community/_parts.html" as parts %}
+
+{% block title %}{{ card.title }} · Topluluk{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/community.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Topluluk", "href": url_for("community.index", kind=card.kind.kind)}, {"label": card.title}]) }}{% endblock %}
+
+{% block content %}
+{% set here = request.full_path.rstrip("?") %}
+{% call ui.page_header(card.title, overline=card.kind.label) %}{% endcall %}
+
+{% call ui.card("Önizleme", subtitle="Salt-okunur. Yalnız yayıncının paylaştığı alanlar gösterilir.") %}
+  {% if card.summary %}
+  <p class="prose community-summary">{{ card.summary }}</p>
+  {% elif not card.preview %}
+  <p class="text-muted">Bu kayıt için özet yok.</p>
+  {% endif %}
+  {% if card.preview %}
+  <dl class="community-preview">
+    {% for label, value in card.preview %}
+    <div class="community-preview-row">
+      <dt class="overline">{{ label }}</dt>
+      <dd class="prose community-preview-value">{{ value }}</dd>
+    </div>
+    {% endfor %}
+  </dl>
+  {% endif %}
+  {{ ui.meta_list([
+      ("Tür", card.kind.label),
+      ("Yayınlayan", card.publisher),
+      ("Yayın zamanı", card.published_at|dt if card.published_at else "—"),
+      {"label": "Kopyalanma", "value": card.copies|number ~ " kopya", "mono": True},
+  ]) }}
+  <div class="cluster community-actions">
+    {% if card.is_own %}
+      {{ ui.chip("Sizin yayınınız", tone="blue", icon="user-check") }}
+      {{ parts.unpublish_form(card, url_for("community.mine", kind=card.kind.kind)) }}
+    {% elif card.my_copy_id %}
+      {{ ui.chip("Kopyalandı", tone="green", icon="check") }}
+      {% if copy_url %}{{ ui.button("Kopyamı aç", href=copy_url, variant="primary", size="sm", icon="arrow-right") }}{% endif %}
+      {% if card.kind.clone_fn %}{{ parts.clone_form(card, here, label="Yeniden kopyala", variant="ghost", force=True) }}{% endif %}
+    {% elif card.kind.clone_fn %}
+      {{ parts.clone_form(card, here) }}
+    {% else %}
+      <span class="text-muted">Bu tür kopyalanamıyor.</span>
+    {% endif %}
+    {% if detail_url %}{{ ui.button("Tümünü görüntüle", href=detail_url, variant="ghost", size="sm", icon="eye") }}{% endif %}
+  </div>
+{% endcall %}
+
+{{ parts.sharing_note() }}
+{% endblock %}

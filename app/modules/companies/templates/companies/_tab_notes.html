@@ -1,0 +1,54 @@
+{# Araştırma notları sekmesi: kaynak bağlantılı, tek tek yayınlanabilen notlar. #}
+{% import "components/ui.html" as ui %}
+{% call ui.card("Yeni not", subtitle="Mülakat süreci, çalışma düzeni, haberler ya da görüşmeden öğrendikleriniz") %}
+  <form method="post" action="{{ url_for('companies.note_create', id=company.id) }}" novalidate>
+    {{ note_form.hidden_tag() }}
+    {{ ui.field(note_form.title) }}
+    {{ ui.field(note_form.body, attrs={"rows": 5}) }}
+    {{ ui.field(note_form.source_url, mono=True, attrs={"inputmode": "url", "autocapitalize": "none", "spellcheck": "false"}) }}
+    {% call ui.form_actions() %}{{ ui.button("Notu kaydet", type="submit", variant="primary", icon="save") }}{% endcall %}
+  </form>
+{% endcall %}
+
+{% set notes_url = url_for("companies.detail", id=company.id, tab="notes") %}
+{% set published_notes = notes|selectattr("is_published")|list|length %}
+{% if notes|length > 1 %}
+<div class="cluster co-note-bulk">
+  {% if private_notes %}
+  <form method="post" action="{{ url_for('companies.notes_publish', id=company.id) }}">
+    {{ ui.csrf() }}
+    <input type="hidden" name="action" value="publish">
+    <input type="hidden" name="next" value="{{ notes_url }}">
+    <button type="submit" class="btn btn-secondary btn-sm" {{ ui.confirm(private_notes ~ " araştırma notu başlığı, metni ve kaynak bağlantısıyla tüm kullanıcılara salt-okunur görünecek.", title="Notların tümünü yayınla", label="Yayınla") }}>{{ ui.icon("share-2", size="sm") }}<span class="btn-label">Notların tümünü yayınla ({{ private_notes }})</span></button>
+  </form>
+  {% endif %}
+  {% if published_notes %}
+  <form method="post" action="{{ url_for('companies.notes_publish', id=company.id) }}">
+    {{ ui.csrf() }}
+    <input type="hidden" name="action" value="unpublish">
+    <input type="hidden" name="next" value="{{ notes_url }}">
+    <button type="submit" class="btn btn-ghost btn-sm" {{ ui.confirm(published_notes ~ " not yayından kaldırılacak; diğer kullanıcılar artık göremeyecek.", title="Notları yayından kaldır", label="Yayından kaldır") }}>{{ ui.icon("lock", size="sm") }}<span class="btn-label">Tümünü yayından kaldır ({{ published_notes }})</span></button>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
+
+{% for note in notes %}
+{% set note_actions %}
+{{ ui.publish_button("company_note", note, next=notes_url, confirm_message="Notun başlığı, metni ve kaynak bağlantısı “" ~ company.name ~ "” adıyla birlikte tüm kullanıcılara salt-okunur görünecek. Şirketteki diğer kayıtlarınız paylaşılmaz.") }}
+{{ ui.dropdown(note.title ~ " için eylemler", [
+    {"label": "Düzenle", "href": url_for("companies.note_edit", id=note.id), "icon": "pencil"},
+    {"label": "Sil", "post": url_for("companies.note_delete", id=note.id), "icon": "trash-2", "danger": True, "confirm": "“" ~ note.title ~ "” notu kalıcı olarak silinecek."},
+  ], icon="ellipsis", icon_only=True) }}
+{% endset %}
+{% call ui.card(note.title, actions=note_actions, level=3) %}
+  {% if note.body %}<p class="prose co-pre">{{ note.body }}</p>{% endif %}
+  <p class="co-sub">
+    {{ ui.time(note.created_at) }}
+    {% if note.source_url and note.source_url.lower().startswith(("http://", "https://")) %} · Kaynak: <a class="mono" href="{{ note.source_url }}" target="_blank" rel="noopener noreferrer">{{ note.source_url }}</a>{% endif %}
+    {% if note.origin_id %} · Topluluktan kopyalandı{% endif %}
+  </p>
+{% endcall %}
+{% else %}
+{{ ui.empty_state("Henüz araştırma notu yok", "Bu kurum hakkında öğrendiklerinizi kaynak bağlantısıyla kaydedin; isterseniz tek tek yayınlayıp başkalarıyla paylaşabilirsiniz.", icon="sticky-note", compact=True) }}
+{% endfor %}

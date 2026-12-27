@@ -1,0 +1,44 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Şirketleri birleştir{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/companies.css') }}">{% endblock %}
+
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Şirketler", "href": url_for("companies.index")}, {"label": "Yinelenenler", "href": url_for("companies.duplicates")}, {"label": "Birleştir"}]) }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header("Şirketleri birleştir", subtitle="Korunacak kaydı seçin; diğerleri ona katılır.") }}
+
+{% if companies|length < 2 %}
+{{ ui.empty_state("Birleştirmek için en az iki şirket gerekir", "Şirket listesinde kayıtları seçip “Birleştir” eylemini kullanın ya da yinelenenler sayfasına bakın.", icon="git-merge", action_label="Yinelenenleri göster", action_href=url_for("companies.duplicates"), action_icon="arrow-right") }}
+{% else %}
+{{ ui.alert("Seçtiğiniz kayıt korunur. Diğer " ~ (companies|length - 1) ~ " şirketin kişileri, notları, etiketleri, başvuruları ve gönderim geçmişi korunan kayda taşınır; sonra bu " ~ (companies|length - 1) ~ " kayıt silinir. Korunan kayıtta dolu olan alanlar değişmez, boş alanlar diğerlerinden doldurulur. Bu işlem geri alınamaz.", tone="warning", title="Ne olacak?") }}
+
+<form method="post" action="{{ url_for('companies.merge') }}">
+  {{ ui.csrf() }}
+  <input type="hidden" name="next" value="{{ request.full_path }}">
+  {% for company in companies %}<input type="hidden" name="ids" value="{{ company.id }}">{% endfor %}
+  <fieldset class="co-merge-list">
+    <legend class="field-label">Korunacak şirket</legend>
+    {% for company in companies %}
+    {% set row = info[company.id] %}
+    <div class="form-check co-merge-option">
+      <input class="form-check-input" type="radio" name="target_id" value="{{ company.id }}" id="target-{{ company.id }}"{% if loop.first %} checked{% endif %}>
+      <label class="form-check-label" for="target-{{ company.id }}">
+        <span>{{ company.name }}</span>
+        <span class="co-sub">
+          <span class="mono">{{ company.domain or "alan adı yok" }}</span>{% if company.city %} · {{ company.city }}{% endif %}
+          · {{ row.contacts }} kişi · {{ row.sent }} gönderim{% if row.replied %} · yanıt var{% endif %}
+          · eklenme {{ ui.time(company.created_at, mode="date") }}
+        </span>
+      </label>
+    </div>
+    {% endfor %}
+  </fieldset>
+  {% call ui.form_actions() %}
+    {{ ui.button("Birleştir", type="submit", variant="danger", icon="git-merge", attrs={"data-confirm": (companies|length - 1) ~ " şirket seçtiğiniz kayda katılacak ve silinecek. Bu işlem geri alınamaz.", "data-confirm-title": "Şirketleri birleştir", "data-confirm-label": "Birleştir", "data-confirm-danger": ""}) }}
+    {{ ui.button("Vazgeç", href=url_for("companies.duplicates"), variant="ghost") }}
+  {% endcall %}
+</form>
+{% endif %}
+{% endblock %}

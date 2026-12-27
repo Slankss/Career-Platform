@@ -1,0 +1,21 @@
+# İnsan kaynakları alan bilgisi havuzu (başlangıç).
+
+@ recruiting | İşe alım | technical | İşe alım, Aday araştırma, Mülakat teknikleri, Oryantasyon, İşveren markası, Değerlendirme merkezi, LinkedIn Recruiter, Aday takip sistemi
+Bir pozisyonu açılıştan teklif aşamasına kadar nasıl yürütürsünüz? || How do you run a vacancy from opening to offer?
+Zor bulunan bir profil için adayları nasıl ararsınız? || How do you source candidates for a hard-to-fill profile?
+Mülakatta yanlılığı azaltmak için ne yaparsınız? || What do you do to reduce bias in interviews? || Yapılandırılmış sorular, ortak değerlendirme ölçütü, birden çok değerlendirici.
+İşe alım yöneticisiyle aday konusunda anlaşamadığınızda nasıl ilerlersiniz?
+Teklifi reddeden bir adaydan ne öğrenirsiniz?
+İşe alım sürecinin başarısını hangi ölçütlerle izlersiniz? || Which metrics do you use to track recruitment?
+Yeni başlayan birinin ilk haftasını nasıl planlarsınız?
+
+@ people | İK yönetimi | technical | İnsan kaynakları, Bordro, Ücret ve yan haklar, Performans yönetimi, Yetenek yönetimi, Eğitim ve gelişim, Çalışan ilişkileri, Çalışan bağlılığı, İK analitiği, İşten çıkış süreçleri, SAP SuccessFactors, Workday
+Performans değerlendirme sürecini nasıl kurgularsınız?
+Bir çalışan şikâyetini nasıl ele alırsınız? || How do you handle an employee complaint? || Dinleme, kayıt, tarafsız inceleme, gizlilik, sonuç ve takip.
+İş Kanunu kapsamında fesih sürecinde nelere dikkat edersiniz?
+Bordro hazırlığında en sık karşılaştığınız hatalar nelerdir ve nasıl önlersiniz?
+Çalışan bağlılığını nasıl ölçer ve artırırsınız? || How do you measure and improve employee engagement?
+Ücret yapısını nasıl belirler ve piyasayla nasıl karşılaştırırsınız?
+Eğitim ihtiyacını nasıl belirlersiniz?
+[ms] Yöneticilere zor bir personel kararında nasıl danışmanlık yaparsınız? || How do you advise managers on a difficult people decision?
+[s] İK verisini yönetim kararlarına nasıl dönüştürürsünüz? || How do you turn HR data into management decisions?

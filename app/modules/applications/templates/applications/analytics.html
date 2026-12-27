@@ -1,0 +1,124 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% block title %}Başvuru analizi{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/applications.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Başvurular", "href": url_for("applications.index")}, {"label": "Analiz"}]) }}{% endblock %}
+
+{# Oran her zaman sayılarıyla birlikte yazılır: "3 / 12 (%25)". Küçük örneklemde yüzde tek başına yanıltır. #}
+{% macro ratio(part, whole) -%}
+<span class="mono">{{ part|number }} / {{ whole|number }}</span>{% if whole %} <span class="text-secondary mono">({{ part|percent(whole) }})</span>{% endif %}
+{%- endmacro %}
+
+{% macro breakdown_table(rows, caption, header) -%}
+{% call ui.data_table([{"label": header}, {"label": "Başvuru", "numeric": True}, {"label": "Yanıt alınan"}, {"label": "Mülakata ulaşan"}], caption=caption) %}
+  {% for row in rows %}
+  <tr>
+    <td class="cell-primary">{{ row.label }}</td>
+    <td class="num">{{ row.applied|number }}</td>
+    <td>{{ ratio(row.responded, row.applied) }}</td>
+    <td>{{ ratio(row.interviewed, row.applied) }}</td>
+  </tr>
+  {% endfor %}
+{% endcall %}
+{%- endmacro %}
+
+{% block content %}
+{% call ui.page_header("Başvuru analizi", subtitle="Sayılar başvuruların olay geçmişinden hesaplanır: reddedilen bir başvuru mülakata kadar geldiyse «Mülakat» basamağında sayılır.") %}{% endcall %}
+
+<form class="filter-bar" method="get" action="{{ url_for('applications.analytics') }}" aria-label="Analiz süzgeci">
+  <div class="filter-row">
+    <label class="filter-date"><span>Başlangıç</span>
+      <input type="date" name="date_from" class="form-control mono" value="{{ report.date_from.isoformat() }}"></label>
+    <label class="filter-date"><span>Bitiş</span>
+      <input type="date" name="date_to" class="form-control mono" value="{{ report.date_to.isoformat() }}"></label>
+    <select name="channel" class="form-select" aria-label="Kanal" data-autosubmit>
+      <option value="">Tüm kanallar</option>
+      {% for value, label in status_choices("channel") %}
+      <option value="{{ value }}"{% if channel == value %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    {{ ui.button("Uygula", type="submit") }}
+  </div>
+  <p class="filter-hint">Aralık başvuru tarihine göre uygulanır; henüz başvurulmamış kayıtlar eklenme tarihine göre sayılır.</p>
+</form>
+
+{% if report.is_empty %}
+  {{ ui.empty_state("Bu aralıkta başvuru yok", "Tarih aralığını genişletin ya da ilk başvurunuzu ekleyin.", icon="chart-column",
+                    action_label="Yeni başvuru", action_href=url_for("applications.new")) }}
+{% else %}
+  {% if report.is_small_sample %}
+    {{ ui.alert("Bu aralıkta yalnız " ~ report.applied ~ " başvuru var. Yüzdeler bu kadar az kayıtta kolayca değişir; sayılara bakın.", tone="info", title="Küçük örneklem") }}
+  {% elif not report.applied %}
+    {{ ui.alert("Bu aralıktaki " ~ report.total ~ " kaydın hiçbiri için henüz başvuru yapılmamış; yanıt oranı hesaplanamaz.", tone="info") }}
+  {% endif %}
+
+  <div class="grid-cards">
+    {{ ui.stat("Başvuru", report.applied|number, hint=report.total|number ~ " kayıttan", icon="send") }}
+    {{ ui.stat("Yanıt alınan", report.responded|number ~ " / " ~ report.applied|number,
+               hint=("Yanıt oranı " ~ report.responded|percent(report.applied)) if report.applied else "Henüz başvuru yok", icon="reply") }}
+    {{ ui.stat("İlk yanıta kadar (ortanca)", (report.median_response_days|number(1) ~ " gün") if report.median_response_days is not none else "—",
+               hint=report.responded|number ~ " yanıt üzerinden", icon="timer") }}
+    {{ ui.stat("Mülakata ulaşan", report.interviewed|number ~ " / " ~ report.applied|number, icon="messages-square") }}
+    {{ ui.stat("Teklif", report.offers|number ~ " / " ~ report.applied|number, icon="badge-check") }}
+  </div>
+
+  {% call ui.card("Aşamalar arası dönüşüm", subtitle="Her basamak: o aşamaya en az bir kez ulaşan başvuru sayısı ve bir önceki basamaktan geçiş oranı") %}
+    {{ ui.funnel(report.funnel, caption="Başvuru hattı dönüşümü") }}
+  {% endcall %}
+
+  <div class="grid-2">
+    {% call ui.card("Kanala göre", flush=True) %}
+      {% if report.by_channel %}{{ breakdown_table(report.by_channel, "Kanala göre başvuru, yanıt ve mülakat sayıları", "Kanal") }}
+      {% else %}<p class="card-empty text-muted">Bu aralıkta yapılmış başvuru yok.</p>{% endif %}
+    {% endcall %}
+    {% call ui.card("Kaynağa göre", subtitle="İlanın geldiği kaynak ya da bağlantının alan adı", flush=True) %}
+      {% if report.by_source %}{{ breakdown_table(report.by_source, "Kaynağa göre başvuru, yanıt ve mülakat sayıları", "Kaynak") }}
+      {% else %}<p class="card-empty text-muted">Bu aralıkta yapılmış başvuru yok.</p>{% endif %}
+    {% endcall %}
+  </div>
+
+  {% call ui.card("CV sürümüne göre", subtitle="Hangi sürümle yapılan başvurular daha çok yanıt aldı?", flush=True) %}
+    {% if report.by_resume %}{{ breakdown_table(report.by_resume, "CV sürümüne göre başvuru, yanıt ve mülakat sayıları", "CV sürümü") }}
+    {% else %}<p class="card-empty text-muted">Başvurulara CV sürümü bağlandığında karşılaştırma burada görünür.</p>{% endif %}
+  {% endcall %}
+
+  <div class="grid-2">
+    {% call ui.card("Haftalara göre", subtitle="Pazartesi ile başlayan haftalar; en çok son 12 hafta", flush=True) %}
+      {% if report.by_week %}
+      {% call ui.data_table([{"label": "Hafta"}, {"label": "Başvuru", "numeric": True}, {"label": "Yanıt alınan"}], caption="Haftalara göre başvuru ve yanıt sayıları") %}
+        {% for row in report.by_week %}
+        <tr><td class="cell-primary mono">{{ row.week|dt("date") }}</td><td class="num">{{ row.applied|number }}</td><td>{{ ratio(row.responded, row.applied) }}</td></tr>
+        {% endfor %}
+      {% endcall %}
+      {% else %}<p class="card-empty text-muted">Bu aralıkta yapılmış başvuru yok.</p>{% endif %}
+    {% endcall %}
+
+    {% call ui.card("Aşamada geçen süre", subtitle="Tamamlanmış kalışların ortancası; tek kayıtlık sonuçlar yön göstermez", flush=True) %}
+      {% call ui.data_table([{"label": "Aşama"}, {"label": "Ortanca gün", "numeric": True}, {"label": "Ölçüm", "numeric": True}, {"label": "Şu an bekleyen", "numeric": True}], caption="Aşamada geçen süre") %}
+        {% for row in report.stage_times %}
+        <tr>
+          <td class="cell-primary">{{ ui.status_chip("application_stage", row.stage) }}</td>
+          <td class="num">{{ row.median_days|number(1) if row.median_days is not none else "—" }}</td>
+          <td class="num">{{ row.samples|number }}</td>
+          <td class="num">{{ row.waiting_now|number }}</td>
+        </tr>
+        {% endfor %}
+      {% endcall %}
+    {% endcall %}
+  </div>
+
+  <div class="grid-2">
+    {% set ageing_actions %}{{ ui.button("Bekleyenleri listele", href=url_for("applications.list_view", stage="applied", sort="oldest"), variant="ghost", size="sm", icon_end="arrow-right") }}{% endset %}
+    {% call ui.card("Yanıt bekleyenler", subtitle="Şu an «Başvuruldu» aşamasındaki " ~ report.waiting ~ " başvurunun bekleme süresi (tarih aralığından bağımsız)", actions=ageing_actions) %}
+      {% if report.waiting %}
+        {{ ui.bar_list(report.ageing, caption="Yanıt bekleyen başvuruların bekleme süresi", label_header="Bekleme süresi", value_header="Başvuru") }}
+      {% else %}
+        <p class="text-muted">Yanıt bekleyen başvuru yok.</p>
+      {% endif %}
+    {% endcall %}
+    {% call ui.card("Başvuru düzeni") %}
+      {{ ui.heatmap(report.heatmap, label="Günlere göre başvurular", unit="başvuru") }}
+    {% endcall %}
+  </div>
+{% endif %}
+{% endblock %}

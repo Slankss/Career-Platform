@@ -1,0 +1,192 @@
+{% import "components/ui.html" as ui %}
+{% import "system/styleguide/_macros.html" as sg %}
+
+{% call sg.section("dugmeler", "Düğmeler", "Bir görünümde tek birincil düğme bulunur. Tehlikeli eylem kenarlıklı kırmızıdır; dolu kırmızı yalnız onay penceresinde kullanılır.") %}
+{% call sg.example("Türler", code='{{ ui.button("Kaydet", type="submit", variant="primary") }}\n{{ ui.button("Vazgeç", href=url_for("..."), variant="ghost") }}') %}
+{{ ui.button("Birincil", variant="primary") }}
+{{ ui.button("İkincil") }}
+{{ ui.button("Sade", variant="ghost") }}
+{{ ui.button("Sil", variant="danger", icon="trash-2") }}
+{{ ui.button("Kalıcı olarak sil", variant="danger", class_="btn-solid") }}
+{{ ui.button("Bağlantı düğmesi", href="#dugmeler", icon_end="arrow-right") }}
+{% endcall %}
+{% call sg.example("Boyut, ikon ve durum", code='{{ ui.button("Düzenle", icon="pencil", icon_only=True, variant="ghost") }}\n{{ ui.button("Kaydediliyor", variant="primary", loading=True) }}') %}
+{{ ui.button("Küçük", size="sm") }}
+{{ ui.button("Orta") }}
+{{ ui.button("Büyük", size="lg", variant="primary") }}
+{{ ui.button("Başvuru ekle", icon="plus", variant="primary") }}
+{{ ui.button("Düzenle", icon="pencil", icon_only=True, variant="ghost") }}
+{{ ui.button("Düzenle", icon="pencil", icon_only=True) }}
+{{ ui.button("Kaydediliyor", variant="primary", loading=True) }}
+{{ ui.button("Bekliyor", loading=True) }}
+{{ ui.button("Devre dışı", disabled=True) }}
+{{ ui.button("Devre dışı", variant="primary", disabled=True) }}
+{% endcall %}
+{% call sg.example("Kopyala ve açılır menü", code='{{ ui.copy_button(text=invite_url) }}\n{{ ui.dropdown("Eylemler", [{"label": "Düzenle", "href": "...", "icon": "pencil"}, {"divider": True}, {"label": "Sil", "post": "...", "danger": True, "confirm": "..."}]) }}') %}
+<code id="sg-copy-source">https://ornek.example/davet/7f3a9c</code>
+{{ ui.copy_button(target="#sg-copy-source", label="Bağlantıyı kopyala") }}
+{{ ui.copy_button(text="ik@kuzeysigorta.example", label="E-postayı kopyala", icon_only=False) }}
+{{ ui.dropdown("Eylemler", [
+  {"header": "Başvuru"},
+  {"label": "Düzenle", "href": "#dugmeler", "icon": "pencil"},
+  {"label": "Aşamayı değiştir", "href": "#dugmeler", "icon": "kanban"},
+  {"label": "Arşivle", "href": "#dugmeler", "icon": "archive", "disabled": True},
+  {"divider": True},
+  {"label": "Sil", "href": "#dugmeler", "icon": "trash-2", "danger": True, "attrs": {"data-confirm": "Başvuru ve 4 notu silinecek.", "data-confirm-danger": ""}},
+], variant="secondary") }}
+{{ ui.dropdown("Satır eylemleri", [
+  {"label": "Aç", "href": "#dugmeler", "icon": "external-link"},
+  {"label": "Kopyasını oluştur", "href": "#dugmeler", "icon": "copy"},
+], icon="ellipsis", icon_only=True) }}
+{% endcall %}
+{% endcall %}
+
+{% call sg.section("cipler", "Çipler", "Durum çipinin rengi, ikonu ve Türkçe etiketi core.enums.STATUS_META'dan gelir; şablon yalnız türü ve değeri verir.") %}
+{% call sg.example("Durum çipi: bütün türler", code='{{ ui.status_chip("application_stage", application.stage) }}', stack=True) %}
+<dl class="sg-status-kinds">
+  {% for kind, values in status_kinds %}
+  <div><dt class="mono">{{ kind }}</dt><dd class="cluster">{% for value in values %}{{ ui.status_chip(kind, value) }}{% endfor %}</dd></div>
+  {% endfor %}
+</dl>
+{% endcall %}
+{% call sg.example("Genel çip, etiket, beceri", code='{{ ui.chip("Uzaktan", tone="green", icon="globe") }}\n{{ ui.tag("Öncelikli", tone="orange") }}\n{{ ui.skill_chip("Bordro", state="missing") }}') %}
+{{ ui.chip("Uzaktan", tone="green", icon="globe") }}
+{{ ui.chip("Tam zamanlı", tone="blue") }}
+{{ ui.chip("A-1042", mono=True) }}
+{{ ui.chip("Yeni", tone="cyan", count=12) }}
+{{ ui.tag("Öncelikli", tone="orange") }}
+{{ ui.tag("Tavsiye ile", tone="purple", href="#cipler") }}
+{{ ui.skill_chip("Olay müdahalesi", state="match") }}
+{{ ui.skill_chip("Bordro", state="missing") }}
+{{ ui.skill_chip("SIEM", state="partial", title="CV'de: günlük analizi") }}
+{{ ui.skill_chip("İlk yardım") }}
+{{ ui.skill_chip("Forklift ehliyeti", href="#cipler") }}
+{% endcall %}
+{% call sg.example("Süzgeç çipleri", code='{{ ui.chip_group([{"label": "Tümü", "href": "?", "count": 33, "active": True}, ...], label="Aşama") }}', note="Dar ekranda yatay kaydırılır.", stack=True) %}
+{{ ui.chip_group([
+  {"label": "Tümü", "href": "#cipler", "count": 33, "active": True},
+  {"label": "Başvuruldu", "href": "#cipler", "count": 18, "tone": "blue"},
+  {"label": "Mülakat", "href": "#cipler", "count": 3, "tone": "purple"},
+  {"label": "Teklif", "href": "#cipler", "count": 1, "tone": "green"},
+  {"label": "Yanıt yok", "href": "#cipler", "count": 7, "tone": "orange", "icon": "hourglass"},
+], label="Aşama") }}
+{% endcall %}
+{% endcall %}
+
+{% call sg.section("kartlar", "Kart ve gösterge") %}
+{% call sg.example("Gösterge kutuları", code='<div class="grid-cards">{{ ui.stat("Aktif başvuru", 18, hint="3 mülakat planlı", icon="kanban", href="...") }}</div>', stack=True) %}
+<div class="grid-cards">
+  {{ ui.stat("Aktif başvuru", 18, hint="3 mülakat planlı", icon="kanban", href="#kartlar") }}
+  {{ ui.stat("Yanıt oranı", 0.24|percent, hint="geçen aya göre", trend="up", tone="green") }}
+  {{ ui.stat("Bekleyen takip", 5, hint="2 tanesi gecikti", icon="bell", tone="orange", trend="down") }}
+  {{ ui.stat("Bu hafta eklenen ilan", 1284|number, icon="briefcase") }}
+</div>
+{% endcall %}
+{% set card_actions %}{{ ui.button("Tümü", href="#kartlar", variant="ghost", size="sm", icon_end="arrow-right") }}{% endset %}
+{% call sg.example("Kartlar", code='{% set eylemler %}{{ ui.button("Tümü", href="...", variant="ghost", size="sm") }}{% endset %}\n{% call ui.card("Sıradaki adımlar", actions=eylemler, flush=True) %}<ul class="list-rows">...</ul>{% endcall %}', stack=True) %}
+<div class="grid-2">
+  {% call ui.card("Görüşme notu", subtitle="Yalnız size görünür") %}
+  <p>Ekip 12 kişi; vardiya iki haftada bir değişiyor. İkinci görüşmede örnek olay çalışması yapılacak.</p>
+  {% endcall %}
+  {% call ui.card("Sıradaki adımlar", actions=card_actions, flush=True) %}
+  <ul class="list-rows">
+    <li>{{ ui.icon("calendar") }}<span>Çınar Koleji ile ön görüşme</span>{{ ui.spacer() }}{{ ui.time(now, mode="date") }}</li>
+    <li>{{ ui.icon("send") }}<span>Ege Tekstil'e takip iletisi</span>{{ ui.spacer() }}{{ ui.status_chip("reminder_kind", "follow_up") }}</li>
+    <li>{{ ui.icon("file-text") }}<span>CV'ye ISO 27001 eğitimini ekle</span></li>
+  </ul>
+  {% endcall %}
+</div>
+{% call ui.card("Başvuru özeti", overline=True, level=3) %}
+{{ ui.meta_list([("Kanal", "Kariyer sitesi"), ("Şehir", "Ankara"), {"label": "İlan no", "value": "A-1042", "mono": True}, {"label": "İletişim", "value": "ik@kuzeysigorta.example", "mono": True, "href": "#kartlar"}]) }}
+{% endcall %}
+{% endcall %}
+{% endcall %}
+
+{% call sg.section("uyarilar", "Uyarı ve boş durum") %}
+{% call sg.example("Bilgi kutusu", code='{{ ui.alert("Posta hesabı doğrulanmadı; gönderim başlatılamaz.", tone="warning", title="Bağlantı eksik") }}', stack=True) %}
+{{ ui.alert("Kayıt yalnız size görünür. Yayınlarsanız diğer kullanıcılar salt-okunur görür.", tone="info") }}
+{{ ui.alert("14 kişi içe aktarıldı.", tone="success", title="İçe aktarma tamamlandı") }}
+{{ ui.alert("Posta hesabı doğrulanmadı; gönderim başlatılamaz.", tone="warning", title="Bağlantı eksik") }}
+{% call ui.alert(tone="danger", title="Dosya okunamadı") %}<p>Dosya 5 MB sınırını aşıyor. <a href="#uyarilar">Daha küçük bir dosya seçin</a>.</p>{% endcall %}
+{% endcall %}
+{% call sg.example("Boş durum", code='{{ ui.empty_state("Henüz başvuru yok", "İlk başvurunuzu ekleyin ya da kaydettiğiniz bir ilandan başlatın.", icon="kanban", action_label="Başvuru ekle", action_href="...") }}', stack=True) %}
+{{ ui.empty_state("Henüz başvuru yok", "İlk başvurunuzu ekleyin ya da kaydettiğiniz bir ilandan başlatın.", icon="kanban", action_label="Başvuru ekle", action_href="#uyarilar") }}
+{% call ui.card("Hatırlatmalar", flush=True) %}
+{{ ui.empty_state("Bugün için hatırlatma yok", compact=True) }}
+{% endcall %}
+{% endcall %}
+{% call sg.example("Yükleme iskeleti", code='<div aria-busy="true">{{ ui.skeleton(lines=3) }}</div>', stack=True) %}
+<div aria-busy="true">{{ ui.skeleton(lines=3) }}</div>
+{% endcall %}
+{% endcall %}
+
+{% call sg.section("katmanlar", "Katmanlar", "Hepsi <dialog> öğesidir: odak içeride kalır, Esc kapatır, kapanınca odak açan düğmeye döner.") %}
+{% call sg.example("Modal, çekmece, alt sayfa", code='{{ ui.button("Yeni not", attrs={"data-dialog-open": "yeni-not"}) }}\n{% call ui.modal("yeni-not", "Yeni not") %}...{% endcall %}') %}
+{{ ui.button("Modal", attrs={"data-dialog-open": "sg-modal"}) }}
+{{ ui.button("Geniş modal", attrs={"data-dialog-open": "sg-modal-lg"}) }}
+{{ ui.button("Çekmece", attrs={"data-dialog-open": "sg-drawer"}) }}
+{{ ui.button("Alt sayfa", attrs={"data-dialog-open": "sg-sheet"}) }}
+{% endcall %}
+{% set modal_footer %}{{ ui.button("Kapat", variant="ghost", attrs={"data-dialog-close": ""}) }}{{ ui.button("Kaydet", variant="primary", attrs={"data-dialog-close": ""}) }}{% endset %}
+{% call ui.modal("sg-modal-lg", "Mülakat ekle", size="lg", footer=modal_footer) %}
+<p>Geniş pencere, alt bölümü (footer) olan biçim. Uzun içerikte yalnız gövde kayar.</p>
+{{ ui.key_value([{"key": "TARİH", "value": "2026-03-14 10:30"}, {"key": "TÜR", "value": "Görüntülü görüşme"}, {"key": "SÜRE", "value": "45 dakika"}], label="Mülakat") }}
+{% endcall %}
+{% call ui.drawer("sg-drawer", "Başvuru özeti") %}
+{{ ui.pipeline(["saved", "applied", "screening", "interview", "offer"], current="screening") }}
+{{ ui.meta_list([("Unvan", "Yoğun bakım hemşiresi"), ("Kurum", "Şifa Hastanesi"), ("Şehir", "İstanbul")]) }}
+{% endcall %}
+{% call ui.sheet("sg-sheet", "Aşamayı değiştir") %}
+<ul class="sheet-list">
+  <li><button type="button" data-dialog-close>{{ ui.icon("send", size="lg") }}<span>Başvuruldu</span></button></li>
+  <li><button type="button" data-dialog-close>{{ ui.icon("messages-square", size="lg") }}<span>Mülakat</span></button></li>
+  <li><button type="button" data-dialog-close>{{ ui.icon("badge-check", size="lg") }}<span>Teklif</span></button></li>
+</ul>
+{% endcall %}
+{% endcall %}
+
+{% call sg.section("bildirimler", "Bildirim ve onay", "Sunucuda flash(\"Kaydedildi.\", \"success\") bildirim olarak görünür. Hata bildirimi kendiliğinden kapanmaz.") %}
+{% call sg.example("Bildirim", code='import { toast } from "../app.js";\ntoast("Kaydedildi.", "success");') %}
+{{ ui.button("Bilgi", attrs={"data-sg-toast": "info"}) }}
+{{ ui.button("Başarı", attrs={"data-sg-toast": "success"}) }}
+{{ ui.button("Uyarı", attrs={"data-sg-toast": "warning"}) }}
+{{ ui.button("Hata", attrs={"data-sg-toast": "danger"}) }}
+{{ ui.button("Geri al eylemiyle", attrs={"data-sg-toast": "undo"}) }}
+{% endcall %}
+{% call sg.example("Bildirim satırı (sunucu parçası)", code='{{ ui.toast("14 kişi içe aktarıldı.", tone="success") }}', stack=True) %}
+<div class="sg-toasts">
+  {{ ui.toast("Tercihiniz kaydedildi.", tone="info") }}
+  {{ ui.toast("14 kişi içe aktarıldı.", tone="success", action_label="Listeyi aç", action_href="#bildirimler") }}
+  {{ ui.toast("Günlük gönderim sınırına 5 ileti kaldı.", tone="warning") }}
+  {{ ui.toast("Posta sunucusuna bağlanılamadı.", tone="danger") }}
+</div>
+{% endcall %}
+{% call sg.example("Onay", code='<button type="submit" class="btn btn-danger" {{ ui.confirm("3 kişi kalıcı olarak silinecek.", title="Kişileri sil", danger=True, label="Sil") }}>Sil</button>', note="İleti ne olacağını sayıyla söyler. Tehlikeli eylemde odak Vazgeç düğmesinde başlar.") %}
+<form method="get" action="{{ url_for('system.styleguide') }}" data-no-loading>
+  <input type="hidden" name="tab" value="components">
+  <button type="submit" class="btn btn-secondary" {{ ui.confirm("Taslak, Çınar Koleji başvurusuna eklenecek.", title="Taslağı ekle", label="Ekle") }}>Onay iste</button>
+  <button type="submit" class="btn btn-danger" {{ ui.confirm("3 kişi kalıcı olarak silinecek.", title="Kişileri sil", danger=True, label="Sil") }}>{{ ui.icon("trash-2") }}<span class="btn-label">Tehlikeli onay</span></button>
+</form>
+{{ ui.button("JS ile onay", attrs={"data-sg-confirm": ""}) }}
+{% endcall %}
+{% endcall %}
+
+{% call sg.section("kucukler", "Küçük parçalar") %}
+{% call sg.example("Avatar, zaman, tuş", code='{{ ui.avatar(current_user.label) }}  {{ ui.time(application.applied_at) }}  {{ ui.kbd("g p") }}') %}
+{{ ui.avatar("Şule Işık", size="sm") }} {{ ui.avatar("Çağrı Öztürk") }} {{ ui.avatar("İlker Ünal", size="lg") }}
+{{ ui.time(rows[0].applied_at) }} · {{ ui.time(rows[0].applied_at, mode="datetime") }} · {{ ui.time(rows[0].applied_at, mode="date") }} · {{ ui.time(none) }}
+{{ ui.kbd("g p") }} {{ ui.kbd("Ctrl K") }}
+{% endcall %}
+{% call sg.example("Yol ve etiket-değer listesi", code='{{ ui.breadcrumb([{"label": "Başvurular", "href": "..."}, {"label": application.title}]) }}\n{{ ui.meta_list([("Tür", run.kind), ("Oluşturulma", run.created_at|dt)], inline=True) }}', stack=True) %}
+<nav class="breadcrumb-row" aria-label="Örnek yol">{{ ui.breadcrumb([{"label": "Başvurular", "href": "#kucukler"}, {"label": "Kuzey Sigorta", "href": "#kucukler"}, {"label": "Siber güvenlik uzmanı"}]) }}</nav>
+{{ ui.meta_list([("Tür", "contacts.import"), ("Oluşturulma", now|dt), ("Bitiş", none)], inline=True) }}
+{% endcall %}
+{% call sg.example("Yayınlama", code='{{ ui.publish_button("company", company) }}', note="Örnek olduğu için düğmeler devre dışıdır. Sırasıyla: sahibinin özel kaydı, sahibinin yayınladığı kayıt, başkasının yayınladığı kayıt.") %}
+<fieldset disabled class="sg-static">
+  <legend class="visually-hidden">Yayınlama örnekleri</legend>
+  {{ ui.publish_button("company", publish_samples.private) }}
+  {{ ui.publish_button("company", publish_samples.published) }}
+  {{ ui.publish_button("company", publish_samples.foreign) }}
+</fieldset>
+{% endcall %}
+{% endcall %}

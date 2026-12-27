@@ -1,0 +1,22 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Adres önekleri · Şirketler{% endblock %}
+
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Şirketler", "href": url_for("companies.index")}, {"label": "Adres önekleri"}]) }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header("Adres önekleri", subtitle="Şirket eklerken alan adı için üretilecek genel adreslerin başlangıçları") }}
+
+{% call ui.card() %}
+<form method="post" novalidate>
+  {{ form.hidden_tag() }}
+  {{ ui.field(form.prefixes, mono=True, attrs={"rows": 8, "autocapitalize": "none", "spellcheck": "false"}) }}
+  <p class="field-help">Örnek: <span class="mono">ik</span> öneki, alan adı <span class="mono">ornekkurum.com.tr</span> olan bir şirket için <span class="mono">ik@ornekkurum.com.tr</span> adresini üretir. Varsayılan önekler: <span class="mono">{{ defaults|join(", ") }}</span>.</p>
+  {% call ui.form_actions() %}
+    {{ ui.button("Kaydet", type="submit", variant="primary", icon="save", attrs={"data-shortcut": "save"}) }}
+    {{ ui.button("Şirketlere dön", href=url_for("companies.index"), variant="ghost") }}
+  {% endcall %}
+</form>
+{% endcall %}
+{% endblock %}

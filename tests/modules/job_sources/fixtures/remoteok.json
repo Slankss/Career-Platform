@@ -1,0 +1,34 @@
+[
+  {
+    "last_updated": 1798210822,
+    "legal": "API Terms of Service: Please link back (with follow, and without nofollow!) to the URL on Remote OK and mention Remote OK as a source."
+  },
+  {
+    "slug": "remote-program-manager-ornek-1139529",
+    "id": "1139529",
+    "epoch": 1798210822,
+    "date": "2026-12-25T15:00:22+00:00",
+    "company": "Örnek Medya",
+    "position": "Program Manager, Customer Data",
+    "tags": ["operations", "excel"],
+    "description": "<p><b>Job Description:</b></p><p>Coordinate data projects across teams.</p>",
+    "location": "Canada Only",
+    "apply_url": "https://remoteOK.com/remote-jobs/remote-program-manager-ornek-1139529",
+    "salary_min": 0,
+    "salary_max": 0,
+    "url": "https://remoteOK.com/remote-jobs/remote-program-manager-ornek-1139529"
+  },
+  {
+    "slug": "remote-illustrator-cizgi-1139530",
+    "id": "1139530",
+    "epoch": 1798124422,
+    "company": "Çizgi Stüdyo",
+    "position": "Illustrator",
+    "tags": ["design"],
+    "description": "<p>Draw editorial illustrations.</p>",
+    "location": "Worldwide",
+    "salary_min": 40000,
+    "salary_max": 60000,
+    "url": "https://remoteOK.com/remote-jobs/remote-illustrator-cizgi-1139530"
+  }
+]

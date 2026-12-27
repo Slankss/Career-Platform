@@ -1,0 +1,123 @@
+/*
+  Şirketler modülünün kendi düzeni. Yalnız tokens.css değişkenleri kullanılır.
+*/
+
+/* Hücre ve satır içi ikincil bilgi (alan adı, tarih, kaynak). */
+.co-sub {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  overflow-wrap: anywhere;
+}
+
+.co-tags {
+  margin-top: var(--sp-4);
+}
+
+/* Kullanıcının yazdığı çok satırlı metin: satır sonları korunur. */
+.co-pre {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.co-filters {
+  flex: 1 1 auto;
+}
+
+.co-filters .form-select,
+.co-bulk-select {
+  width: auto;
+  max-width: 100%;
+}
+
+.co-active-filters {
+  margin-bottom: var(--sp-12);
+}
+
+.co-row-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.co-inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-8);
+  margin-top: var(--sp-16);
+}
+
+.co-inline-form .field-help {
+  margin: 0;
+}
+
+/* Notlar sekmesi: toplu yayınlama düğmeleri. */
+.co-note-bulk {
+  margin-block: var(--sp-12);
+}
+
+/* Adres önizlemesi ve içe aktarma satırları. */
+.co-address-preview {
+  margin-top: var(--sp-12);
+  padding: var(--sp-12);
+  border: var(--bw) dashed var(--border-default);
+  border-radius: var(--radius-md);
+}
+
+.co-address-list {
+  display: grid;
+  gap: var(--sp-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.co-address-list > li,
+.co-import-address {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-8);
+}
+
+.co-import-address + .co-import-address {
+  margin-top: var(--sp-4);
+}
+
+.co-map-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-12);
+}
+
+@media (min-width: 48em) {
+  .co-map-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Birleştirme: korunacak kaydın seçimi. */
+.co-merge-list {
+  display: grid;
+  gap: var(--sp-8);
+  margin: 0 0 var(--sp-16);
+  padding: 0;
+  border: 0;
+}
+
+.co-merge-option {
+  padding: var(--sp-12);
+  padding-inline-start: var(--sp-40);
+  border: var(--bw) solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-2);
+}
+
+.co-merge-option:has(:checked) {
+  border-color: var(--syn-blue);
+}
+
+.co-merge-option .form-check-label {
+  display: block;
+}

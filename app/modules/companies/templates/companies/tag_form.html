@@ -1,0 +1,23 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}{{ tag.name }} · Etiketi düzenle{% endblock %}
+
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Şirketler", "href": url_for("companies.index")}, {"label": "Etiketler", "href": url_for("companies.tags")}, {"label": tag.name}]) }}{% endblock %}
+
+{% block content %}
+{% call ui.page_header("Etiketi düzenle") %}{{ ui.tag(tag.name, tone=tag.tone) }}{% endcall %}
+
+{% call ui.card() %}
+<form method="post" novalidate>
+  {{ form.hidden_tag() }}
+  {{ ui.field(form.name) }}
+  {{ ui.field(form.color) }}
+  {{ ui.field(form.template_id) }}
+  {% call ui.form_actions() %}
+    {{ ui.button("Kaydet", type="submit", variant="primary", icon="save", attrs={"data-shortcut": "save"}) }}
+    {{ ui.button("Vazgeç", href=url_for("companies.tags"), variant="ghost") }}
+  {% endcall %}
+</form>
+{% endcall %}
+{% endblock %}

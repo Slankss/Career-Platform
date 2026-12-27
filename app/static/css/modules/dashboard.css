@@ -1,0 +1,120 @@
+/*
+  Pano modülü: kutu ızgarası, "bugün" grupları, başlangıç adımları ve terminal görünümlü etkinlik günlüğü.
+  Yalnız tokens.css değişkenleri kullanılır; sabit renk ya da ölçü yazılmaz.
+*/
+
+.dash-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-16);
+  align-items: start;
+}
+
+.dash-widget {
+  min-width: 0;
+  margin: var(--sp-0);
+}
+
+.dash-today {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-16) var(--sp-24);
+}
+
+.dash-today-group {
+  min-width: 0;
+}
+
+.dash-today-item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4) var(--sp-12);
+  align-items: baseline;
+  min-width: 0;
+}
+
+.dash-today-title {
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.dash-today-when {
+  display: inline-flex;
+  gap: var(--sp-8);
+  align-items: center;
+  margin-inline-start: auto;
+  color: var(--text-muted);
+}
+
+.dash-step,
+.dash-suggestion,
+.dash-notification {
+  display: flex;
+  gap: var(--sp-12);
+  align-items: center;
+}
+
+.dash-step-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+.dash-step-title {
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.dash-step.is-done .dash-step-title {
+  color: var(--text-secondary);
+  text-decoration: line-through;
+}
+
+.dash-step.is-done .icon {
+  color: var(--success);
+}
+
+.dash-notification.is-unread {
+  background: var(--bg-raised);
+}
+
+.dash-pad {
+  padding: var(--sp-12) var(--sp-16);
+}
+
+/* Günlük satırı: zaman · kaynak · ileti. Kaynak sütunu görev günlüğündeki düzey sütunundan geniştir. */
+.dash-log {
+  margin: var(--sp-0);
+  padding: var(--sp-8) var(--sp-0);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.dash-log-line {
+  grid-template-columns: calc(var(--log-time-w) * 2) calc(var(--log-level-w) * 1.5) minmax(0, 1fr);
+}
+
+.dash-log-line .log-time {
+  white-space: nowrap;
+}
+
+@media (max-width: 991.98px) {
+  .dash-grid,
+  .dash-today {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767.98px) {
+  .dash-step,
+  .dash-suggestion,
+  .dash-notification {
+    flex-wrap: wrap;
+  }
+
+  .dash-log-line {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

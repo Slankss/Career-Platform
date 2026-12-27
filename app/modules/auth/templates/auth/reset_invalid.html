@@ -1,0 +1,16 @@
+{% extends "layouts/auth.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Parola sıfırlanamıyor{% endblock %}
+
+{% block content %}
+<section class="auth-card" aria-labelledby="auth-title">
+  <p class="overline" aria-hidden="true">// parola sıfırlama</p>
+  <h1 id="auth-title">Parola sıfırlanamıyor</h1>
+  <p>{{ message }}</p>
+  {% if not throttled %}
+  <p>Bağlantı 24 saat geçerlidir ve yalnız bir kez kullanılabilir. Yöneticinizden yeni bir bağlantı isteyin.</p>
+  {% endif %}
+  <p class="auth-actions">{{ ui.button("Giriş sayfasına git", href=url_for("auth.login"), variant="primary") }}</p>
+</section>
+{% endblock %}

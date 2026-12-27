@@ -1,0 +1,72 @@
+# Finans ve muhasebe
+
+[Muhasebe]
+Muhasebe | accounting, genel muhasebe, general accounting
+Maliyet muhasebesi | cost accounting
+Yönetim muhasebesi | management accounting
+Borç hesapları | accounts payable, satıcılar hesabı
+Alacak hesapları | accounts receivable, alacak takibi, tahsilat
+Mutabakat | reconciliation, banka mutabakatı, hesap mutabakatı
+Faturalama | invoicing, fatura kesme, faturalandırma
+E-fatura | e-defter, e-arşiv, e-irsaliye, e-dönüşüm
+Dönem sonu kapanış | month-end close, ay sonu kapanış, yıl sonu kapanış, period closing
+Mali tablolar | financial statements, finansal tablolar, bilanço, gelir tablosu
+Sabit kıymet yönetimi | fixed assets, sabit kıymet, duran varlık yönetimi
+Tek düzen hesap planı | tekdüzen hesap planı, tek düzen muhasebe
+Vergi mevzuatı | tax compliance, vergi beyannamesi, vergi beyannameleri, vergilendirme, vergi planlaması
+VUK | vergi usul kanunu
+KDV | katma değer vergisi, kdv beyannamesi, kdv iadesi
+IFRS | ufrs, tfrs, uluslararası finansal raporlama standartları
+Türkiye Muhasebe Standartları | tms/tfrs
+US GAAP | gaap
+Konsolidasyon | consolidation, konsolide raporlama
+Transfer fiyatlandırması | transfer pricing
+
+[Finans]
+Finansal raporlama | financial reporting, mali raporlama
+Finansal analiz | financial analysis, mali analiz
+Bütçeleme | budgeting, bütçe planlama, bütçe hazırlama, budget planning
+Finansal tahminleme | financial forecasting
+Finansal planlama ve analiz | fp&a, financial planning and analysis
+Finansal kontrol | controlling, financial controlling, finans kontrolörlüğü
+Maliyet kontrolü | cost control, maliyet analizi, cost analysis
+Hazine yönetimi | treasury, nakit yönetimi, cash management, nakit akışı yönetimi, cash flow management
+Finansal modelleme | financial modeling, financial modelling
+Şirket değerleme | valuation, değerleme, dcf
+Kurumsal finansman | corporate finance, kurumsal finans
+Yatırım analizi | investment analysis
+Portföy yönetimi | portfolio management
+Finansal risk yönetimi | financial risk management, kredi riski, piyasa riski, credit risk, market risk
+Kredi analizi | credit analysis, kredi tahsis, kredi değerlendirme
+Bankacılık | banking, bireysel bankacılık, kurumsal bankacılık, retail banking, corporate banking
+Sigortacılık | insurance, hasar yönetimi
+Sermaye piyasaları | capital markets
+Hisse senedi analizi | equity research
+Sabit getirili menkul kıymetler | fixed income
+Türev ürünler | derivatives, türev araçlar
+Kambiyo | foreign exchange, döviz işlemleri
+Birleşme ve satın alma | m&a, mergers and acquisitions, şirket birleşmeleri
+Durum tespiti | due diligence
+Aktüerya | actuarial
+Ekonomi | economics, iktisat
+İç denetim | internal audit, iç kontrol, internal control
+Bağımsız denetim | external audit, independent audit, statutory audit
+AML | anti money laundering, kara para aklamanın önlenmesi, =MASAK
+KYC | know your customer, müşterini tanı
+Dolandırıcılık tespiti | fraud detection, sahtekârlık önleme, fraud prevention, fraud analizi, fraud yönetimi
+Basel III | basel ii, basel düzenlemeleri
+
+[Araçlar]
+Logo Tiger | logo go, logo go3, logo yazılım, logo muhasebe
+Netsis | logo netsis
+Mikro Yazılım | mikro muhasebe
+=~Luca | luca muhasebe
+=~Zirve | zirve muhasebe
+=~ETA | eta muhasebe
+Paraşüt
+SAP FI/CO | sap fico, sap fi, sap co
+QuickBooks
+=Xero
+Oracle Financials | oracle ebs, oracle e-business suite
+Bloomberg Terminal | =Bloomberg
+Reuters Eikon | refinitiv, eikon

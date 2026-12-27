@@ -1,0 +1,51 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}E-posta uyarıları{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/jobs.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "İlanlar", "href": url_for("jobs.index")}, {"label": "E-posta uyarıları"}]) }}{% endblock %}
+
+{% block actions %}
+{% if settings.enabled %}
+  {% if running %}
+    {{ ui.button("Süren taramayı izle", href=url_for("jobs.task", run_id=running.id, next=url_for("jobs.alerts_index")), icon="refresh-cw") }}
+  {% else %}
+  <form method="post" action="{{ url_for('jobs.alerts_scan') }}">
+    {{ ui.csrf() }}
+    {{ ui.button("Şimdi tara", type="submit", icon="mail-search") }}
+  </form>
+  {% endif %}
+{% endif %}
+{% endblock %}
+
+{% block content %}
+{{ ui.page_header("E-posta uyarıları", subtitle="İlan sitelerinin size gönderdiği uyarı e-postalarındaki ilanları kendi alanınıza alır.") }}
+
+{% call ui.alert(tone="info", title="Nasıl çalışır") %}
+  <p>LinkedIn, Indeed ve kariyer.net gibi siteler ilanlarının otomatik toplanmasına izin vermez; ama size gönderdikleri uyarı e-postaları sizindir. Bu özellik açıkken posta kutunuz saatte bir <strong>yalnız okunur</strong>: posta sunucusundan yalnız uyarı gönderen adreslerden (LinkedIn, Indeed, kariyer.net ve aşağıya eklediğiniz adresler) gelen iletiler istenir ve içlerindeki ilanlar alınır. Başka iletileriniz indirilmez, hiçbir iletinin içeriği saklanmaz; hiçbir ileti silinmez ya da okundu işaretlenmez. Bulunan ilanlar yalnız size görünür.</p>
+{% endcall %}
+
+{% if not has_accounts %}
+  {{ ui.empty_state("Önce bir posta hesabı bağlayın", "Uyarı e-postalarını okuyabilmek için gelen kutusu erişimi olan bir posta hesabı gerekir.", icon="mail-search", action_label="Posta hesabı ekle", action_href=url_for("outreach.accounts"), action_icon="plus") }}
+{% else %}
+{% call ui.card("Ayarlar") %}
+<form method="post" action="{{ url_for('jobs.alerts_index') }}" novalidate class="jb-form">
+  {{ form.hidden_tag() }}
+  {{ ui.field(form.enabled, switch=True) }}
+  {{ ui.field(form.mail_account_id) }}
+  {{ ui.field(form.senders, mono=True, attrs={"rows": 4}, help="Her satıra bir adres ya da alan adı. Tanınan siteler (LinkedIn, Indeed, kariyer.net) için bir şey yazmanız gerekmez.") }}
+  {% call ui.form_actions() %}
+    {{ ui.button("Kaydet", type="submit", variant="primary", attrs={"data-shortcut": "save"}) }}
+  {% endcall %}
+</form>
+{% endcall %}
+
+{% if settings.last_checked_at or settings.last_status %}
+{{ ui.meta_list([
+    {"label": "Son başarılı tarama", "value": (settings.last_checked_at|dt) if settings.last_checked_at else "Henüz yok"},
+    {"label": "Sonuç", "value": "Hata: " ~ (settings.last_error or "bilinmiyor") if settings.last_status == "error" else (settings.last_created|string ~ " yeni ilan eklendi")},
+  ], inline=True) }}
+<p class="cluster jb-links">{{ ui.button("Eklenen ilanları göster", href=url_for("jobs.mine"), variant="ghost", icon="arrow-right") }}</p>
+{% endif %}
+{% endif %}
+{% endblock %}

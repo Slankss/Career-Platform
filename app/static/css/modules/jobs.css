@@ -1,0 +1,109 @@
+/*
+  İlanlar modülünün kendi düzeni. Yalnız tokens.css değişkenleri kullanılır.
+*/
+
+/* Hücre içi ikincil satır (kurum, kaynak, eksik beceriler). */
+.jb-sub {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  overflow-wrap: anywhere;
+}
+
+.jb-snippet {
+  max-width: 70ch;
+}
+
+.jb-facts {
+  margin-top: var(--sp-4);
+}
+
+.jb-match {
+  display: block;
+}
+
+.jb-filters {
+  flex: 1 1 auto;
+}
+
+.jb-filters .form-select,
+.jb-select {
+  width: auto;
+  max-width: 100%;
+}
+
+.jb-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-8);
+  min-height: var(--tap);
+  margin: 0;
+}
+
+.jb-active-filters,
+.jb-links,
+.jb-note {
+  margin-bottom: var(--sp-12);
+}
+
+.jb-heading {
+  margin: var(--sp-16) 0 var(--sp-8);
+  font-size: var(--fs-h3);
+}
+
+/* İlan sayfası: metin solda, eşleşme ve not sağda; dar ekranda alt alta. */
+.jb-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
+  gap: var(--sp-16);
+  align-items: start;
+}
+
+.jb-description {
+  max-width: 80ch;
+  overflow-wrap: anywhere;
+}
+
+.jb-attribution {
+  margin-top: var(--sp-16);
+}
+
+.jb-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jb-list li + li {
+  margin-top: var(--sp-8);
+}
+
+.jb-form {
+  max-width: 80ch;
+}
+
+.jb-form-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-12);
+}
+
+.jb-trend {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-4);
+  white-space: nowrap;
+}
+
+.jb-series th[scope="row"] {
+  font-weight: inherit;
+  text-align: start;
+}
+
+@media (max-width: 991.98px) {
+  .jb-detail,
+  .jb-form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

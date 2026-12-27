@@ -1,0 +1,38 @@
+{# Gönderim geçmişi sekmesi: bu şirkete giden e-postalar (salt-okunur; kaynak OutreachMessage). #}
+{% import "components/ui.html" as ui %}
+{% if page.total %}
+<div class="grid-cards">
+  {{ ui.stat("Toplam kayıt", counts.messages|number, icon="send") }}
+  {{ ui.stat("Yanıt", counts.replies|number, icon="reply", tone="green" if counts.replies else None) }}
+</div>
+{% call ui.data_table([
+    "Alıcı",
+    {"label": "Konu", "low": True},
+    "Durum",
+    {"label": "Gönderilme", "low": True},
+    "Yanıt",
+  ], caption=company.name ~ " gönderim geçmişi") %}
+  {% for message in page %}
+  <tr>
+    <td class="cell-primary mono">{{ message.to_email }}</td>
+    <td class="col-low">{{ message.subject or "—" }}</td>
+    <td>
+      {% if message.replied_at %}{{ ui.status_chip("message", "replied") }}{% else %}{{ ui.status_chip("message", message.status.value) }}{% endif %}
+      {% if message.status.value == "failed" and message.last_error %}<span class="co-sub">{{ message.last_error }}</span>{% endif %}
+    </td>
+    <td class="col-low mono">{% if message.sent_at %}{{ ui.time(message.sent_at, mode="datetime") }}{% else %}—{% endif %}</td>
+    <td>
+      {% if message.replied_at %}
+      {{ ui.time(message.replied_at) }}
+      {% if message.reply_from %}<span class="co-sub mono">{{ message.reply_from }}</span>{% endif %}
+      {% else %}—{% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+{% endcall %}
+{{ ui.pagination(page) }}
+{% elif endpoint_exists("outreach.new_campaign") %}
+{{ ui.empty_state("Bu şirkete henüz e-posta gönderilmedi", "Gönderdiğiniz e-postalar, hatalar ve gelen yanıtlar burada listelenir.", icon="send", action_label="Gönderim başlat", action_href=url_for("outreach.new_campaign", company_ids=company.id), action_icon="send") }}
+{% else %}
+{{ ui.empty_state("Bu şirkete henüz e-posta gönderilmedi", "Gönderdiğiniz e-postalar, hatalar ve gelen yanıtlar burada listelenir.", icon="send") }}
+{% endif %}

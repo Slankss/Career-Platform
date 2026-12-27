@@ -1,0 +1,62 @@
+# Genel yetkinlikler (meslekten bağımsız)
+
+[Kişisel ve kişiler arası]
+İletişim becerileri | communication skills, etkili iletişim, güçlü iletişim, sözlü ve yazılı iletişim
+Takım çalışması | teamwork, ekip çalışması, takım oyuncusu, team player, iş birliği
+Liderlik | leadership, ekip yönetimi, team management, takım yönetimi, people management, ekip liderliği, team leadership
+Problem çözme | problem solving, sorun çözme
+Analitik düşünme | analytical thinking, analitik düşünce, analytical skills
+Eleştirel düşünme | critical thinking
+Zaman yönetimi | time management
+Planlama ve organizasyon | planning and organization, organizasyon becerisi
+Sunum becerileri | presentation skills, sunum hazırlama
+Topluluk önünde konuşma | public speaking, hitabet
+Karar verme | decision making
+Uyum yeteneği | adaptability, esneklik, adaptasyon
+Yaratıcılık | creativity, yaratıcı düşünme
+Detaylara dikkat | attention to detail, detay odaklı, titizlik
+Müşteri odaklılık | customer focus, müşteri odaklı
+Sonuç odaklılık | result orientation, sonuç odaklı, results oriented
+İnisiyatif alma | proaktif yaklaşım, taking initiative
+Stres yönetimi | stress management
+Çatışma yönetimi | conflict resolution, çatışma çözme
+Duygusal zekâ | emotional intelligence, duygusal zeka
+Mentorluk | mentoring, mentörlük
+Koçluk | coaching
+İkna kabiliyeti | persuasion, ikna becerisi
+Empati | empathy
+Sorumluluk bilinci | accountability, sorumluluk sahibi
+Öğrenmeye açıklık | learning agility, hızlı öğrenme, sürekli öğrenme
+İş etiği | business ethics, etik değerler
+Kriz yönetimi | crisis management
+Fasilitasyon | facilitation, çalıştay yönetimi, workshop facilitation
+Çoklu görev yönetimi | multitasking, çoklu görev
+
+[Çalışma ve yönetim]
+Raporlama | reporting, rapor hazırlama
+Dokümantasyon | documentation, teknik dokümantasyon, technical writing, teknik yazarlık
+Stratejik planlama | strategic planning, strateji geliştirme
+Stratejik düşünme | strategic thinking
+Girişimcilik | entrepreneurship
+İnovasyon | innovation, yenilikçilik
+Ofis yönetimi | office management, büro yönetimi, sekreterlik, yönetici asistanlığı, executive assistant
+Veri girişi | data entry
+Uzaktan çalışma | remote work
+Çapraz fonksiyonlu çalışma | cross-functional collaboration, cross-functional
+Gönüllülük | volunteering, sosyal sorumluluk projeleri
+Seyahat esnekliği | seyahat engeli olmama, seyahat engeli yok
+Vardiyalı çalışma | shift work, vardiyalı çalışabilme
+
+[Ofis araçları]
+Microsoft Office | ms office, office programları, ofis programları
+Microsoft Excel | =Excel, =EXCEL, ms excel, ileri excel, ileri düzey excel, excel makro
+Microsoft Word | ms word, =~Word
+Microsoft PowerPoint | powerpoint, power point, ms powerpoint
+Microsoft Outlook | =Outlook, ms outlook
+Microsoft Teams | ms teams
+Microsoft Access | ms access
+Google Workspace | g suite, google sheets, google docs, google e-tablolar
+=~Slack
+=~Zoom
+Pivot tablo | pivot tables, pivot table, düşeyara, vlookup
+On parmak klavye | touch typing, hızlı klavye kullanımı

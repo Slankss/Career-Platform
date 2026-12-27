@@ -1,0 +1,22 @@
+# Pazarlama alan bilgisi havuzu (başlangıç).
+
+@ digital | Dijital pazarlama | technical | Dijital pazarlama, SEO, SEM, Google Ads, Meta Ads, LinkedIn Ads, Google Analytics, Google Tag Manager, Performans pazarlaması, PPC, E-posta pazarlaması
+Yönettiğiniz bir kampanyayı hedefinden sonucuna kadar anlatır mısınız? || Could you walk me through a campaign you ran, from its goal to its result? || Hedef, kitle, kanal, bütçe, ölçüt, sonuç ve bir sonraki sefer neyi değiştireceğiniz.
+Bir kampanyanın başarısını hangi ölçütlerle değerlendirirsiniz? || Which metrics do you use to judge a campaign?
+Sınırlı bütçeyi kanallar arasında nasıl dağıtırsınız? || How do you split a limited budget across channels?
+Organik aramada görünürlüğü artırmak için nereden başlarsınız? || Where do you start when improving organic search visibility?
+Dönüşüm oranı düştüğünde nedenini nasıl ararsınız? || How do you look for the cause when the conversion rate drops?
+Reklam metni ve görseli için nasıl test yaparsınız? || How do you test ad copy and creative?
+
+@ content | İçerik ve iletişim | technical | İçerik pazarlaması, İçerik üretimi, Metin yazarlığı, Sosyal medya yönetimi, Halkla ilişkiler, Kurumsal iletişim, Etkinlik yönetimi, Topluluk yönetimi, Basın bülteni
+İçerik takvimini nasıl hazırlarsınız? || How do you build a content calendar?
+Bir markanın ses tonunu nasıl belirler ve korursunuz? || How do you define and keep a brand's tone of voice?
+Sosyal medyada olumsuz bir yorum dalgası başladığında ne yaparsınız? || What do you do when a wave of negative comments starts on social media?
+İçeriğin işe yaradığını nasıl anlarsınız? || How do you know that content is working?
+
+@ strategy | Marka ve strateji | technical | Marka yönetimi, Pazarlama stratejisi, Pazar araştırması, Büyüme pazarlaması, Ürün pazarlaması, Müşteri segmentasyonu, Kampanya yönetimi, B2B pazarlama, Müşteri yolculuğu
+Hedef kitleyi nasıl tanımlar ve bölümlere ayırırsınız? || How do you define and segment a target audience?
+Yeni bir ürünün pazara çıkış planını nasıl hazırlarsınız? || How do you prepare a go-to-market plan for a new product?
+Rakip analizini nasıl yaparsınız? || How do you carry out a competitor analysis?
+Satış ekibiyle nasıl çalışırsınız? || How do you work with the sales team?
+[ms] Pazarlamanın gelire katkısını yönetime nasıl gösterirsiniz? || How do you show management what marketing contributes to revenue?

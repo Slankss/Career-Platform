@@ -1,0 +1,55 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Beceri terimleri · Ayarlar{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Ayarlar", "href": url_for("settings.index")}, {"label": "Beceri terimleri"}]) }}{% endblock %}
+
+{% block content %}
+{% call ui.page_header("Beceri terimleri", subtitle="Beceri sözlüğünde olmayan, mesleğinize ya da kurumunuza özgü terimler. Burada tanımladıklarınız ilanlarda ve CV'nizde beceri olarak tanınır.") %}{% endcall %}
+
+{% call ui.card("Terim ekle") %}
+  <form method="post" action="{{ url_for('settings.skills') }}" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="grid-2">
+      {{ ui.field(form.name) }}
+      {{ ui.field(form.domain) }}
+    </div>
+    {{ ui.field(form.aliases) }}
+    {% call ui.form_actions() %}{{ ui.button("Terimi kaydet", type="submit", variant="primary", icon="plus") }}{% endcall %}
+  </form>
+{% endcall %}
+
+{% if page.total or q %}
+  {% call ui.filter_bar(q=q, placeholder="Terimlerde ara", label="Kendi terimlerimde ara") %}{% endcall %}
+{% endif %}
+
+{% if page.items %}
+  {% call ui.data_table([{"label": "Terim"}, {"label": "Eş anlamlılar"}, {"label": "Alan", "low": True}, {"label": "Eylemler", "hidden": True}], caption="Kendi terimlerim (" ~ page.total ~ ")") %}
+    {% for item in page.items %}
+    <tr>
+      <td class="cell-primary">{{ ui.skill_chip(item.name) }}</td>
+      <td>{% if item.aliases %}{% for alias in item.aliases %}<span class="mono">{{ alias }}</span>{% if not loop.last %}, {% endif %}{% endfor %}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+      <td class="col-low">{{ domains.get(item.domain, "—") if item.domain else "—" }}</td>
+      <td class="cell-actions">
+        <form method="post" action="{{ url_for('settings.skill_delete') }}">
+          {{ ui.csrf() }}
+          <input type="hidden" name="name" value="{{ item.name }}">
+          {{ ui.button("“" ~ item.name ~ "” terimini sil", type="submit", variant="ghost", size="sm", icon="trash-2", icon_only=True,
+                       attrs={"data-confirm": "1 terim silinecek: " ~ item.name ~ ". İlan ve CV eşleşmelerinde artık beceri olarak tanınmaz.",
+                              "data-confirm-title": "Terimi sil", "data-confirm-label": "Sil", "data-confirm-danger": ""}) }}
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  {% endcall %}
+  {{ ui.pagination(page) }}
+{% elif q %}
+  {{ ui.empty_state("Aramaya uyan terim yok", "Başka bir sözcük deneyin ya da aramayı temizleyin.", icon="search",
+                    action_label="Aramayı temizle", action_href=url_for("settings.skills"), action_icon="x", compact=True) }}
+{% elif page.total %}
+  {{ ui.empty_state("Bu sayfada terim yok", "Listenin başına dönün.", icon="tags",
+                    action_label="İlk sayfa", action_href=url_for("settings.skills"), action_icon="arrow-left", compact=True) }}
+{% else %}
+  {{ ui.empty_state("Henüz kendi teriminiz yok", "Sözlükte bulunmayan bir araç, yöntem, belge ya da sertifika adını yukarıdaki formla ekleyin.", icon="tags", compact=True) }}
+{% endif %}
+{% endblock %}

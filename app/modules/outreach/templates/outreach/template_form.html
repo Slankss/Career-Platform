@@ -1,0 +1,74 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "outreach/_macros.html" as parts %}
+{% set heading = "Şablonu düzenle" if template else "Yeni şablon" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block head %}{{ parts.assets() }}{% endblock %}
+{% block breadcrumb %}
+{% if template %}
+{{ ui.breadcrumb([{"label": "Outreach", "href": url_for("outreach.index")}, {"label": "Şablonlar ve ekler", "href": url_for("outreach.templates")}, {"label": template.name, "href": url_for("outreach.template_detail", id=template.id)}, {"label": "Düzenle"}]) }}
+{% else %}
+{{ ui.breadcrumb([{"label": "Outreach", "href": url_for("outreach.index")}, {"label": "Şablonlar ve ekler", "href": url_for("outreach.templates")}, {"label": heading}]) }}
+{% endif %}
+{% endblock %}
+{% block content %}
+{% call ui.page_header(heading, subtitle="Çift süslü parantez içindeki değişkenler her alıcı için kendiliğinden doldurulur. Sağdaki önizleme yazdıkça güncellenir.") %}{% endcall %}
+{% if unknown %}
+  {% call ui.alert(tone="warning", title="Tanınmayan değişken var", role="alert") %}
+    <p>{% for name in unknown %}<span class="mono">{{ "{{" ~ name ~ "}}" }}</span>{% if not loop.last %}, {% endif %}{% endfor %} tanınmıyor; bu haliyle metinde olduğu gibi kalır ve ileti gönderilmez. Metin alanının üstündeki düğmelerden birini kullanın.</p>
+  {% endcall %}
+{% endif %}
+<div class="outreach-editor">
+  <form method="post" id="template-form" class="stack" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="outreach-form-grid">
+      {{ ui.field(form.name) }}
+      {{ ui.field(form.language) }}
+    </div>
+    {{ ui.field(form.subject) }}
+    <div class="field{% if form.body.errors %} has-error{% endif %}">
+      {{ ui.code_block(form.body.data or "", mode="edit", name="body", id="body", label="İleti metni", rows=16, variables=variables, copy=False,
+                       attrs=({"aria-invalid": "true", "aria-describedby": "body-error", "required": True} if form.body.errors else {"required": True})) }}
+      {% if form.body.errors %}<p class="field-error" id="body-error" role="alert">{{ ui.icon("circle-alert", size="sm") }}<span>{{ form.body.errors|join(" ") }}</span></p>{% endif %}
+    </div>
+    {{ ui.field(form.is_default, switch=True) }}
+    <fieldset class="field field-group">
+      <legend class="field-label">Ekler</legend>
+      {% if attachments %}
+        {% for item in attachments %}
+        <div class="form-check">
+          <input type="checkbox" class="form-check-input" id="attachment-{{ item.id }}" name="attachment_ids" value="{{ item.id }}"{% if item.id in selected %} checked{% endif %}>
+          <label class="form-check-label" for="attachment-{{ item.id }}"><span class="mono">{{ item.filename }}</span> <span class="text-muted mono">{{ parts.file_size(item.size) }}</span></label>
+        </div>
+        {% endfor %}
+        <p class="field-help">Seçilen dosyalar bu şablonla giden her iletiye eklenir. Bir dosya bulunamazsa ileti eksiz gönderilmez, başarısız sayılır.</p>
+      {% else %}
+        <p class="field-help">Henüz yüklenmiş ek yok. Önce şablonu kaydedin, sonra <a href="{{ url_for('outreach.templates') }}#ekler">Ekler bölümünden</a> dosya yükleyip burada seçin.</p>
+      {% endif %}
+    </fieldset>
+    {% call ui.form_actions(sticky=True) %}
+      {{ ui.button("Kaydet", type="submit", variant="primary", icon="save", attrs={"data-shortcut": "save"}) }}
+      {{ ui.button("Vazgeç", href=(url_for("outreach.template_detail", id=template.id) if template else url_for("outreach.templates")), variant="ghost") }}
+    {% endcall %}
+  </form>
+
+  <aside aria-label="Önizleme">
+    {% call ui.card("Önizleme", level=2) %}
+      <div class="field">
+        <label class="field-label" for="preview-company">Şu şirkete göre göster</label>
+        <select class="form-select" id="preview-company" name="preview_company_id" form="template-form">
+          <option value="">Örnek değerler</option>
+          {% for company in companies %}<option value="{{ company.id }}">{{ company.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="outreach-preview" id="template-preview" aria-live="polite"
+           hx-post="{{ url_for('outreach.template_preview') }}"
+           hx-trigger="load, input delay:500ms from:#template-form, change from:#preview-company"
+           hx-include="#template-form" hx-swap="innerHTML">
+        <p class="outreach-preview-meta">Önizleme hazırlanıyor…</p>
+      </div>
+      <p class="field-help">Önizleme hiçbir şey kaydetmez ve göndermez.</p>
+    {% endcall %}
+  </aside>
+</div>
+{% endblock %}

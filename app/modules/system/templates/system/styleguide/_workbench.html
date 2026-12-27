@@ -1,0 +1,103 @@
+{% import "components/ui.html" as ui %}
+{% import "system/styleguide/_macros.html" as sg %}
+{% set stages = ["saved", "applied", "screening", "interview", "offer"] %}
+
+{% call sg.section("hat", "Aşama hattı", "Geçilen adım dolu ve onay işaretli, geçerli adım halkalı, bekleyen adım boştur; durum ekran okuyucuya metinle okunur.") %}
+{% call sg.example("Başvuru hattı", stack=True, code='{{ ui.pipeline(["saved", "applied", "screening", "interview", "offer"], current=application.stage) }}') %}
+{{ ui.pipeline(stages, current="screening") }}
+{% endcall %}
+{% call sg.example("Takılan ve olumsuz sonuçlanan adım", stack=True, code='{{ ui.pipeline(stages, current="applied", outcome="stalled") }}\n{{ ui.pipeline(stages, current="interview", outcome="failed") }}') %}
+{{ ui.pipeline(stages, current="applied", outcome="stalled", label="Yanıt bekleyen başvuru") }}
+{{ ui.pipeline(stages, current="interview", outcome="failed", label="Olumsuz sonuçlanan başvuru") }}
+{% endcall %}
+{% call sg.example("Pano: aşama başına sayı", stack=True, code='{{ ui.pipeline(stages, counts={"saved": 12, "applied": 18}) }}') %}
+{{ ui.pipeline(stages, counts={"saved": 12, "applied": 18, "screening": 4, "interview": 3, "offer": 1}, label="Aşamalara göre başvuru sayısı") }}
+{% endcall %}
+{% call sg.example("Liste satırı için mini sürüm", code='{{ ui.pipeline(stages, current=application.stage, compact=True) }}') %}
+{{ ui.pipeline(stages, current="saved", compact=True) }}
+{{ ui.pipeline(stages, current="interview", compact=True) }}
+{{ ui.pipeline(stages, current="offer", compact=True) }}
+{{ ui.pipeline(stages, current="screening", compact=True, outcome="failed") }}
+{% endcall %}
+{% endcall %}
+
+{% call sg.section("gunluk", "Görev günlüğü", "Uzun süren işlerin terminal görünümlü günlüğü. Çalışırken iki saniyede bir yenilenir; satırlar ekran okuyucuya tek tek okunmaz, özet en sık 10 saniyede bir duyurulur.") %}
+{% call sg.example("Biten iş", stack=True, code='{{ ui.task_log(run) }}', note="Yalnız hatalar ve Kopyala düğmeleri çalışır.") %}
+{{ ui.task_log(runs.failed, poll=False) }}
+{% endcall %}
+{% call sg.example("Çalışan iş", stack=True, note="Örnek olduğu için yenilenmez ve düğmeleri devre dışıdır. Gerçek işte Duraklat ve İptal et düğmeleri bulunur.") %}
+<fieldset disabled class="sg-static">
+  <legend class="visually-hidden">Çalışan iş örneği</legend>
+  {{ ui.task_log(runs.running, poll=False) }}
+</fieldset>
+{% endcall %}
+{% endcall %}
+
+{% call sg.section("fark", "Fark listesi", "Sol oluktaki glif (+ − ~) anlamı taşır; renk yalnız destekler.") %}
+{% call sg.example("İlan ile CV karşılaştırması", stack=True, code='{{ ui.diff_list([{"kind": "match", "text": "Olay müdahalesi"}, {"kind": "missing", "text": "ISO 27001", "action": {"label": "CV\'ye ekle", "href": "..."}}], label="İlan ile CV karşılaştırması") }}') %}
+{{ ui.diff_list([
+  {"kind": "match", "text": "Olay müdahalesi"},
+  {"kind": "match", "text": "Vardiyalı çalışma"},
+  {"kind": "partial", "text": "SIEM", "detail": "CV'de: günlük analizi"},
+  {"kind": "missing", "text": "ISO 27001", "action": {"label": "CV'ye ekle", "href": "#fark", "icon": "plus"}},
+  {"kind": "missing", "text": "İngilizce raporlama"},
+], label="İlan ile CV karşılaştırması") }}
+{% endcall %}
+{% call sg.example("Sürüm farkı", stack=True, code='{{ ui.diff_list([{"kind": "add", "text": "..."}, {"kind": "remove", "text": "..."}, {"kind": "change", "text": "..."}, {"kind": "same", "text": "..."}]) }}') %}
+{{ ui.diff_list([
+  {"kind": "same", "text": "Dönem sonu kapanışlarını yürüttüm."},
+  {"kind": "remove", "text": "Raporları hazırladım."},
+  {"kind": "add", "text": "Aylık 40 mutabakat raporunu 2 iş günü erken teslim ettim."},
+  {"kind": "change", "text": "Ekip büyüklüğü: 4 kişi", "detail": "önce: küçük bir ekip"},
+], label="CV sürüm farkı") }}
+{% endcall %}
+{% endcall %}
+
+{% call sg.section("denetim", "Denetim bulguları", "Önem düzeyi ikon ve yazıyla verilir; kural kimliği eş aralıklıdır.") %}
+{% call sg.example("Bulgu listesi", stack=True, code='{{ ui.lint_list([{"level": "error", "ref": "ATS-003", "message": "...", "detail": "...", "fix": {"label": "Düzelt", "href": "..."}}]) }}') %}
+{{ ui.lint_list([
+  {"level": "error", "ref": "ATS-003", "message": "İletişim bilgisi üst bilgide", "detail": "Bazı başvuru sistemleri üst bilgiyi okumaz; iletişim satırını gövdeye taşıyın.", "fix": {"label": "Düzelt", "href": "#denetim"}},
+  {"level": "warn", "ref": "ATS-012", "message": "3 madde ölçülebilir sonuç içermiyor", "detail": "Sayı, süre ya da oran ekleyin: \"haftada 60 hasta\", \"%18 tasarruf\"."},
+  {"level": "info", "ref": "ATS-020", "message": "CV iki sayfa", "detail": "10 yıldan az deneyimde tek sayfa yeterlidir."},
+  {"level": "ok", "message": "Tarih biçimi tutarlı"},
+]) }}
+{% endcall %}
+{% endcall %}
+
+{% call sg.section("zaman", "Zaman çizelgesi") %}
+{% call sg.example("Başvuru geçmişi", stack=True, code='{{ ui.timeline([{"at": event.occurred_at, "title": "Mülakat planlandı", "body": "...", "icon": "calendar", "tone": "purple", "source": "Elle"}]) }}') %}
+{{ ui.timeline(timeline_events, label="Örnek başvuru geçmişi") }}
+{% endcall %}
+{% endcall %}
+
+{% call sg.section("ayarlar", "Anahtar-değer", "Ayar ekranlarının .env görünümlü satırları. Gizli değer maskeli verilir; makro gerçek sırrı hiçbir zaman almaz.") %}
+{% call sg.example("Posta bağlantısı", stack=True, code='{{ ui.key_value([{"key": "SMTP_SUNUCU", "value": account.smtp_host, "hint": "Giden posta sunucusu"}, {"key": "PAROLA", "value": masked, "secret": True}], label="Posta bağlantısı") }}') %}
+{{ ui.key_value([
+  {"key": "SMTP_SUNUCU", "value": "smtp.ornek.example", "hint": "Giden posta sunucusu"},
+  {"key": "KULLANICI", "value": "sule.isik@ornek.example", "hint": "Gönderen adres", "status": ("verify", "valid")},
+  {"key": "PAROLA", "value": "••••••••k3f9", "secret": True, "hint": "Şifreli saklanır", "href": "#ayarlar", "action_label": "Değiştir"},
+  {"key": "GÜNLÜK_SINIR", "value": 40, "hint": "Günde en çok gönderim", "href": "#ayarlar"},
+  {"key": "YANIT_ADRESİ", "value": "", "hint": "Boşsa gönderen adres kullanılır", "href": "#ayarlar", "action_label": "Ayarla"},
+], label="Posta bağlantısı") }}
+{% endcall %}
+{% endcall %}
+
+{% set template_text %}Merhaba {{ "{{ad}}" }},
+
+{{ "{{sirket}}" }} bünyesindeki {{ "{{pozisyon}}" }} ilanınızı inceledim. Deneyimimin ekibinize katkı sağlayacağını düşünüyorum; özgeçmişim ektedir.
+
+Uygun olduğunuz bir zamanda görüşmekten memnuniyet duyarım.
+
+Saygılarımla,
+{{ "{{gonderen}}" }}{% endset %}
+{% call sg.section("sablon", "Şablon metni", "Değişkenler her kipte aynı vurguyla gösterilir. Okuma kipi sans ve 70 karakter genişliktedir; kaynak ve düzenleme kipleri eş aralıklıdır.") %}
+{% call sg.example("Okuma kipi", stack=True, code='{{ ui.code_block(template.body) }}') %}
+{{ ui.code_block(template_text, id="sg-code-read", title="Ön yazı şablonu") }}
+{% endcall %}
+{% call sg.example("Kaynak kipi", stack=True, code='{{ ui.code_block(template.body, mode="source", title="Şablon gövdesi") }}') %}
+{{ ui.code_block(template_text, mode="source", id="sg-code-source", title="Şablon gövdesi") }}
+{% endcall %}
+{% call sg.example("Düzenleme kipi", stack=True, code='{{ ui.code_block(form.body.data, mode="edit", name="body", id="body", label="Şablon gövdesi", variables=[("sirket", "Şirket adı"), ("ad", "Kişinin adı")]) }}', note="Değişken düğmeleri metni imlecin olduğu yere ekler.") %}
+{{ ui.code_block(template_text, mode="edit", name="body", id="sg-code-edit", label="Şablon gövdesi", rows=9, variables=[("ad", "Kişinin adı"), ("sirket", "Şirket adı"), ("pozisyon", "Pozisyon"), ("gonderen", "Adınız")]) }}
+{% endcall %}
+{% endcall %}

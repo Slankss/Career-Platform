@@ -1,0 +1,118 @@
+{# Pano kutusu (HTMX parçası). `w`: service.widget() sonucu; `w.available` değilse sakin bir bilgi satırı gösterilir. #}
+{% import "components/ui.html" as ui %}
+{% import "dashboard/_log.html" as logs %}
+
+{% set more %}
+{% if w.url %}{{ ui.button("Tümü", href=w.url, variant="ghost", size="sm", icon_end="arrow-right") }}{% endif %}
+{% endset %}
+
+{% call ui.card(w.title, id="widget-" ~ w.name, class_="dash-widget", actions=more, flush=w.name == "activity") %}
+{% if not w.available %}
+  <p class="text-muted">{{ ui.icon("circle-dashed", size="sm") }} Bu bölüm şu an gösterilemiyor. Sayfanın geri kalanı etkilenmez; daha sonra yeniden deneyin.</p>
+
+{% elif w.name == "pipeline" %}
+  {% if not w.total %}
+    {{ ui.empty_state("Henüz başvuru yok", "İlk başvurunuzu ekleyin; aşamalar ve dönüşüm burada özetlenir.", icon="kanban", action_label="Başvuru ekle" if w.new_url else none, action_href=w.new_url, compact=True) }}
+  {% else %}
+    <div class="grid-cards">
+      {{ ui.stat("Aktif başvuru", w.active|number, hint="toplam " ~ w.total|number, icon="kanban", href=w.url) }}
+      {% if w.applied_last_7_days is not none %}{{ ui.stat("Son 7 gün", w.applied_last_7_days|number, hint="yeni başvuru", icon="send") }}{% endif %}
+      {% if w.actions_due is not none %}{{ ui.stat("Bekleyen adım", w.actions_due|number, hint="vadesi gelen", icon="list-checks", tone="yellow" if w.actions_due else none) }}{% endif %}
+    </div>
+    {{ ui.pipeline(w.stages, counts=w.counts, label="Aşamalara göre başvuru sayısı") }}
+    {% set rows = [] %}
+    {% for row in w.funnel %}{% set _ = rows.append({"label": status_meta("application_stage", row.stage).label, "value": row.value, "tone": row.tone}) %}{% endfor %}
+    {% if rows and rows[0].value %}
+      {{ ui.funnel(rows, caption="Dönüşüm: şu an bu aşamada ya da ilerisinde olan başvurular", show_caption=True) }}
+    {% endif %}
+  {% endif %}
+
+{% elif w.name == "jobs" %}
+  {% if not w.profile_ready %}
+    {{ ui.empty_state("Öneriler için profil gerekli", "Hedef unvan ya da alan ve en az bir beceri ekleyin; size uygun ilanlar burada sıralanır.", icon="target", action_label="Kariyer profilini doldur" if w.profile_url else none, action_href=w.profile_url, action_icon="arrow-right", compact=True) }}
+  {% else %}
+    {% if w.stats %}
+    <div class="cluster">
+      {% if w.stats.new_for_you is defined %}{{ ui.chip("Size uygun yeni", tone="green", count=w.stats.new_for_you, href=w.url) }}{% endif %}
+      {% if w.stats.saved is defined %}{{ ui.chip("Kaydedilen", tone="blue", count=w.stats.saved, href=w.saved_url) }}{% endif %}
+      {% if w.stats.applied is defined %}{{ ui.chip("Başvurulan", tone="gray", count=w.stats.applied) }}{% endif %}
+    </div>
+    {% endif %}
+    {% if w["items"] %}
+    <ul class="list-rows">
+      {% for job in w["items"] %}
+      <li data-row>
+        <div class="dash-today-item">
+          <span class="dash-today-title">{% if job.url %}<a href="{{ job.url }}">{{ job.title }}</a>{% else %}{{ job.title }}{% endif %}</span>
+          <span class="text-secondary">{{ [job.company, job.location]|select|join(" · ") }}</span>
+          <span class="text-muted mono">{{ job.summary }}</span>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% elif not w.list_available %}
+      <p class="text-muted">İlan önerileri şu an gösterilemiyor.</p>
+    {% else %}
+      {{ ui.empty_state("Şu an uygun ilan yok", "Yeni ilanlar geldikçe burada görünür. Profilinizi genişletmek daha çok sonuç getirir.", icon="briefcase", compact=True) }}
+    {% endif %}
+  {% endif %}
+
+{% elif w.name == "outreach" %}
+  {% set d = w.data %}
+  {% if not w.has_account and not d.sent_total %}
+    {{ ui.empty_state("E-posta hesabı bağlı değil", "Başvuru ve tanışma e-postalarını kendi adresinizden göndermek için bir hesap ekleyin.", icon="mail", action_label="Hesap ekle" if w.account_url else none, action_href=w.account_url, compact=True) }}
+  {% else %}
+    <div class="grid-cards">
+      {% if d.sent_today is defined %}{{ ui.stat("Bugün gönderilen", d.sent_today|number, hint=("günlük sınır " ~ d.daily_limit|number) if d.daily_limit else none, icon="send") }}{% endif %}
+      {{ ui.stat("Toplam gönderim", (d.sent_total or 0)|number, icon="mail", href=w.url) }}
+      {{ ui.stat("Yanıt", (d.replied_total or 0)|number, hint=(d.replied_total or 0)|percent(d.sent_total) ~ " yanıt oranı" if d.sent_total else none, icon="reply", href=w.replies_url, tone="green" if d.replied_total else none) }}
+    </div>
+    {% if d.sent_today is defined and d.daily_limit %}
+      {{ ui.progress(d.sent_today, d.daily_limit, label="Bugünkü gönderim", text=d.sent_today|number ~ " / " ~ d.daily_limit|number) }}
+    {% endif %}
+    <div class="cluster">
+      {% if d.queued %}{{ ui.chip("Sırada", tone="yellow", count=d.queued) }}{% endif %}
+      {% if d.needs_review %}{{ ui.chip("Gözden geçirilecek", tone="orange", count=d.needs_review, icon="triangle-alert") }}{% endif %}
+      {% if d.failed %}{{ ui.chip("Başarısız", tone="red", count=d.failed, icon="circle-x") }}{% endif %}
+      {% if d.paused_campaigns %}{{ ui.chip("Duraklatılan gönderim", tone="gray", count=d.paused_campaigns) }}{% endif %}
+      {% for campaign in d.running_campaigns or [] %}{{ ui.chip(campaign.name, tone="cyan", icon="loader") }}{% endfor %}
+    </div>
+  {% endif %}
+
+{% elif w.name == "interviews" %}
+  <div class="grid-cards">
+    {{ ui.stat("Tekrar zamanı gelen", w.due_reviews|number, hint="soru", icon="graduation-cap", href=w.review_url, tone="yellow" if w.due_reviews else none) }}
+    {% if w.new_questions is not none %}{{ ui.stat("Yeni soru", w.new_questions|number, icon="sparkles") }}{% endif %}
+    {% if w.streak is not none %}{{ ui.stat("Seri", w.streak|number, hint="gün", icon="activity") }}{% endif %}
+  </div>
+  {% if w.next_interview %}
+    <p>{{ ui.icon("calendar", size="sm") }} Sıradaki mülakat:
+      <strong>{{ w.next_interview.title }}</strong>{% if w.next_interview.company %} · {{ w.next_interview.company }}{% endif %}
+      · {{ ui.time(w.next_interview.scheduled_at, mode="datetime") }}</p>
+  {% endif %}
+  {% if w.due_reviews and w.review_url %}
+    {{ ui.button(w.due_reviews|number ~ " soruyu tekrar et", href=w.review_url, variant="primary", icon="graduation-cap") }}
+  {% elif not w.due_reviews %}
+    <p class="text-secondary">Bugün tekrar edilecek soru yok.</p>
+  {% endif %}
+
+{% elif w.name == "skill_gap" %}
+  {% if w.empty %}
+    {{ ui.empty_state("Beceri boşluğu henüz hesaplanmadı", "Size uygun ilanlar toplandıkça hangi becerilerin sık istendiği ve CV'nizde hangilerinin eksik olduğu burada görünür.", icon="trending-up", action_label="Beceri boşluğu trendi" if w.url else none, action_href=w.url, action_icon="arrow-right", compact=True) }}
+  {% elif not w.rows %}
+    <p class="text-secondary">{{ ui.icon("circle-check", size="sm") }} Sık istenen becerilerin hepsi CV'nizde ya da profilinizde var ({{ w.sample_total|number }} ilan incelendi).</p>
+  {% else %}
+    <p class="text-secondary">{{ w.sample_total|number }} ilanda sık istenen, CV'nizde bulunmayan beceriler:</p>
+    {% set bars = [] %}
+    {% for row in w.rows %}{% set _ = bars.append({"label": row.skill, "value": row.count, "tone": "orange"}) %}{% endfor %}
+    {{ ui.bar_list(bars, caption="CV'nizde olmayan, sık istenen beceriler", label_header="Beceri", value_header="İlan") }}
+  {% endif %}
+
+{% elif w.name == "activity" %}
+  {% if w.lines %}
+    {{ logs.activity_log(w.lines, label="Son etkinlikler") }}
+  {% else %}
+    {{ ui.empty_state("Henüz etkinlik yok", "Başvuru ekledikçe, e-posta gönderdikçe ve arka plan işleri bittikçe burada satır satır görünür.", icon="activity", compact=True) }}
+  {% endif %}
+{% endif %}
+{% endcall %}

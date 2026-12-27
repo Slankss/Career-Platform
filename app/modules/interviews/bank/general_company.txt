@@ -1,0 +1,34 @@
+# Motivasyon, şirkete uyum, ücret ve koşullar. Her meslek için geçerlidir.
+
+@ motivation | Motivasyon | company
+Kendinizden kısaca söz eder misiniz? || Could you tell me a little about yourself? || İki dakikayı geçmeyin: bugün ne yaptığınız, sizi buraya getiren iki deneyim, bu pozisyonu neden istediğiniz.
+Bu pozisyona neden başvurdunuz? || Why did you apply for this role? || İlandaki iki somut sorumluluğu kendi deneyiminizle eşleştirin.
+Şu anki işinizden neden ayrılmak istiyorsunuz? || Why do you want to leave your current job? || Eski işvereni kötülemeyin; neye doğru gittiğinizi anlatın.
+Beş yıl sonra kendinizi nerede görüyorsunuz? || Where do you see yourself in five years?
+Güçlü yönleriniz neler? Bir örnekle açıklar mısınız? || What are your strengths? Can you give an example?
+Geliştirmeniz gereken bir yönünüz nedir ve bunun için ne yapıyorsunuz? || What is an area you need to improve, and what are you doing about it? || Gerçek bir yön seçin ve attığınız somut adımı söyleyin.
+Özgeçmişinizdeki boşluğu ya da alan değişikliğini anlatır mısınız? || Could you walk me through the gap or career change in your CV?
+[j] Bu alanı neden seçtiniz? || Why did you choose this field?
+[s] Bu role ilk 90 günde nasıl başlarsınız? || How would you approach your first 90 days in this role? || Dinleme, hızlı kazanım ve ölçülebilir hedef olarak üç aşamada anlatın.
+
+@ company_fit | Şirkete uyum | company
+Şirketimiz hakkında ne biliyorsunuz? || What do you know about our company? || Ürün ya da hizmet, hedef kitle ve son dönemden bir gelişme söyleyin; kaynağınızı bilin.
+Neden bizimle çalışmak istiyorsunuz? || Why do you want to work with us?
+Sizi neden işe almalıyız? || Why should we hire you?
+Nasıl bir çalışma ortamında en verimli olursunuz? || In what kind of working environment are you most productive?
+Yöneticinizden nasıl bir destek beklersiniz? || What kind of support do you expect from your manager?
+Rakiplerimizden ya da benzer kurumlardan bizi ayıran ne görüyorsunuz? || What do you think sets us apart from similar organisations?
+[ms] Bu pozisyonda başarıyı nasıl ölçerdiniz? || How would you measure success in this role?
+
+@ logistics | Ücret ve koşullar | company
+Ücret beklentiniz nedir? || What are your salary expectations? || Araştırdığınız aralığı, brüt mü net mi olduğunu ve yan hakları birlikte söyleyin.
+Ne zaman işe başlayabilirsiniz? İhbar süreniz var mı? || When could you start? Do you have a notice period?
+Uzaktan, hibrit ya da ofisten çalışma konusunda tercihiniz nedir? || What is your preference regarding remote, hybrid or on-site work?
+Seyahat, vardiya ya da nöbet gerektiren bir düzende çalışabilir misiniz? || Are you able to work in a role that involves travel, shifts or on-call duty?
+Başka şirketlerle görüşmeleriniz sürüyor mu? || Are you interviewing with other companies at the moment?
+Şehir değişikliği ya da taşınma konusunda durumunuz nedir? || What is your situation regarding relocation?
+Çalışma izni, askerlik ya da benzeri bir resmî kısıtınız var mı? || Is there any formal constraint, such as a work permit, that we should know about?
+
+@ questions_for_them | Sizin soracaklarınız | company
+Bize sormak istediğiniz bir şey var mı? || Do you have any questions for us? || En az üç soru hazırlayın: ekip ve yönetici, ilk aylardaki beklenti, sürecin sonraki adımı.
+Bu pozisyonun açılma nedeni ve ekibin şu anki önceliği hakkında ne öğrenmek isterdiniz? || What would you like to know about why this role is open and what the team's current priority is?

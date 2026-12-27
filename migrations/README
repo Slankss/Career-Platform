@@ -1,0 +1,7 @@
+Veritabanı göçleri (Alembic, Flask-Migrate). Tek veritabanı, tek dal.
+
+  flask --app wsgi db upgrade        # şemayı son sürüme getirir (boş veritabanını da kurar)
+  flask --app wsgi db check          # modeller ile şema arasında fark var mı
+  flask --app wsgi db migrate -m ".." # model değişikliğinden yeni göç taslağı üretir (elle gözden geçirin)
+
+Ayrıntı: docs/DEVELOPING.md, "Veritabanı göçleri".

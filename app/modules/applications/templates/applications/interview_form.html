@@ -1,0 +1,31 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% set heading = "Mülakatı düzenle" if interview else "Mülakat ekle" %}
+{% block title %}{{ heading }} · {{ application.title }}{% endblock %}
+{% block breadcrumb %}
+  {{ ui.breadcrumb([{"label": "Başvurular", "href": url_for("applications.index")},
+                    {"label": application.title, "href": url_for("applications.detail", id=application.id)}, {"label": heading}]) }}
+{% endblock %}
+{% block content %}
+{% call ui.page_header(heading, subtitle=application.title ~ (" · " ~ application.company_label if application.company_label else "")) %}{% endcall %}
+<form method="post" novalidate class="stack">
+  {{ form.hidden_tag() }}
+  {% call ui.card("Görüşme") %}
+    <div class="grid-2">
+      {{ ui.field(form.scheduled_at, mono=True, help="Saat diliminiz: " ~ current_user.timezone) }}
+      {{ ui.field(form.duration_minutes, mono=True, attrs={"min": 5, "max": 1440, "step": 5}) }}
+    </div>
+    <div class="grid-2">
+      {{ ui.field(form.kind) }}
+      {{ ui.field(form.outcome, help="Görüşme yapılınca sonucu buradan girin.") }}
+    </div>
+    {{ ui.field(form.location, attrs={"placeholder": "Adres ya da https:// ile başlayan görüşme bağlantısı"}) }}
+    {{ ui.field(form.notes, attrs={"rows": 5, "placeholder": "Kiminle görüşeceksiniz, hangi konular konuşulacak?"}) }}
+    {% if can_move %}{{ ui.field(form.move_stage) }}{% endif %}
+  {% endcall %}
+  {% call ui.form_actions() %}
+    {{ ui.button("Kaydet", type="submit", variant="primary", attrs={"data-shortcut": "save"}) }}
+    {{ ui.button("Vazgeç", href=url_for("applications.detail", id=application.id) ~ "#mulakatlar", variant="ghost") }}
+  {% endcall %}
+</form>
+{% endblock %}

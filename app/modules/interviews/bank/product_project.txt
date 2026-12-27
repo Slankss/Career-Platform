@@ -1,0 +1,25 @@
+# Ürün ve proje yönetimi alan bilgisi havuzu (başlangıç).
+
+@ project | Proje yönetimi | technical | Proje yönetimi, Program yönetimi, Risk yönetimi, Kapsam yönetimi, Bütçe yönetimi, Kaynak planlama, Paydaş yönetimi, Değişim yönetimi, Waterfall, MS Project, Primavera, PMO
+Yönettiğiniz bir projeyi başlangıçtan kapanışa kadar anlatır mısınız? || Could you walk me through a project you managed, from initiation to closure?
+Takvimin gerisine düşen bir projeyi nasıl toparlarsınız? || How do you recover a project that has fallen behind schedule?
+Proje risklerini nasıl belirler ve izlersiniz? || How do you identify and track project risks?
+Kapsam sürekli genişlediğinde ne yaparsınız? || What do you do when scope keeps growing?
+Paydaşları nasıl bilgilendirir ve beklentilerini nasıl yönetirsiniz? || How do you keep stakeholders informed and manage their expectations?
+Bütçe aşımını nasıl fark eder ve yönetirsiniz? || How do you detect and manage a budget overrun?
+[ms] Size doğrudan bağlı olmayan bir ekibi nasıl yönlendirirsiniz? || How do you lead a team that does not report to you?
+
+@ agile | Çevik çalışma | technical | Agile, Scrum, Kanban, Sprint planlama, Backlog yönetimi, Kullanıcı hikâyeleri, Jira, Azure Boards
+Scrum ile Kanban arasındaki farkı ve hangisini ne zaman seçtiğinizi anlatın. || Explain the difference between Scrum and Kanban and when you choose each.
+İyi yazılmış bir kullanıcı hikâyesinde neler bulunur? || What does a well-written user story contain?
+Verimsiz geçen toplantıları (günlük, geriye bakış) nasıl düzeltirsiniz? || How do you fix ceremonies that have become unproductive?
+Ekibin hızını ve teslim öngörülebilirliğini nasıl izlersiniz? || How do you track a team's pace and delivery predictability?
+
+@ product | Ürün yönetimi | technical | Ürün yönetimi, Ürün sahipliği, Yol haritası, Ürün keşfi, Gereksinim analizi, İş analizi, OKR, KPI, Productboard
+Neyin önce yapılacağına nasıl karar verirsiniz? || How do you decide what gets built first? || Etki, emek, risk ve strateji uyumu; kullandığınız yöntemi (RICE vb.) ve sınırlarını söyleyin.
+Bir özelliğin başarısını hangi ölçütlerle izlersiniz? || Which metrics do you use to track the success of a feature?
+Kullanıcı ihtiyacını nasıl keşfedersiniz? || How do you discover what users need?
+Bir talebi reddetmeniz gerektiğinde bunu nasıl anlatırsınız? || How do you explain it when you have to turn a request down?
+Yol haritasını nasıl hazırlar ve güncel tutarsınız? || How do you build a roadmap and keep it current?
+[ms] Başarısız olan bir ürün kararınızı ve ondan ne öğrendiğinizi anlatın. || Tell me about a product decision that failed and what you learned.
+[s] Ürün stratejisini şirket hedefleriyle nasıl hizalarsınız? || How do you align product strategy with company goals?

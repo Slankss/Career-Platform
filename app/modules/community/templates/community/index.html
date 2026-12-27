@@ -1,0 +1,44 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "community/_parts.html" as parts %}
+
+{% block title %}Topluluk{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/community.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Topluluk"}]) }}{% endblock %}
+{% block actions %}{{ ui.button("Yayınladıklarım", href=url_for("community.mine"), icon="upload") }}{% endblock %}
+{% block tabs %}{% if kinds %}{{ parts.kind_tabs("community.index", kinds, counts, entry, q, sort) }}{% endif %}{% endblock %}
+
+{% block content %}
+{% set here = request.full_path.rstrip("?") %}
+{% call ui.page_header("Topluluk", subtitle="Kullanıcıların yayınladığı kayıtlar. Beğendiğinizi kendi çalışma alanınıza kopyalayıp dilediğiniz gibi değiştirirsiniz.") %}{% endcall %}
+
+{% if not entry %}
+  {{ ui.empty_state("Henüz yayınlanabilir tür yok", "Yayınlanan şirketler, şablonlar ve soru setleri burada listelenir.", icon="users") }}
+{% else %}
+  {% call ui.filter_bar(q=q, placeholder=entry.label_plural ~ " içinde ara", label="Yayınlananlarda ara") %}
+    <input type="hidden" name="kind" value="{{ entry.kind }}">
+    <select name="sort" class="form-select" aria-label="Sıralama" data-autosubmit>
+      {% for value, label in sorts.items() %}
+      <option value="{{ value }}"{% if sort == value %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  {% endcall %}
+
+  <p class="text-secondary community-count" aria-live="polite">
+    <span class="mono">{{ page.total|number }}</span> yayınlanmış kayıt · {{ entry.label_plural }}
+  </p>
+
+  {% if cards %}
+    {{ parts.card_grid(cards, here, record_url, entry.label_plural) }}
+    {{ ui.pagination(page) }}
+  {% elif q %}
+    {{ ui.empty_state("Aramaya uyan yayın yok", "Başka bir sözcük deneyin ya da aramayı temizleyin.", icon="search",
+                      action_label="Aramayı temizle", action_href=url_for("community.index", kind=entry.kind), action_icon="x") }}
+  {% else %}
+    {{ ui.empty_state("Bu türde henüz yayın yok", "Kendi kayıtlarınızdan birini açıp “Yayınla” düğmesiyle ilk paylaşımı siz yapabilirsiniz.", icon=entry.icon,
+                      action_label="Yayınladıklarım", action_href=url_for("community.mine", kind=entry.kind), action_icon="upload") }}
+  {% endif %}
+{% endif %}
+
+{{ parts.sharing_note() }}
+{% endblock %}

@@ -1,0 +1,131 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "interviews/_macros.html" as parts %}
+{% block title %}{{ question_set.title }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/interviews.css') }}">{% endblock %}
+{% block breadcrumb %}
+  {% if is_owner %}{{ ui.breadcrumb([{"label": "Mülakat", "href": url_for("interviews.index")}, {"label": question_set.title}]) }}
+  {% elif endpoint_exists("community.index") %}{{ ui.breadcrumb([{"label": "Topluluk", "href": url_for("community.index")}, {"label": question_set.title}]) }}
+  {% else %}{{ ui.breadcrumb([{"label": question_set.title}]) }}{% endif %}
+{% endblock %}
+{% block actions %}
+  {% if is_owner %}
+  {{ ui.button("Çalış", href=url_for("interviews.practice", id=question_set.id, mode="all"), variant="primary", icon="play") }}
+  {{ ui.button("Soru ekle", href=url_for("interviews.new_question", id=question_set.id), icon="plus", attrs={"data-shortcut": "n"}) }}
+  {% endif %}
+{% endblock %}
+{% block tabs %}{{ parts.set_tabs(question_set, "questions", is_owner) }}{% endblock %}
+{% block content %}
+{% set here = request.full_path.rstrip("?") %}
+{% set total = counts.values()|sum %}
+{% call ui.page_header(question_set.title, subtitle=question_set.description or None, overline="Soru seti") %}
+  {{ ui.publish_button("question_set", question_set, next=url_for("interviews.set_detail", id=question_set.id),
+                       confirm_message="Setin adı, açıklaması, " ~ total ~ " sorusu ve yanıt iskeletleri tüm kullanıcılara salt-okunur görünecek. Yanıt notlarınız, hikâye bağlantılarınız, tekrar durumunuz, hazırlık listeniz, şirket araştırmanız ve setin bağlı olduğu başvuru paylaşılmaz.") }}
+  {% if is_owner %}
+  {{ ui.dropdown("Set eylemleri", [
+      {"label": "Bankadan bir tur daha ekle", "post": url_for("interviews.generate", id=question_set.id, source="bank"), "icon": "library"},
+      {"label": "Bankayı gez ve seç", "href": url_for("interviews.bank", id=question_set.id), "icon": "search"},
+      {"label": "Yapay zekâ ile ilana özel 10 soru üret", "post": url_for("interviews.generate", id=question_set.id, source="llm"), "icon": "sparkles",
+       "confirm": "Yapay zekâ ile en çok 10 soru ve yanıt iskeleti üretilecek. Üretilen sorular «tahmini» olarak işaretlenir; doğruluğunu kendiniz denetleyin.",
+       "disabled": not llm_enabled},
+      {"divider": True},
+      {"label": "Seti düzenle", "href": url_for("interviews.edit_set", id=question_set.id), "icon": "pencil", "attrs": {"data-shortcut": "e"}},
+      {"label": "Seti sil", "post": url_for("interviews.delete_set", id=question_set.id), "icon": "trash-2", "danger": True,
+       "confirm": "«" ~ question_set.title ~ "» seti ve içindeki " ~ total ~ " soru, yanıt notlarınızla birlikte kalıcı olarak silinecek."},
+    ], icon="ellipsis", icon_only=True) }}
+  {% endif %}
+{% endcall %}
+
+{% if run %}{{ ui.task_log(run) }}{% endif %}
+
+{% if is_owner %}
+  {% if question_set.is_published %}
+  {{ ui.alert("Bu set yayında: başlığı, açıklaması, soruları ve yanıt iskeletleri tüm kullanıcılara görünür. Yanıt notlarınız, bağladığınız hikâyeler, tekrar durumunuz, hazırlık listeniz, şirket araştırmanız ve bağlı başvuru paylaşılmaz.", tone="info", icon="share-2") }}
+  {% endif %}
+  {{ parts.context_links(links) }}
+  <div class="grid-cards iv-section">
+    {{ ui.stat("Soru", stats.total|number, icon="list") }}
+    {{ ui.stat("Bugün tekrar edilecek", stats.due|number, icon="repeat", href=url_for("interviews.practice", id=question_set.id)) }}
+    {{ ui.stat("Henüz çalışılmamış", stats.new|number, icon="circle-dashed", href=url_for("interviews.practice", id=question_set.id, mode="new")) }}
+    {{ ui.stat("İyi bilinen", stats.mastered|number, hint="Kutu 4 ve 5", icon="circle-check") }}
+  </div>
+{% else %}
+  {{ ui.alert("Bu set başka bir kullanıcı tarafından yayınlandı. Sorular ve yanıt iskeletleri görünür; sahibinin kendi yanıt notları paylaşılmaz. Kendi alanınıza kopyalayıp üzerinde çalışabilirsiniz.", tone="info") }}
+{% endif %}
+
+{{ ui.chip_group([
+    {"label": "Tümü", "href": url_for("interviews.set_detail", id=question_set.id), "count": total, "active": not category},
+    {"label": "Alan bilgisi", "href": url_for("interviews.set_detail", id=question_set.id, category="technical"), "count": counts.get("technical", 0), "active": category == "technical"},
+    {"label": "Davranışsal", "href": url_for("interviews.set_detail", id=question_set.id, category="behavioral"), "count": counts.get("behavioral", 0), "active": category == "behavioral"},
+    {"label": "Şirket", "href": url_for("interviews.set_detail", id=question_set.id, category="company"), "count": counts.get("company", 0), "active": category == "company"},
+  ], label="Soru türü") }}
+
+{% if page.items %}
+{# Sürükleme yalnız tüm sorular tek sayfadayken açılır; menüdeki taşıma uzun setlerde de çalışır. #}
+{% set movable = is_owner and not category %}
+{% set sortable = movable and page.pages == 1 %}
+{% set order_hint = " · sırayı tutamaçla sürükleyerek ya da soru menüsündeki «Yukarı taşı / Aşağı taşı» ile değiştirebilirsiniz" if sortable
+   else " · sırayı soru menüsündeki «Yukarı taşı / Aşağı taşı» ile değiştirebilirsiniz" if movable
+   else " · sırayı değiştirmek için «Tümü» görünümüne dönün" if is_owner else "" %}
+{% call ui.card("Sorular", subtitle=(page.total|number ~ " soru") ~ order_hint, flush=True) %}
+  <ol class="list-rows iv-questions"{% if sortable %} data-reorder-url="{{ url_for('interviews.reorder', id=question_set.id) }}"{% endif %}>
+    {% for question in page.items %}
+    <li class="iv-question" id="soru-{{ question.id }}" data-id="{{ question.id }}" data-row>
+      {% if sortable %}<span class="iv-drag" data-drag-handle aria-hidden="true">{{ ui.icon("grip-vertical") }}</span>{% endif %}
+      <div class="iv-question-main">
+        <p class="iv-question-text">{{ question.text }}</p>
+        <p class="iv-question-meta">
+          {{ ui.status_chip("question_category", question.category) }}
+          {% if question.topic %}{{ ui.chip(question.topic, tone="gray") }}{% endif %}
+          {{ parts.source_chip(question) }}
+          {% if is_owner %}{{ parts.box_chip(question) }}
+            {% if question.next_review_at %}<span class="text-secondary">Sonraki tekrar: <span class="mono">{{ question.next_review_at|dt("date") }}</span></span>{% endif %}
+          {% endif %}
+        </p>
+        {% if question.hint %}
+        <details class="iv-details">
+          <summary>Yanıt iskeleti{% if question.source == "llm" %} (yapay zekâ üretimi){% endif %}</summary>
+          <p class="iv-note">{{ question.hint }}</p>
+        </details>
+        {% endif %}
+        {% if is_owner and (question.answer_notes or question.story) %}
+        <details class="iv-details">
+          <summary>Notlarım{% if question.story %} ve bağlı hikâye{% endif %}</summary>
+          {% if question.answer_notes %}<p class="iv-note">{{ question.answer_notes }}</p>{% endif %}
+          {% if question.story %}<p class="iv-story-link">{{ ui.icon("star", size="sm") }} <a href="{{ url_for('interviews.edit_story', id=question.story.id) }}">{{ question.story.title }}</a></p>{% endif %}
+        </details>
+        {% endif %}
+      </div>
+      {% if is_owner %}
+      {{ ui.dropdown("Soru eylemleri: " ~ question.text|truncate(60), [
+          {"label": "Düzenle ve not yaz", "href": url_for("interviews.edit_question", id=question.id), "icon": "pencil", "attrs": {"data-shortcut-row": "e"}},
+          {"label": "Yukarı taşı", "post": url_for("interviews.move_question", id=question.id, direction="up"), "icon": "arrow-up", "disabled": not movable or (loop.first and page.page == 1)},
+          {"label": "Aşağı taşı", "post": url_for("interviews.move_question", id=question.id, direction="down"), "icon": "arrow-down", "disabled": not movable or (loop.last and page.page == page.pages)},
+          {"divider": True},
+          {"label": "Sil", "post": url_for("interviews.delete_question", id=question.id), "icon": "trash-2", "danger": True,
+           "confirm": "1 soru, yanıt notunuz ve tekrar geçmişiyle birlikte kalıcı olarak silinecek."},
+        ], icon="ellipsis", icon_only=True, size="sm") }}
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+{% endcall %}
+{{ ui.pagination(page) }}
+{% elif category %}
+  {{ ui.empty_state("Bu türde soru yok", "Başka bir tür seçin ya da bu türde soru ekleyin.", icon="filter",
+                    action_label="Tüm sorular", action_href=url_for("interviews.set_detail", id=question_set.id), action_icon="x") }}
+{% elif is_owner %}
+  {% call ui.empty_state("Bu sette henüz soru yok", "Soru bankasından seçin ya da kendi sorunuzu yazın.", icon="messages-square",
+                         action_label="Soru ekle", action_href=url_for("interviews.new_question", id=question_set.id)) %}
+    {{ ui.button("Bankayı gez", href=url_for("interviews.bank", id=question_set.id), icon="library") }}
+  {% endcall %}
+{% else %}
+  {{ ui.empty_state("Bu sette soru yok", icon="messages-square") }}
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if is_owner %}
+<script src="{{ url_for('static', filename='vendor/sortable/Sortable.min.js') }}" defer></script>
+<script type="module" src="{{ url_for('static', filename='js/modules/interviews.js') }}"></script>
+{% endif %}
+{% endblock %}

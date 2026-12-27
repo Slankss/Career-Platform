@@ -1,0 +1,73 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Kişiler · Şirketler{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/companies.css') }}">{% endblock %}
+
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Şirketler", "href": url_for("companies.index")}, {"label": "Kişiler"}]) }}{% endblock %}
+
+{% block actions %}
+{{ ui.button("Adresleri doğrula", href=url_for("companies.verify"), icon="mail-check") }}
+{% endblock %}
+
+{% block content %}
+{{ ui.page_header("Kişiler", subtitle="Tüm şirketlerdeki e-posta adresleri") }}
+
+{% if page.total or is_filtered %}
+{% call ui.filter_bar(q=q, placeholder="Adres, ad, görev ya da şirket ara", label="Kişi ara") %}
+  <select name="verify" class="form-select" aria-label="Doğrulama durumu" data-autosubmit>
+    <option value="">Doğrulama: tümü</option>
+    {% for value, label in status_choices("verify") %}<option value="{{ value }}"{% if verify == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  <select name="enabled" class="form-select" aria-label="Gönderim durumu" data-autosubmit>
+    <option value="">Durum: tümü</option>
+    <option value="1"{% if enabled == "1" %} selected{% endif %}>Gönderime açık</option>
+    <option value="0"{% if enabled == "0" %} selected{% endif %}>Gönderime kapalı</option>
+  </select>
+{% endcall %}
+{% endif %}
+
+{% if page.total %}
+<form method="post" action="{{ url_for('companies.contacts_bulk') }}" data-select-scope>
+  {{ ui.csrf() }}
+  <input type="hidden" name="next" value="{{ request.full_path }}">
+  {% call ui.data_table([
+      "E-posta",
+      "Şirket",
+      {"label": "Görev", "low": True},
+      {"label": "Kaynak", "low": True},
+      "Doğrulama",
+      "Durum",
+    ], caption="Kişiler", selectable=True) %}
+    {% for contact in page %}
+    <tr>
+      {{ ui.row_select(contact.id, contact.email) }}
+      <td class="cell-primary mono"><a href="{{ url_for('companies.contact_edit', id=contact.id) }}" data-shortcut-row="e">{{ contact.email }}</a>{% if contact.name %}<span class="co-sub">{{ contact.name }}</span>{% endif %}</td>
+      <td><a href="{{ url_for('companies.detail', id=contact.company_id, tab='contacts') }}">{{ contact.company.name }}</a></td>
+      <td class="col-low">{{ contact.role or "—" }}</td>
+      <td class="col-low">{{ sources.get(contact.source, contact.source) }}</td>
+      <td>{{ ui.status_chip("verify", contact.verify_status.value) }}{% if contact.verify_checked_at %}<span class="co-sub">{{ ui.time(contact.verify_checked_at) }}</span>{% endif %}</td>
+      <td>
+        {% if not contact.company.is_enabled %}{{ ui.status_chip("message", "disabled", label="Şirket kapalı") }}
+        {% elif not contact.is_enabled %}{{ ui.status_chip("message", "disabled", label="Gönderime kapalı") }}
+        {% else %}<span class="text-muted">Gönderime açık</span>{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  {% endcall %}
+  {% call ui.bulk_bar(noun="adres") %}
+    {{ ui.button("Gönderime aç", type="submit", size="sm", icon="circle-check", attrs={"name": "action", "value": "enable"}) }}
+    {{ ui.button("Gönderime kapat", type="submit", size="sm", icon="circle-slash", attrs={"name": "action", "value": "disable"}) }}
+    {{ ui.button("Doğrula", type="submit", size="sm", icon="mail-check", attrs={"name": "action", "value": "verify", "data-confirm": "{count} adres doğrulama servisine (Zeruh) gönderilecek.", "data-confirm-title": "Adresleri doğrula", "data-confirm-label": "Doğrula"}) }}
+    {{ ui.button("Sil", type="submit", variant="danger", size="sm", icon="trash-2", attrs={"name": "action", "value": "delete", "data-confirm": "{count} adres kalıcı olarak silinecek. Gönderim geçmişi korunur.", "data-confirm-title": "Adresleri sil", "data-confirm-label": "Sil", "data-confirm-danger": ""}) }}
+  {% endcall %}
+</form>
+{{ ui.pagination(page) }}
+{% elif is_filtered %}
+{{ ui.empty_state("Aramaya uyan adres yok", "Arama metnini ya da süzgeçleri değiştirin.", icon="search", action_label="Süzgeçleri temizle", action_href=url_for("companies.contacts"), action_icon="x") }}
+{% else %}
+{% call ui.empty_state("Henüz kayıtlı adres yok", "Adresler şirketlere bağlıdır: önce bir şirket ekleyin ya da hazır bir listeyi içe aktarın.", icon="contact", action_label="Şirket ekle", action_href=url_for("companies.new")) %}
+  {{ ui.button("Listeden içe aktar", href=url_for("companies.import_index"), icon="upload") }}
+{% endcall %}
+{% endif %}
+{% endblock %}

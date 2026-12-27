@@ -1,0 +1,4 @@
+{# Yayınla/kaldır sonrası HTMX'in yerine koyduğu parça. Düğmeyi çizen sayfanın verdiği dönüş adresi ve
+   türe özel onay metni (formda gizli alan olarak gelir) yeni düğmeye de taşınır. #}
+{% import "components/ui.html" as ui %}
+{{ ui.publish_button(kind, obj, next=next_url, confirm_message=confirm_message) }}

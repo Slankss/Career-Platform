@@ -1,0 +1,123 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Sütunları eşleştir · İçe aktar{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/companies.css') }}">{% endblock %}
+
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Şirketler", "href": url_for("companies.index")}, {"label": "İçe aktar", "href": url_for("companies.import_index")}, {"label": "Sütunları eşleştir"}]) }}{% endblock %}
+
+{% set address_states = {
+  "new": ("eklenecek", "green", "plus"),
+  "existing": ("zaten kayıtlı", "gray", "circle-check"),
+  "repeat": ("dosyada yinelenen", "gray", "copy"),
+  "invalid": ("geçersiz", "red", "circle-x"),
+  "suppressed": ("yazılmayacaklar listesinde", "yellow", "ban"),
+} %}
+
+{% macro hidden_choices() -%}
+{% if table.sheet %}<input type="hidden" name="sheet" value="{{ table.sheet }}">{% endif %}
+<input type="hidden" name="header" value="{{ "1" if table.has_header else "0" }}">
+{% for key in fields %}<input type="hidden" name="col_{{ key }}" value="{{ mapping[key] if mapping[key] is not none else "" }}">{% endfor %}
+{%- endmacro %}
+
+{% block content %}
+{{ ui.page_header("Sütunları eşleştir", subtitle="Henüz hiçbir şey kaydedilmedi. Eşleştirmeyi denetleyin, önizlemeye bakın, sonra aktarımı başlatın.") }}
+
+{% if table.truncated %}
+{{ ui.alert("Dosyada okunabilen sınırdan fazla satır var; yalnız ilk " ~ table.rows|length ~ " satır aktarılacak. Kalanı için dosyayı bölüp yeniden yükleyin.", tone="warning", title="Dosya kısaltıldı") }}
+{% endif %}
+
+{% call ui.card("1. Sütunlar", subtitle="Tahminler dosyanın içeriğine göre yapıldı; yanlış olanı değiştirin.") %}
+  <form method="get" class="stack">
+    {% if table.sheet %}<input type="hidden" name="mapped_sheet" value="{{ table.sheet }}">{% endif %}
+    <div class="grid-2">
+      {% if table.sheets|length > 1 %}
+      <div class="field">
+        <label class="field-label" for="import-sheet">Sayfa</label>
+        <select class="form-select" id="import-sheet" name="sheet" data-autosubmit>
+          {% for name in table.sheets %}<option value="{{ name }}"{% if name == table.sheet %} selected{% endif %}>{{ name }}</option>{% endfor %}
+        </select>
+      </div>
+      {% endif %}
+      <div class="field">
+        <label class="field-label" for="import-header">İlk satır</label>
+        <select class="form-select" id="import-header" name="header">
+          <option value="1"{% if table.has_header %} selected{% endif %}>Sütun başlıkları</option>
+          <option value="0"{% if not table.has_header %} selected{% endif %}>Veri (başlık yok)</option>
+        </select>
+      </div>
+    </div>
+    <div class="co-map-grid">
+      {% for key, label in fields.items() %}
+      <div class="field">
+        <label class="field-label" for="col-{{ key }}">{{ label }}</label>
+        <select class="form-select" id="col-{{ key }}" name="col_{{ key }}">
+          <option value="">Kullanma</option>
+          {% for header in table.headers %}<option value="{{ loop.index0 }}"{% if mapping[key] == loop.index0 %} selected{% endif %}>{{ header }}</option>{% endfor %}
+        </select>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="field-help">Şirket adı sütunu yoksa ad, web sitesinden ya da adresin alan adından türetilir. Adı ve kurumsal alan adı olmayan satırlar birbirine karıştırılmaz; her biri kendi adresiyle ayrı kaydedilir.</p>
+    {% call ui.form_actions() %}{{ ui.button("Önizlemeyi güncelle", type="submit", icon="refresh-cw") }}{% endcall %}
+  </form>
+{% endcall %}
+
+{% if error %}
+{{ ui.alert(error, tone="danger", title="Önizleme hazırlanamadı", role="alert") }}
+{% elif plan %}
+<h2 class="overline">2. Ne olacak?</h2>
+<div class="grid-cards">
+  {{ ui.stat("Yeni şirket", plan.new_companies|number, icon="building-2", tone="green" if plan.new_companies else None) }}
+  {{ ui.stat("Var olan şirket", plan.matched_companies|number, hint="eşleşti; yalnız eksik bilgi ve yeni adres eklenir", icon="link") }}
+  {{ ui.stat("Yeni adres", plan.new_contacts|number, icon="mail-plus", tone="green" if plan.new_contacts else None) }}
+  {{ ui.stat("Atlanacak adres", (plan.existing + plan.repeated + plan.invalid + plan.suppressed)|number, icon="skip-forward") }}
+</div>
+{{ ui.meta_list([
+    {"label": "Okunan satır", "value": plan.total_rows|number, "mono": True},
+    {"label": "Zaten kayıtlı adres", "value": plan.existing|number, "mono": True},
+    {"label": "Dosyada yinelenen adres", "value": plan.repeated|number, "mono": True},
+    {"label": "Geçersiz adres", "value": plan.invalid|number, "mono": True},
+    {"label": "Yazılmayacaklar listesinde", "value": plan.suppressed|number, "mono": True},
+    {"label": "Kullanılamayan satır", "value": plan.skipped_rows|number, "mono": True},
+    {"label": "Adı adresinden verilen", "value": plan.unnamed|number, "mono": True},
+  ], inline=True) }}
+
+{% call ui.card("İlk " ~ plan.preview|length ~ " satır", flush=True) %}
+  {% call ui.data_table([{"label": "Satır", "numeric": True}, "Şirket", "Adresler"], caption="İçe aktarma önizlemesi") %}
+    {% for row in plan.preview %}
+    <tr>
+      <td class="num">{{ row.line }}</td>
+      <td class="cell-primary">
+        {% if row.skipped %}<span class="text-muted">Şirket ya da geçerli adres yok; satır atlanacak</span>
+        {% else %}{{ row.company }} {{ ui.chip("yeni şirket", tone="green", icon="plus") if row.company_is_new else ui.chip("var olan şirket", tone="gray", icon="link") }}{% endif %}
+      </td>
+      <td class="cell-wide">
+        {% for address, state in row.emails %}
+        <span class="co-import-address"><span class="mono">{{ address }}</span> {{ ui.chip(address_states[state][0], tone=address_states[state][1], icon=address_states[state][2]) }}</span>
+        {% else %}<span class="text-muted">adres yok</span>
+        {% endfor %}
+      </td>
+    </tr>
+    {% endfor %}
+  {% endcall %}
+{% endcall %}
+{% endif %}
+
+<div class="cluster">
+  {% if plan and not plan.is_empty %}
+  <form method="post" action="{{ url_for('companies.import_start', token=token) }}">
+    {{ ui.csrf() }}
+    <input type="hidden" name="next" value="{{ request.full_path }}">
+    {{ hidden_choices() }}
+    {{ ui.button("Aktarımı başlat", type="submit", variant="primary", icon="play", attrs={"data-confirm": plan.new_companies ~ " yeni şirket ve " ~ plan.new_contacts ~ " yeni adres eklenecek; " ~ plan.matched_companies ~ " var olan şirket eşleştirilecek. Kayıtlı bilgiler ve gönderim geçmişi değişmez.", "data-confirm-title": "Aktarımı başlat", "data-confirm-label": "Başlat"}) }}
+  </form>
+  {% elif plan %}
+  {{ ui.alert("Bu dosyada eklenecek yeni şirket ya da adres yok: hepsi zaten kayıtlı ya da kullanılamıyor.", tone="info") }}
+  {% endif %}
+  <form method="post" action="{{ url_for('companies.import_cancel', token=token) }}">
+    {{ ui.csrf() }}
+    {{ ui.button("Vazgeç ve dosyayı sil", type="submit", variant="ghost", icon="x") }}
+  </form>
+</div>
+{% endblock %}

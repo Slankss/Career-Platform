@@ -1,0 +1,48 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% block title %}Karşılaştırma · {{ resume.name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/cv.css') }}">{% endblock %}
+{% block breadcrumb %}
+  {{ ui.breadcrumb([{"label": "CV", "href": url_for("cv.index")},
+                    {"label": resume.name, "href": url_for("cv.edit", id=resume.id)}, {"label": "Temel CV ile karşılaştırma"}]) }}
+{% endblock %}
+{% block actions %}
+  {{ ui.button("Kopyayı düzenle", href=url_for("cv.edit", id=resume.id), variant="primary", icon="pencil", attrs={"data-shortcut": "e"}) }}
+{% endblock %}
+{% block content %}
+{% set marks = {"same": " ", "change": "~", "add": "+", "remove": "−"} %}
+{% set labels = {"same": "Aynı", "change": "Değişti", "add": "Eklendi", "remove": "Çıkarıldı"} %}
+{% call ui.page_header("Temel CV ile karşılaştırma", subtitle="Solda temel CV, sağda ilana uyarlanmış kopya.") %}{% endcall %}
+<p class="cluster cv-diff-summary" aria-label="Fark özeti">
+  <span class="diff-count diff-group-add">+{{ diff.count("add") }} eklenen satır</span>
+  <span class="diff-count diff-group-change">~{{ diff.count("change") }} değişen satır</span>
+  <span class="diff-count diff-group-remove">−{{ diff.count("remove") }} çıkarılan satır</span>
+</p>
+{% if not diff.changed %}
+  {{ ui.empty_state("İki CV aynı", "Kopyayı ilana göre düzenlediğinizde farklar burada yan yana görünür.", icon="file-diff",
+                    action_label="Kopyayı düzenle", action_href=url_for("cv.edit", id=resume.id), action_icon="pencil") }}
+{% else %}
+  {% for section in diff.sections %}
+  {% call ui.card(section.title, subtitle=None if section.changed else "Değişiklik yok") %}
+    {% if section.changed %}
+    <div class="cv-diff" role="table" aria-label="{{ section.title }} bölümü farkı">
+      <div class="cv-diff-row cv-diff-head" role="row">
+        <span role="columnheader"><a href="{{ url_for('cv.edit', id=parent.id, section=section.key) }}">{{ parent.name }}</a> <span class="text-secondary">(temel)</span></span>
+        <span role="columnheader"><a href="{{ url_for('cv.edit', id=resume.id, section=section.key) }}">{{ resume.name }}</a> <span class="text-secondary">(uyarlanmış)</span></span>
+      </div>
+      {% for row in section.rows %}
+      <div class="cv-diff-row is-{{ row.kind }}" role="row">
+        <span class="cv-diff-cell{% if row.kind in ('remove', 'change') %} diff-group-remove{% endif %}{% if not row.left %} is-empty{% endif %}" role="cell">
+          {% if row.left %}<span class="diff-mark" aria-hidden="true">{{ "−" if row.kind in ("remove", "change") else " " }}</span><span class="visually-hidden">{{ labels[row.kind] }}:</span> {{ row.left }}{% endif %}
+        </span>
+        <span class="cv-diff-cell{% if row.kind in ('add', 'change') %} diff-group-add{% endif %}{% if not row.right %} is-empty{% endif %}" role="cell">
+          {% if row.right %}<span class="diff-mark" aria-hidden="true">{{ "+" if row.kind in ("add", "change") else " " }}</span><span class="visually-hidden">{{ labels[row.kind] }}:</span> {{ row.right }}{% endif %}
+        </span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  {% endcall %}
+  {% endfor %}
+{% endif %}
+{% endblock %}

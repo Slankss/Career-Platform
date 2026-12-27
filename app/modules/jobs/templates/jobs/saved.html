@@ -1,0 +1,32 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "jobs/_macros.html" as jm with context %}
+
+{% block title %}Kaydedilen ilanlar{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/jobs.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "İlanlar", "href": url_for("jobs.index")}, {"label": "Kaydedilenler"}]) }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header("Kaydedilen ilanlar", subtitle="Kaydettiğiniz, başvurduğunuz ve gizlediğiniz ilanlar. Kapanan ilanlar da burada kalır.") }}
+
+{{ ui.chip_group([
+    {"label": "Kaydedilen ve başvurulan", "href": url_for("jobs.saved"), "count": counts.saved + counts.applied, "active": tab == "saved", "icon": "bookmark"},
+    {"label": "Yalnız başvurulanlar", "href": url_for("jobs.saved", state="applied"), "count": counts.applied, "active": tab == "applied", "icon": "send"},
+    {"label": "Gizlenenler", "href": url_for("jobs.saved", state="hidden"), "count": counts.hidden, "active": tab == "hidden", "icon": "eye-off"},
+  ], label="Durum") }}
+
+{% call ui.filter_bar(q=params.q, placeholder="Kaydedilenlerde ara", label="Kaydedilen ilanlarda ara") %}
+  {% if tab != "saved" %}<input type="hidden" name="state" value="{{ tab }}">{% endif %}
+{% endcall %}
+
+{% if page.total %}
+  {{ jm.job_table(page, states, matches, source_label, caption="Kaydedilen ilanlar") }}
+  {{ ui.pagination(page) }}
+{% elif params.is_filtered %}
+  {{ ui.empty_state("Aramaya uyan ilan yok", "Arama metnini değiştirin.", icon="search", action_label="Aramayı temizle", action_href=url_for("jobs.saved", state=tab if tab != "saved" else none), action_icon="x") }}
+{% elif tab == "hidden" %}
+  {{ ui.empty_state("Gizlediğiniz ilan yok", "İlgilenmediğiniz ilanları gizlerseniz listelerde bir daha görünmez; buradan geri alabilirsiniz.", icon="eye-off", action_label="İlanlara göz at", action_href=url_for("jobs.index"), action_icon="arrow-right") }}
+{% else %}
+  {{ ui.empty_state("Henüz ilan kaydetmediniz", "Beğendiğiniz ilanı kaydedin; not ekleyebilir, sonra başvuruya dönüştürebilirsiniz.", icon="bookmark", action_label="İlanlara göz at", action_href=url_for("jobs.index"), action_icon="arrow-right") }}
+{% endif %}
+{% endblock %}

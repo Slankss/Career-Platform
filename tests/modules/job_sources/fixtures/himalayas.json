@@ -1,0 +1,61 @@
+{
+  "comments": "Cursor pagination is the preferred way to page through the feed.",
+  "updatedAt": 1798312070,
+  "offset": 0,
+  "limit": 20,
+  "totalCount": 3,
+  "jobs": [
+    {
+      "title": "Cloud Security Engineer (Senior)",
+      "excerpt": "Protect the platform.",
+      "companyName": "Örnek Güvenlik",
+      "companySlug": "ornek-guvenlik",
+      "employmentType": "Full Time",
+      "minSalary": 89700,
+      "maxSalary": 162150,
+      "salaryPeriod": "annual",
+      "seniority": ["Senior"],
+      "currency": "USD",
+      "locationRestrictions": ["United States"],
+      "timezoneRestrictions": [-5],
+      "categories": ["Cloud-Security-Engineer"],
+      "parentCategories": ["Developer"],
+      "description": "<p>Harden our AWS environment. SIEM and incident response experience required.</p>",
+      "pubDate": 1798312070,
+      "expiryDate": 1803496069,
+      "applicationLink": "https://himalayas.app/companies/ornek-guvenlik/jobs/cloud-security-engineer/apply",
+      "guid": "https://himalayas.app/companies/ornek-guvenlik/jobs/cloud-security-engineer"
+    },
+    {
+      "title": "Customer Success Manager",
+      "companyName": "Seyir Yazılım",
+      "employmentType": "Contractor",
+      "minSalary": 15,
+      "maxSalary": 20,
+      "salaryPeriod": "hourly",
+      "seniority": ["Mid-level"],
+      "currency": "USD",
+      "locationRestrictions": ["Germany", "Turkey", "Poland", "Spain"],
+      "categories": ["Customer-Success"],
+      "parentCategories": ["Customer Service"],
+      "description": "<h3>About the job</h3><p>Help customers succeed.</p>",
+      "pubDate": 1798268090,
+      "expiryDate": 1803452089,
+      "applicationLink": "https://himalayas.app/companies/seyir/jobs/csm/apply",
+      "guid": "https://himalayas.app/companies/seyir/jobs/csm"
+    },
+    {
+      "title": "Technical Writer",
+      "companyName": "Belge Atölyesi",
+      "employmentType": "Part Time",
+      "minSalary": null,
+      "maxSalary": null,
+      "seniority": [],
+      "locationRestrictions": [],
+      "description": "<p>Write clear product guides.</p>",
+      "pubDate": 1798200000,
+      "applicationLink": "https://himalayas.app/companies/belge/jobs/writer/apply",
+      "guid": "https://himalayas.app/companies/belge/jobs/writer"
+    }
+  ]
+}

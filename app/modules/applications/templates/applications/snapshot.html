@@ -1,0 +1,49 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% set heading = snapshot.job_title or "Adsız başvuru" %}
+{% block title %}Arşiv: {{ heading }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/applications.css') }}">{% endblock %}
+{% block breadcrumb %}
+  {{ ui.breadcrumb([{"label": "Başvurular", "href": url_for("applications.index")},
+                    {"label": "Arşiv", "href": url_for("applications.archive")}, {"label": heading}]) }}
+{% endblock %}
+{% block actions %}
+  {% if snapshot.resume_pdf %}{{ ui.button("CV'yi indir (PDF)", href=url_for("applications.snapshot_pdf", snapshot_id=snapshot.id), icon="download") }}{% endif %}
+  {{ ui.button("Başvuruyu aç", href=url_for("applications.detail", id=snapshot.application_id), variant="primary", icon="arrow-right") }}
+{% endblock %}
+{% block content %}
+{% call ui.page_header(heading, subtitle=snapshot.company_name or None, overline="Başvuru anı arşivi") %}{% endcall %}
+{{ ui.alert("Bu kayıt salt okunurdur: başvurduğunuz andaki içeriği gösterir ve sonradan değişmez.", tone="info") }}
+
+{% call ui.card("Kayıt") %}
+  {{ ui.meta_list([
+      ("Arşivlenme zamanı", snapshot.created_at|dt),
+      ("Şirket ya da kurum", snapshot.company_name),
+      {"label": "İlan bağlantısı", "value": snapshot.job_url|truncate(70, True, "…") if snapshot.job_url else "", "mono": True},
+  ]) }}
+{% endcall %}
+
+{% call ui.card("İlan metni") %}
+  {% if snapshot.job_description_text %}
+    <div class="prose archive-text">{{ snapshot.job_description_text }}</div>
+  {% else %}
+    <p class="text-muted">Bu başvuru bir ilana bağlı olmadığı için ilan metni kaydedilmedi.</p>
+  {% endif %}
+{% endcall %}
+
+{% call ui.card("Ön yazı") %}
+  {% if snapshot.cover_letter_text %}
+    <div class="prose archive-text">{{ snapshot.cover_letter_text }}</div>
+  {% else %}
+    <p class="text-muted">Arşiv alınırken başvuruya bağlı bir ön yazı yoktu.</p>
+  {% endif %}
+{% endcall %}
+
+{% call ui.card("Gönderilen CV") %}
+  {% if resume_text %}
+    <div class="prose archive-text">{{ resume_text }}</div>
+  {% else %}
+    <p class="text-muted">Arşiv alınırken başvuruya bağlı bir CV sürümü yoktu.</p>
+  {% endif %}
+{% endcall %}
+{% endblock %}

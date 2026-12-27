@@ -1,0 +1,164 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Şirketler{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/companies.css') }}">{% endblock %}
+
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Şirketler"}]) }}{% endblock %}
+
+{% block actions %}
+{{ ui.dropdown("Liste işlemleri", [
+    {"label": "İçe aktar (Excel/CSV)", "href": url_for("companies.import_index"), "icon": "upload"},
+    {"label": "CSV olarak dışa aktar", "href": url_for("companies.export", format="csv", **filter_args), "icon": "file-down"},
+    {"label": "Excel olarak dışa aktar", "href": url_for("companies.export", format="xlsx", **filter_args), "icon": "file-spreadsheet"},
+    {"divider": True},
+    {"label": "Yinelenenleri bul", "href": url_for("companies.duplicates"), "icon": "git-merge"},
+    {"label": "Adresleri doğrula", "href": url_for("companies.verify"), "icon": "mail-check"},
+  ], icon="ellipsis") }}
+{{ ui.button("Şirket ekle", href=url_for("companies.new"), variant="primary", icon="plus", attrs={"data-shortcut": "n"}) }}
+{% endblock %}
+
+{% macro option(value, label, current) -%}
+<option value="{{ value }}"{% if current == value|string %} selected{% endif %}>{{ label }}</option>
+{%- endmacro %}
+
+{% block content %}
+{{ ui.page_header("Şirketler", subtitle="İlgilendiğiniz kurumlar ve onlara ulaşabileceğiniz adresler") }}
+
+{% if not has_any %}
+  {% call ui.empty_state("Henüz şirket eklemediniz", "Başvurmayı ya da yazmayı düşündüğünüz kurumları tek tek ekleyin ya da bir listeden içe aktarın.", icon="building-2", action_label="Şirket ekle", action_href=url_for("companies.new")) %}
+    {{ ui.button("Listeden içe aktar", href=url_for("companies.import_index"), icon="upload") }}
+  {% endcall %}
+{% else %}
+  {% call ui.filter_bar(q=params.q, placeholder="Ad, alan adı ya da adres ara; süzgeç yazın", label="Şirket ara", syntax_hint=syntax_hint, active=params.selected|length) %}
+    {% if params.sort != "name" %}<input type="hidden" name="sort" value="{{ params.sort }}"><input type="hidden" name="dir" value="{{ params.direction }}">{% endif %}
+    <div class="cluster co-filters">
+      <select name="tag" class="form-select" aria-label="Etiket" data-autosubmit>
+        <option value="">Etiket: tümü</option>
+        {% for tag in tags %}{{ option(tag.id, tag.name, params.selected.tag) }}{% endfor %}
+      </select>
+      <select name="city" class="form-select" aria-label="Şehir" data-autosubmit>
+        <option value="">Şehir: tümü</option>
+        {% for city in cities %}{{ option(city, city, params.selected.city) }}{% endfor %}
+      </select>
+      <select name="enabled" class="form-select" aria-label="Gönderim durumu" data-autosubmit>
+        <option value="">Durum: tümü</option>
+        {{ option("aktif", "Gönderime açık", params.selected.enabled) }}
+        {{ option("pasif", "Gönderime kapalı", params.selected.enabled) }}
+      </select>
+      <select name="priority" class="form-select" aria-label="En düşük öncelik" data-autosubmit>
+        <option value="">Öncelik: tümü</option>
+        {% for value, label in priority_labels.items() if value %}{{ option(value, label ~ " ve üstü", params.selected.priority) }}{% endfor %}
+      </select>
+      <select name="contacts" class="form-select" aria-label="Kişi" data-autosubmit>
+        <option value="">Kişi: tümü</option>
+        {{ option("var", "Kişisi olanlar", params.selected.contacts) }}
+        {{ option("yok", "Kişisi olmayanlar", params.selected.contacts) }}
+      </select>
+      <select name="verify" class="form-select" aria-label="Adres doğrulama" data-autosubmit>
+        <option value="">Doğrulama: tümü</option>
+        {% for value, label in status_choices("verify") %}{{ option(value, label, params.selected.verify) }}{% endfor %}
+      </select>
+      <select name="replied" class="form-select" aria-label="Yanıt" data-autosubmit>
+        <option value="">Yanıt: tümü</option>
+        {{ option("var", "Yanıt gelenler", params.selected.replied) }}
+        {{ option("yok", "Yanıt gelmeyenler", params.selected.replied) }}
+      </select>
+      {% if ats_types %}
+      <select name="ats" class="form-select" aria-label="Başvuru sistemi" data-autosubmit>
+        <option value="">Başvuru sistemi: tümü</option>
+        {% for value in ats_types %}{{ option(value, value, params.selected.ats) }}{% endfor %}
+      </select>
+      {% endif %}
+    </div>
+  {% endcall %}
+
+  {% if params.invalid %}
+    {{ ui.alert("Şu süzgeçler anlaşılamadı ve uygulanmadı: " ~ params.invalid|join(", ") ~ ". Örnek yazım arama kutusunun altındadır.", tone="warning", title="Geçersiz süzgeç") }}
+  {% endif %}
+
+  {% if params.is_filtered %}
+  <div class="cluster co-active-filters" aria-label="Etkin süzgeçler">
+    <span class="text-muted">{{ page.total|number }} sonuç</span>
+    {% for condition in params.conditions if condition.key != "tag_id" %}{{ ui.chip(condition.token, mono=True, icon="filter") }}{% endfor %}
+    {{ ui.button("Süzgeçleri temizle", href=url_for("companies.index"), variant="ghost", size="sm", icon="x") }}
+  </div>
+  {% endif %}
+
+  {% if page.total %}
+  <form method="post" action="{{ url_for('companies.bulk') }}" data-select-scope>
+    {{ ui.csrf() }}
+    <input type="hidden" name="next" value="{{ request.full_path }}">
+    {% call ui.data_table([
+        {"label": "Şirket", "sort_href": sort_links.name.sort_href, "sort_dir": sort_links.name.sort_dir},
+        {"label": "Şehir", "low": True, "sort_href": sort_links.city.sort_href, "sort_dir": sort_links.city.sort_dir},
+        {"label": "Öncelik", "numeric": True, "sort_href": sort_links.priority.sort_href, "sort_dir": sort_links.priority.sort_dir},
+        {"label": "Kişi", "numeric": True, "sort_href": sort_links.contacts.sort_href, "sort_dir": sort_links.contacts.sort_dir},
+        "Durum",
+        {"label": "Eylemler", "hidden": True},
+      ], caption="Şirketler", selectable=True) %}
+      {% for company in page %}
+      {% set row = info[company.id] %}
+      <tr>
+        {{ ui.row_select(company.id, company.name) }}
+        <td class="cell-primary">
+          <a href="{{ url_for('companies.detail', id=company.id) }}">{{ company.name }}</a>
+          {% if company.domain %}<span class="co-sub mono">{{ company.domain }}</span>{% endif %}
+          {% if company.tags %}<span class="cluster co-tags">{% for tag in company.tags %}{{ ui.tag(tag.name, tone=tag.tone, href=url_for("companies.index", tag=tag.id)) }}{% endfor %}</span>{% endif %}
+        </td>
+        <td class="col-low">{{ company.city or "—" }}</td>
+        <td class="num" title="{{ priority_labels[company.priority] }}">{{ company.priority }}</td>
+        <td class="num">{{ row.contacts|number }}</td>
+        <td>
+          <span class="cluster">
+            {% if not company.is_enabled %}{{ ui.status_chip("message", "disabled", label="Gönderime kapalı") }}{% endif %}
+            {% if row.replied %}{{ ui.status_chip("message", "replied") }}{% elif row.sent %}{{ ui.status_chip("message", "sent", label=row.sent ~ " gönderim") }}{% endif %}
+            {% if row.invalid %}{{ ui.status_chip("verify", "invalid", label=row.invalid ~ " geçersiz adres") }}{% endif %}
+            {% if company.is_published %}{{ ui.status_chip("visibility", "published") }}{% endif %}
+            {% if company.is_enabled and not row.replied and not row.sent and not row.invalid and not company.is_published %}<span class="text-muted">—</span>{% endif %}
+          </span>
+        </td>
+        <td class="cell-actions">
+          {{ ui.dropdown(company.name ~ " için eylemler", [
+              {"label": "Aç", "href": url_for("companies.detail", id=company.id), "icon": "arrow-right"},
+              {"label": "Düzenle", "href": url_for("companies.edit", id=company.id), "icon": "pencil", "attrs": {"data-shortcut-row": "e"}},
+              {"label": "Kişiler", "href": url_for("companies.detail", id=company.id, tab="contacts"), "icon": "contact"},
+            ], icon="ellipsis", icon_only=True) }}
+        </td>
+      </tr>
+      {% endfor %}
+    {% endcall %}
+
+    {% call ui.bulk_bar(noun="şirket") %}
+      {% if endpoint_exists("outreach.new_campaign") %}
+      {{ ui.button("Gönderim başlat", type="submit", variant="primary", icon="send", size="sm", attrs={"name": "action", "value": "outreach"}) }}
+      {% endif %}
+      {% if tags %}
+      <select name="tag_id" class="form-select form-select-sm co-bulk-select" aria-label="Toplu işlem için etiket">
+        {% for tag in tags %}<option value="{{ tag.id }}">{{ tag.name }}</option>{% endfor %}
+      </select>
+      {{ ui.button("Etiket ekle", type="submit", icon="tag", size="sm", attrs={"name": "action", "value": "tag_add"}) }}
+      {{ ui.button("Etiketi kaldır", type="submit", variant="ghost", size="sm", attrs={"name": "action", "value": "tag_remove"}) }}
+      {% endif %}
+      <select name="priority" class="form-select form-select-sm co-bulk-select" aria-label="Toplu işlem için öncelik">
+        {% for value, label in priority_labels.items() %}<option value="{{ value }}">Öncelik: {{ label }}</option>{% endfor %}
+      </select>
+      {{ ui.button("Önceliği ayarla", type="submit", icon="flag", size="sm", attrs={"name": "action", "value": "priority"}) }}
+      {% call ui.dropdown("Diğer", icon="ellipsis", variant="secondary", size="sm") %}
+        <li><button type="submit" class="dropdown-item" name="action" value="enable">{{ ui.icon("circle-check") }}<span>Gönderime aç</span></button></li>
+        <li><button type="submit" class="dropdown-item" name="action" value="disable" {{ ui.confirm("{count} şirket gönderime kapatılacak. Bu şirketlerin sonradan eklenenler dahil hiçbir adresine toplu e-posta gönderilmez.", title="Gönderime kapat", label="Kapat") }}>{{ ui.icon("circle-slash") }}<span>Gönderime kapat</span></button></li>
+        <li><button type="submit" class="dropdown-item" name="action" value="verify" {{ ui.confirm("{count} şirketin denetlenmemiş adresleri doğrulama servisine (Zeruh) gönderilecek.", title="Adresleri doğrula", label="Doğrula") }}>{{ ui.icon("mail-check") }}<span>Adresleri doğrula</span></button></li>
+        <li><button type="submit" class="dropdown-item" name="action" value="publish" {{ ui.confirm("{count} şirket ve etkin adresleri tüm kullanıcılara salt-okunur görünecek. Notlarınız, etiketleriniz ve gönderim geçmişiniz paylaşılmaz.", title="Yayınla", label="Yayınla") }}>{{ ui.icon("share-2") }}<span>Yayınla</span></button></li>
+        <li><button type="submit" class="dropdown-item" name="action" value="unpublish">{{ ui.icon("lock") }}<span>Yayından kaldır</span></button></li>
+        <li><button type="submit" class="dropdown-item" name="action" value="merge">{{ ui.icon("git-merge") }}<span>Birleştir</span></button></li>
+      {% endcall %}
+      {{ ui.button("Sil", type="submit", variant="danger", icon="trash-2", size="sm",
+                   attrs={"name": "action", "value": "delete", "data-confirm": "{count} şirket, kişileri ve notlarıyla birlikte kalıcı olarak silinecek. Gönderim geçmişi korunur.", "data-confirm-title": "Şirketleri sil", "data-confirm-label": "Sil", "data-confirm-danger": ""}) }}
+    {% endcall %}
+  </form>
+  {{ ui.pagination(page) }}
+  {% else %}
+    {{ ui.empty_state("Süzgece uyan şirket yok", "Arama metnini ya da süzgeçleri değiştirin.", icon="search", action_label="Süzgeçleri temizle", action_href=url_for("companies.index"), action_icon="x") }}
+  {% endif %}
+{% endif %}
+{% endblock %}

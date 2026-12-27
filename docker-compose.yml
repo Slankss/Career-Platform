@@ -1,16 +1,45 @@
+x-app: &app
+  build: .
+  image: kariyer-workbench:latest
+  env_file: .env
+  environment:
+    APP_ENV: production
+    DATA_DIR: /app/data
+    TASKS_IMMEDIATE: "0"
+    # Bu kurulum ters vekil varsayar (web yalnız 127.0.0.1'de dinler). .env içindeki değer geçerlidir;
+    # hiç yazılmamışsa 1 kabul edilir ki giriş denemesi sınırı vekilin değil ziyaretçinin adresini saysın.
+    PROXY_FIX: "${PROXY_FIX:-1}"
+    TZ: Europe/Istanbul
+  volumes:
+    - ./data:/app/data
+  restart: unless-stopped
+
 services:
-  mail-scheduler:
-    build: .
-    image: mail-scheduler:latest
+  # Tek seferlik: veritabanı şemasını son göç sürümüne getirir (boş veritabanını kurar) ve çıkar.
+  # Veri klasörü kapsayıcıdaki "app" kullanıcısına (uid 10001) yazılabilir olmalıdır.
+  init:
+    <<: *app
+    command: ["flask", "--app", "wsgi", "init-db"]
+    restart: "no"
+    healthcheck:
+      disable: true
+
+  web:
+    <<: *app
+    # Yalnız yerel arayüz: dışarıya ters vekil (HTTPS) açar; düz http kapısı doğrudan erişilmez
+    # ve X-Forwarded-For vekil atlanarak sahte verilemez.
     ports:
-      - "8000:5000"
-    environment:
-      - DATA_DIR=/app/data
-      - ZERUH_API_KEY=${ZERUH_API_KEY}
-      - APP_SECRET_KEY=${APP_SECRET_KEY}
-      - APP_USERNAME=${APP_USERNAME}
-      - APP_PASSWORD_HASH=${APP_PASSWORD_HASH}
-      - SESSION_COOKIE_SECURE=${SESSION_COOKIE_SECURE:-0}
-    volumes:
-      - ./data:/app/data
-    restart: unless-stopped
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      init:
+        condition: service_completed_successfully
+
+  # Arka plan işleri ve periyodik görevler; web ile aynı veri klasörünü paylaşır.
+  worker:
+    <<: *app
+    command: ["huey_consumer", "wsgi.huey", "--workers", "2", "--worker-type", "thread"]
+    healthcheck:
+      disable: true
+    depends_on:
+      init:
+        condition: service_completed_successfully

@@ -1,0 +1,53 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "cover_letters/_macros.html" as parts %}
+
+{% block title %}Ön yazı şablonları{% endblock %}
+{% block head %}{{ parts.assets() }}{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Ön yazı", "href": url_for("cover_letters.index")}, {"label": "Şablonlar"}]) }}{% endblock %}
+
+{% macro new_template_button(variant="primary") -%}
+<form method="post" action="{{ url_for('cover_letters.template_new') }}">
+  {{ ui.csrf() }}
+  {{ ui.button("Yeni şablon", type="submit", variant=variant, icon="plus") }}
+</form>
+{%- endmacro %}
+
+{% block actions %}{{ new_template_button() }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header("Ön yazı şablonları", subtitle="Her başvuruda yeniden kullandığınız metinler. Şirket ve pozisyon adı değişkenlerle doldurulur.") }}
+
+{% if not counts.templates %}
+  {% call ui.empty_state("Henüz şablonunuz yok", "Sık kullandığınız bir ön yazıyı şablona çevirin ya da örnek metinle yeni bir şablon açın.", icon="file-text") %}
+    {{ new_template_button() }}
+    {% if counts.letters %}{{ ui.button("Ön yazılarım", href=url_for("cover_letters.index"), icon="pen-line") }}{% endif %}
+  {% endcall %}
+{% else %}
+  {% call ui.filter_bar(q=q, placeholder="Başlıkta ara", label="Şablon ara") %}
+    <select name="language" class="form-select" aria-label="Dil" data-autosubmit>
+      <option value="">Dil: tümü</option>
+      {% for value, label in language_labels.items() %}<option value="{{ value }}"{% if language == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  {% endcall %}
+
+  {% if page %}
+  {% call ui.data_table(["Başlık", {"label": "Dil", "low": True}, {"label": "Sözcük", "numeric": True}, "Görünürlük", "Son değişiklik", {"label": "Kullan", "hidden": True}, {"label": "Eylemler", "hidden": True}], caption="Ön yazı şablonları") %}
+    {% for letter in page %}
+    <tr>
+      <td class="cell-primary"><a href="{{ url_for('cover_letters.detail', id=letter.id) }}">{{ letter.title }}</a></td>
+      <td class="col-low">{{ language_labels.get(letter.language|string, "Türkçe") }}</td>
+      <td class="num">{{ letter.body.split()|length|number }}</td>
+      <td>{{ ui.status_chip("visibility", "published" if letter.is_published else "private") }}</td>
+      <td>{{ ui.time(letter.updated_at) }}</td>
+      <td>{{ ui.button("Ön yazı oluştur", href=url_for("cover_letters.new", template_id=letter.id), size="sm", icon="plus") }}</td>
+      <td class="cell-actions">{{ parts.row_menu(letter, 0) }}</td>
+    </tr>
+    {% endfor %}
+  {% endcall %}
+  {{ ui.pagination(page) }}
+  {% else %}
+  {{ ui.empty_state("Aramanıza uyan şablon yok", "Arama sözcüğünü ya da dil süzgecini değiştirin.", icon="search", action_label="Süzgeçleri temizle", action_href=url_for("cover_letters.templates"), action_icon="x", compact=True) }}
+  {% endif %}
+{% endif %}
+{% endblock %}

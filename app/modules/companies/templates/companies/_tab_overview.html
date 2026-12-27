@@ -1,0 +1,64 @@
+{# Özet sekmesi: kurum bilgisi, kullanıcının takibi ve sonraki adımlar. #}
+{% import "components/ui.html" as ui %}
+<div class="grid-cards">
+  {{ ui.stat("Kişi", counts.contacts|number, icon="contact", href=url_for("companies.detail", id=company.id, tab="contacts")) }}
+  {{ ui.stat("Gönderim", counts.messages|number, hint=(counts.replies ~ " yanıt") if counts.replies else None, icon="send", href=url_for("companies.detail", id=company.id, tab="outreach")) }}
+  {{ ui.stat("Başvuru", counts.applications|number, icon="briefcase", href=url_for("companies.detail", id=company.id, tab="applications")) }}
+  {{ ui.stat("Açık ilan", counts.jobs|number, icon="newspaper", href=url_for("companies.detail", id=company.id, tab="applications")) }}
+</div>
+
+<div class="grid-2">
+  {% call ui.card("Kurum bilgisi") %}
+    <dl class="meta-list">
+      <div><dt>Web sitesi</dt><dd class="mono">{% if company.website %}<a href="{{ company.website }}" target="_blank" rel="noopener noreferrer">{{ company.website }}</a>{% else %}—{% endif %}</dd></div>
+      <div><dt>Kariyer sayfası</dt><dd class="mono">{% if company.careers_url %}<a href="{{ company.careers_url }}" target="_blank" rel="noopener noreferrer">{{ company.careers_url }}</a>{% else %}—{% endif %}</dd></div>
+      <div><dt>Alan adı</dt><dd class="mono">{{ company.domain or "—" }}</dd></div>
+      <div><dt>Şehir</dt><dd>{{ company.city or "—" }}</dd></div>
+      <div><dt>Başvuru sistemi</dt><dd class="mono">{% if company.ats_type %}{{ company.ats_type }}{% if company.ats_slug %} / {{ company.ats_slug }}{% endif %}{% else %}—{% endif %}</dd></div>
+    </dl>
+    {% if company.description %}<p class="prose co-pre">{{ company.description }}</p>{% endif %}
+    <h3 class="overline">Araçlar ve teknolojiler</h3>
+    {% if company.tech_stack %}
+    <p class="cluster">{% for item in company.tech_stack %}{{ ui.chip(item, mono=True) }}{% endfor %}</p>
+    {% else %}
+    <p class="text-muted">Henüz eklenmedi. Kurumda kullanılan araç, yöntem ve sistemleri düzenleme sayfasından girebilirsiniz.</p>
+    {% endif %}
+    {% if endpoint_exists("jobs.detect_ats") %}
+    <form method="post" action="{{ url_for('jobs.detect_ats') }}" class="co-inline-form">
+      {{ ui.csrf() }}
+      <input type="hidden" name="company_id" value="{{ company.id }}">
+      {{ ui.button("ATS panosunu bul", type="submit", icon="scan-search", size="sm") }}
+      <span class="field-help">Kurumun ilan yayınladığı başvuru sistemini arar{% if company.ats_checked_at %}; son denetim {{ company.ats_checked_at|reltime }}{% endif %}.</span>
+    </form>
+    {% endif %}
+  {% endcall %}
+
+  {% call ui.card("Takibim", subtitle="Yalnız siz görürsünüz") %}
+    <dl class="meta-list">
+      <div><dt>Öncelik</dt><dd><span class="mono">{{ company.priority }}</span> · {{ priority_labels[company.priority] }}</dd></div>
+      <div><dt>Etiketler</dt><dd>{% if company.tags %}<span class="cluster">{% for tag in company.tags %}{{ ui.tag(tag.name, tone=tag.tone, href=url_for("companies.index", tag=tag.id)) }}{% endfor %}</span>{% else %}—{% endif %}</dd></div>
+      <div><dt>Eklenme</dt><dd>{{ ui.time(company.created_at, mode="date") }}</dd></div>
+      {% if company.origin_id %}<div><dt>Kaynak</dt><dd>Topluluktan kopyalandı</dd></div>{% endif %}
+    </dl>
+    <h3 class="overline">Notlarım</h3>
+    {% if company.notes %}<p class="prose co-pre">{{ company.notes }}</p>{% else %}<p class="text-muted">Not yok.</p>{% endif %}
+  {% endcall %}
+</div>
+
+{% set next_steps = [
+  ("applications.new", {"company_id": company.id}, "Başvuru kaydı oluştur", "briefcase"),
+  ("outreach.new_campaign", {"company_ids": company.id}, "Bu şirkete e-posta gönder", "send"),
+  ("jobs.index", {"company_id": company.id}, "İlanlarına bak", "newspaper"),
+  ("cover_letters.new", {"company_id": company.id}, "Ön yazı hazırla", "file-pen"),
+  ("interviews.new_set", {"company_id": company.id}, "Mülakat hazırlığı başlat", "messages-square"),
+  ("reminders.new", {"company_id": company.id}, "Hatırlatma ekle", "bell"),
+] %}
+{% call ui.card("Sonraki adım") %}
+  <div class="cluster">
+    {% for endpoint, args, label, icon_name in next_steps if endpoint_exists(endpoint) %}
+    {{ ui.button(label, href=url_for(endpoint, **args), icon=icon_name) }}
+    {% endfor %}
+    {{ ui.button("Kişi ekle", href=url_for("companies.detail", id=company.id, tab="contacts"), icon="user-plus") }}
+    {{ ui.button("Araştırma notu yaz", href=url_for("companies.detail", id=company.id, tab="notes"), icon="notebook-pen") }}
+  </div>
+{% endcall %}

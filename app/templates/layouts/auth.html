@@ -1,0 +1,22 @@
+{#
+  Giriş, kayıt ve oturumsuz hata sayfaları için sade düzen: ortalanmış tek kart.
+  Veritabanı erişilemezken de çizilebilmesi için kullanıcıya ve gezinmeye dokunmaz.
+  Bloklar: title, content, scripts.
+#}
+{% extends "base.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block body %}
+<div class="auth-shell">
+  <header class="auth-header">
+    <p class="brand brand-wide"><span class="brand-mark" aria-hidden="true">kw<span class="brand-cursor brand-cursor-blink">_</span></span><span class="brand-name">{{ app_name }}</span></p>
+    <p class="auth-tagline">İlanlar, başvurular, CV ve mülakat hazırlığı tek çalışma alanında.</p>
+  </header>
+  <main id="main" tabindex="-1" class="auth-main">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="auth-footer">
+    <button type="button" class="status-button" data-toggle-pref="theme" aria-label="Tema: {{ "açık" if ui_theme == "light" else "koyu" }}. Değiştir">{{ ui.icon("sun" if ui_theme == "light" else "moon", size="sm") }}<span data-pref-label="theme">{{ "açık" if ui_theme == "light" else "koyu" }}</span></button>
+  </footer>
+</div>
+{% endblock %}

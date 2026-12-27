@@ -1,0 +1,115 @@
+# Veri ve yapay zekâ
+
+[Analiz ve iş zekâsı]
+Veri analizi | data analysis, veri analitiği, data analytics
+İş zekâsı | business intelligence, iş zekası, =BI
+Power BI | powerbi, ms power bi
+Tableau
+Looker | looker studio, google data studio
+Qlik | qlikview, qlik sense
+Veri görselleştirme | data visualization, data visualisation
+Dashboard tasarımı | dashboards, gösterge paneli, dashboard geliştirme
+İstatistik | statistics, istatistiksel analiz, statistical analysis
+A/B testi | a/b testing, a/b test, a/b testleri, ab testing
+Hipotez testi | hypothesis testing
+Regresyon analizi | regression analysis
+Zaman serisi analizi | time series, zaman serileri, time series analysis
+SPSS
+=SAS | sas programming, sas enterprise guide
+Stata
+=~R | r programming, r language, rstudio, r studio
+MATLAB
+Metabase
+Apache Superset | superset
+=~DAX
+Power Query
+Minitab
+Anket analizi | survey analysis, anket tasarımı
+
+[Veri mühendisliği]
+Veri mühendisliği | data engineering
+ETL | =ELT, etl süreçleri, extract transform load
+Veri ambarı | data warehouse, data warehousing, =DWH
+Veri gölü | data lake, lakehouse
+Veri modelleme | data modeling, data modelling
+Veri hattı | data pipeline, data pipelines, veri akışı
+Veri yönetişimi | data governance
+Veri kalitesi | data quality
+Ana veri yönetimi | master data management
+Apache Spark | pyspark, =~Spark, spark sql
+Hadoop | apache hadoop, hdfs
+Apache Hive | =~Hive
+Apache Airflow | airflow
+=dbt | dbt core, dbt cloud
+Apache Flink | flink
+Apache Beam
+Apache NiFi | nifi
+=Snowflake | ~snowflake
+Databricks
+BigQuery | google bigquery
+Amazon Redshift | redshift
+Azure Synapse | synapse analytics
+Azure Data Factory | =ADF
+AWS Glue
+Informatica | informatica powercenter
+Talend
+SSIS | sql server integration services
+SSRS | sql server reporting services
+SSAS
+Teradata
+Trino | presto db, prestodb
+Delta Lake
+Apache Iceberg
+Büyük veri | big data
+Akış işleme | stream processing, gerçek zamanlı veri işleme, real-time data processing
+Web scraping | veri kazıma, web kazıma
+Pandas
+NumPy
+SciPy
+Matplotlib
+Seaborn
+Plotly
+Jupyter | jupyter notebook, jupyterlab
+=~Polars
+
+[Makine öğrenmesi ve yapay zekâ]
+Makine öğrenmesi | machine learning, makine öğrenimi, =ML
+Derin öğrenme | deep learning
+Yapay zekâ | artificial intelligence, yapay zeka, =AI
+Doğal dil işleme | natural language processing, nlp
+Bilgisayarlı görü | computer vision, görüntü işleme, image processing
+Üretken yapay zekâ | generative ai, üretken yapay zeka, genai, gen ai
+LLM | large language models, büyük dil modelleri, llms
+Prompt mühendisliği | prompt engineering, istem mühendisliği
+=RAG | retrieval augmented generation
+MLOps
+TensorFlow
+PyTorch
+Keras
+scikit-learn | sklearn
+XGBoost
+LightGBM
+Hugging Face | huggingface
+LangChain
+OpenAI API | openai
+OpenCV
+Pekiştirmeli öğrenme | reinforcement learning
+Öneri sistemleri | recommender systems, recommendation systems
+Öznitelik mühendisliği | feature engineering
+Model dağıtımı | model deployment, model serving
+MLflow
+Kubeflow
+Amazon SageMaker | sagemaker
+Vertex AI
+Azure Machine Learning | azure ml
+Yapay sinir ağları | neural networks, sinir ağları
+Veri bilimi | data science
+Veri madenciliği | data mining
+Optimizasyon | optimization, matematiksel optimizasyon, yöneylem araştırması, operations research
+Anomali tespiti | anomaly detection
+Tahmine dayalı modelleme | predictive modeling, predictive analytics, tahminsel analitik
+Vektör veritabanı | vector database, pinecone, weaviate, milvus
+Konuşma tanıma | speech recognition
+Veri etiketleme | data annotation, data labeling
+Model değerlendirme | model evaluation, model validation
+Yapay zekâ etiği | ai ethics, responsible ai, sorumlu yapay zeka

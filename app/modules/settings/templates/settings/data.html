@@ -1,0 +1,71 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Verilerim · Ayarlar{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Ayarlar", "href": url_for("settings.index")}, {"label": "Verilerim"}]) }}{% endblock %}
+
+{% block content %}
+{% call ui.page_header("Verilerim", subtitle="Verileriniz size aittir: tamamını indirebilir ya da hesabınızla birlikte kalıcı olarak silebilirsiniz.") %}{% endcall %}
+
+{% set active = runs|selectattr("is_active")|list %}
+{% set export_actions %}
+<form method="post" action="{{ url_for('settings.export') }}">
+  {{ ui.csrf() }}
+  {{ ui.button("Dışa aktarımı başlat", type="submit", variant="primary", icon="download", disabled=active|length > 0) }}
+</form>
+{% endset %}
+{% call ui.card("Verilerimi dışa aktar", subtitle="Şu an " ~ summary.rows|number ~ " kayıt ve " ~ summary.files|number ~ " dosyanız var.", actions=export_actions, id="disa-aktarimlar") %}
+  <p>Tüm kayıtlarınız JSON dosyaları olarak, yüklediğiniz ve sizin için üretilen dosyalarla birlikte tek bir ZIP arşivinde toplanır.
+     API anahtarları ve posta parolaları gibi şifreli sırlar arşive konmaz. Yeni bir dışa aktarım öncekinin dosyasını siler.</p>
+  {% if runs %}
+    {% set latest = runs[0] %}
+    {% if latest.is_active or latest.status == "failed" %}{{ ui.task_log(latest) }}{% endif %}
+    {% call ui.data_table([{"label": "Başlangıç"}, "Durum", {"label": "İçerik", "low": True}, {"label": "Boyut", "numeric": True}, {"label": "Eylemler", "hidden": True}], caption="Son dışa aktarımlar") %}
+      {% for run in runs %}
+      {% set result = run.result or {} %}
+      <tr>
+        <td class="cell-primary">{{ ui.time(run.created_at, mode="datetime") }}</td>
+        <td>{{ ui.status_chip("task", run.status) }}</td>
+        <td class="col-low mono">{% if result.rows is defined %}{{ result.rows|number }} kayıt · {{ result.files|number }} dosya{% else %}—{% endif %}</td>
+        <td class="num">{% if result.size %}{{ (result.size / 1024)|number(1) }} KB{% else %}—{% endif %}</td>
+        <td class="cell-actions">
+          {% if run.status == "done" and result.stored_name %}
+          <div class="cluster">
+            {{ ui.button("İndir", href=url_for("settings.export_download", run_id=run.id), size="sm", icon="download") }}
+            <form method="post" action="{{ url_for('settings.export_delete', run_id=run.id) }}">
+              {{ ui.csrf() }}
+              {{ ui.button("Dosyayı sil", type="submit", variant="ghost", size="sm", icon="trash-2", icon_only=True,
+                           attrs={"data-confirm": "1 dışa aktarım dosyası sunucudan silinecek. Verileriniz etkilenmez.",
+                                  "data-confirm-title": "Dosyayı sil", "data-confirm-label": "Sil", "data-confirm-danger": ""}) }}
+            </form>
+          </div>
+          {% elif run.status == "done" %}<span class="text-muted">Dosya silindi</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    {% endcall %}
+  {% else %}
+    <p class="text-secondary">Henüz dışa aktarım yapılmadı.</p>
+  {% endif %}
+{% endcall %}
+
+{% call ui.card("Hesabı sil", subtitle="Geri alınamaz.", id="hesabi-sil") %}
+  {% call ui.alert(tone="danger", title="Bu işlem kalıcıdır", icon="triangle-alert") %}
+    Hesabınız, <strong class="mono">{{ summary.rows|number }}</strong> kaydınız ve <strong class="mono">{{ summary.files|number }}</strong> dosyanız kalıcı olarak silinir.
+    Yayınladığınız kayıtlar Topluluk'tan kalkar; başkalarının daha önce aldığı kopyalar onlarda kalır. Önce verilerinizi dışa aktarmanızı öneririz.
+  {% endcall %}
+  <form method="post" action="{{ url_for('settings.delete_account') }}" autocomplete="off" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="grid-2">
+      {{ ui.field(form.confirmation, mono=True, help="Onaylamak için " ~ current_user.email ~ " yazın.") }}
+      {{ ui.field(form.password) }}
+    </div>
+    {% call ui.form_actions() %}
+      {{ ui.button("Hesabımı ve verilerimi sil", type="submit", variant="danger", icon="trash-2",
+                   attrs={"data-confirm": "Hesabınız, " ~ summary.rows|number ~ " kayıt ve " ~ summary.files|number ~ " dosya kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+                          "data-confirm-title": "Hesabı sil", "data-confirm-label": "Kalıcı olarak sil", "data-confirm-danger": ""}) }}
+    {% endcall %}
+  </form>
+{% endcall %}
+{% endblock %}

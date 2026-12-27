@@ -1,0 +1,34 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "outreach/_macros.html" as parts %}
+{% block title %}Alıcılar{% endblock %}
+{% block head %}{{ parts.assets() }}{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Outreach", "href": url_for("outreach.index")}, {"label": "Alıcılar"}]) }}{% endblock %}
+{% block actions %}
+  {{ ui.button("Yeni kampanya", href=url_for("outreach.new_campaign"), variant="primary", icon="plus") }}
+{% endblock %}
+{% block content %}
+{% call ui.page_header("Alıcılar", subtitle="Sıradaki iletiler ve gönderim geçmişi. Başarısız iletide nedenini “Açıklama” sütununda görürsünüz.") %}{% endcall %}
+{% if run %}{{ ui.task_log(run) }}{% endif %}
+{% if campaign %}
+  <p>{{ ui.chip("Kampanya: " ~ campaign.name, tone="blue", icon="send") }} <a href="{{ url_for('outreach.recipients', state=state or none, q=q or none) }}">Tüm kampanyaları göster</a></p>
+{% endif %}
+{% if state == "review" %}
+  {{ ui.alert("Bu iletilerin gidip gitmediği bilinmiyor (bağlantı gönderim sırasında koptu). Gönderilenler klasörünüze bakın: gittiyse “Gönderildi say”, gitmediyse “Yeniden sıraya al” deyin.", tone="warning", title="Karar bekleyen iletiler") }}
+{% endif %}
+{% set params = {"campaign_id": campaign.id} if campaign else {} %}
+{% call ui.filter_bar(q=q, placeholder="Adres, şirket ya da konu ara", label="İletilerde ara") %}
+  {% if state %}<input type="hidden" name="state" value="{{ state }}">{% endif %}
+  {% if campaign %}<input type="hidden" name="campaign_id" value="{{ campaign.id }}">{% endif %}
+{% endcall %}
+{{ parts.state_chips(filters, counts, state, "outreach.recipients", params) }}
+{% if page.items %}
+  {{ parts.message_table(page, request.full_path.rstrip("?"), show_campaign=not campaign) }}
+{% elif q or state or campaign %}
+  {{ ui.empty_state("Süzgece uyan ileti yok", "Arama sözcüğünü ya da durum süzgecini değiştirin.", icon="search",
+                    action_label="Süzgeci temizle", action_href=url_for("outreach.recipients"), action_icon="x") }}
+{% else %}
+  {{ ui.empty_state("Henüz ileti yok", "Bir kampanya oluşturduğunuzda alıcılar burada sıraya girer; gönderildikçe geçmiş de burada birikir.", icon="users",
+                    action_label="Yeni kampanya", action_href=url_for("outreach.new_campaign")) }}
+{% endif %}
+{% endblock %}

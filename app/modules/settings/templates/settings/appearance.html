@@ -1,0 +1,49 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% macro choice(key, value, label, icon, active) -%}
+<form method="post" action="{{ url_for('system.set_pref') }}">
+  {{ ui.csrf() }}
+  <input type="hidden" name="key" value="{{ key }}">
+  <input type="hidden" name="value" value="{{ value }}">
+  <input type="hidden" name="next" value="{{ url_for('settings.appearance') }}">
+  {{ ui.button(label, type="submit", variant="primary" if active else "secondary", icon=icon, attrs={"aria-pressed": "true" if active else "false"}) }}
+</form>
+{%- endmacro %}
+
+{% block title %}Görünüm · Ayarlar{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Ayarlar", "href": url_for("settings.index")}, {"label": "Görünüm"}]) }}{% endblock %}
+
+{% block content %}
+{% call ui.page_header("Görünüm", subtitle="Tema, satır yoğunluğu ve klavye kısayolları. Tercihler hesabınıza kaydedilir ve her cihazda geçerlidir.") %}{% endcall %}
+
+{% call ui.card("Şu anki tercihler") %}
+  {{ ui.key_value([
+      {"key": "TEMA", "value": "Koyu" if ui_theme == "dark" else "Açık", "hint": "Renk düzeni"},
+      {"key": "YOĞUNLUK", "value": "Sıkı" if ui_density == "compact" else "Rahat", "hint": "Satır ve boşluk ölçüsü"},
+      {"key": "KISAYOLLAR", "value": "Açık" if shortcuts == "on" else "Kapalı", "hint": "Tek tuşlu klavye kısayolları"},
+  ], label="Görünüm tercihleri") }}
+{% endcall %}
+
+{% call ui.card("Tema") %}
+  <div class="cluster" role="group" aria-label="Tema">
+    {{ choice("theme", "dark", "Koyu", "moon", ui_theme == "dark") }}
+    {{ choice("theme", "light", "Açık", "sun", ui_theme == "light") }}
+  </div>
+{% endcall %}
+
+{% call ui.card("Yoğunluk", subtitle="Sıkı yoğunluk aynı ekrana daha çok satır sığdırır.") %}
+  <div class="cluster" role="group" aria-label="Yoğunluk">
+    {{ choice("density", "comfortable", "Rahat", "rows-2", ui_density != "compact") }}
+    {{ choice("density", "compact", "Sıkı", "rows-3", ui_density == "compact") }}
+  </div>
+{% endcall %}
+
+{% call ui.card("Klavye kısayolları", subtitle="Tek tuşlu kısayollar (n, e, j, k, g ile başlayanlar) yazı alanı dışında çalışır. Ekran okuyucu ya da sesle yazma kullanıyorsanız kapatabilirsiniz.") %}
+  <div class="cluster" role="group" aria-label="Tek tuşlu kısayollar">
+    {{ choice("shortcuts", "on", "Açık", "keyboard", shortcuts == "on") }}
+    {{ choice("shortcuts", "off", "Kapalı", "circle-off", shortcuts != "on") }}
+  </div>
+  <p class="text-secondary">Komut paleti ({{ ui.kbd("Ctrl K") }}) ve kaydet ({{ ui.kbd("Ctrl S") }}) her zaman açıktır. Tüm kısayollar için {{ ui.kbd("?") }} tuşuna basın.</p>
+{% endcall %}
+{% endblock %}

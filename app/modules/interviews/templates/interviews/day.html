@@ -1,0 +1,117 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "interviews/_macros.html" as parts %}
+{% set heading = "Görüşme günü: " ~ application.title %}
+{% block title %}{{ heading }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/interviews.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Mülakat", "href": url_for("interviews.index")}, {"label": "Görüşme günü"}]) }}{% endblock %}
+{% block actions %}
+  {% if question_set %}{{ ui.button("Soruları çalış", href=url_for("interviews.practice", id=question_set.id, mode="all"), variant="primary", icon="play") }}{% endif %}
+{% endblock %}
+{% block content %}
+{% set here = url_for("interviews.day", interview_id=interview.id) %}
+{% call ui.page_header(application.title, subtitle=application.company_label or None, overline="Görüşme günü") %}
+  {{ ui.status_chip("interview_kind", interview.kind) }}
+  {{ ui.status_chip("interview_outcome", interview.outcome) }}
+{% endcall %}
+
+<div class="grid-2 iv-section">
+  <div class="stack">
+    {% call ui.card("Ne zaman, nerede") %}
+      <p class="iv-day-time"><span class="mono">{{ interview.scheduled_at|dt("full") }}</span></p>
+      <p class="iv-day-time"><span class="mono">{{ interview.scheduled_at|dt("time") }}{% if interview.duration_minutes %} – {{ view.ends_at|dt("time") }}{% endif %}</span></p>
+      <p class="text-secondary">{{ ui.time(interview.scheduled_at) }}{% if interview.duration_minutes %} · {{ interview.duration_minutes }} dakika{% endif %} · saat diliminiz <span class="mono">{{ current_user.timezone }}</span></p>
+      {% if view.meeting_url %}
+        <p>{{ ui.button("Görüşme bağlantısını aç", href=view.meeting_url, icon="video", attrs={"target": "_blank", "rel": "noopener noreferrer"}) }}
+          {{ ui.copy_button(text=view.meeting_url, label="Bağlantıyı kopyala") }}</p>
+      {% elif interview.location %}
+        <p>{{ ui.icon("map-pin", size="sm") }} {{ interview.location }} {{ ui.copy_button(text=interview.location, label="Adresi kopyala") }}</p>
+      {% else %}
+        <p class="text-secondary">{{ ui.icon("map-pin-off", size="sm") }} Yer ya da bağlantı girilmemiş.</p>
+      {% endif %}
+      {% if application_url %}<p>{{ ui.button("Başvuruya git", href=application_url, variant="ghost", size="sm", icon_end="arrow-right") }}</p>{% endif %}
+    {% endcall %}
+
+    {% call ui.card("Görüşme notu") %}
+      {% if interview.notes %}<p class="iv-note">{{ interview.notes }}</p>
+      {% else %}<p class="text-secondary">Bu görüşme için not yazılmamış. Notu başvurunun mülakat kaydından ekleyebilirsiniz.</p>{% endif %}
+    {% endcall %}
+
+    {% if question_set %}
+    {% set set_actions %}{{ ui.button("Seti aç", href=url_for("interviews.set_detail", id=question_set.id), variant="ghost", size="sm", icon_end="arrow-right") }}{% endset %}
+    {% call ui.card("Soru seti", subtitle=question_set.title, actions=set_actions) %}
+      <div class="grid-cards">
+        {{ ui.stat("Soru", set_stats.total|number, icon="list") }}
+        {{ ui.stat("Henüz çalışılmamış", set_stats.new|number, icon="circle-dashed", href=url_for("interviews.practice", id=question_set.id, mode="new")) }}
+        {{ ui.stat("İyi bilinen", set_stats.mastered|number, icon="circle-check") }}
+      </div>
+      <p class="cluster">
+        {{ ui.button("Tüm seti çalış", href=url_for("interviews.practice", id=question_set.id, mode="all"), icon="play") }}
+        {{ ui.button("Şirket araştırması", href=url_for("interviews.brief", id=question_set.id), variant="ghost", icon="building-2") }}
+      </p>
+    {% endcall %}
+    {% else %}
+      {{ ui.empty_state("Bu başvuru için soru seti yok", "İlana ve alanınıza göre hazır sorularla bir set oluşturun.", icon="messages-square", compact=True,
+                        action_label="Soru seti oluştur", action_href=new_set_url) }}
+    {% endif %}
+
+    {% set story_actions %}{{ ui.button("Tümü", href=url_for("interviews.stories"), variant="ghost", size="sm", icon_end="arrow-right") }}{% endset %}
+    {% call ui.card("Hikâyeleriniz", subtitle="Görüşmeden önce göz atın", actions=story_actions, flush=True) %}
+      {% if view.stories %}
+      <ul class="list-rows">
+        {% for story in view.stories %}
+        <li><div class="iv-row-main">
+          <p class="iv-row-title"><a href="{{ url_for('interviews.edit_story', id=story.id) }}">{{ story.title }}</a></p>
+          {% if story.tags %}<p class="iv-row-meta">{% for name in story.tags %}{{ ui.chip(name, tone="purple") }} {% endfor %}</p>{% endif %}
+        </div></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      {{ ui.empty_state("Henüz hikâyeniz yok", "Davranışsal sorular için en az iki hikâye hazırlayın.", icon="star", compact=True,
+                        action_label="Hikâye ekle", action_href=url_for("interviews.new_story")) }}
+      {% endif %}
+    {% endcall %}
+  </div>
+
+  <div class="stack">
+    {% if question_set %}
+    {% call ui.card("Hazırlık listesi", id="hazirlik") %}
+      {{ parts.checklist(question_set, checklist_groups, checklist_progress, here ~ "#hazirlik") }}
+    {% endcall %}
+    {% endif %}
+
+    {% call ui.card("Görüşme sonrası değerlendirme", id="degerlendirme", subtitle="Başvurunun zaman çizelgesine kaydedilir. Aklınızdayken yazın: sorulan sorular bir sonraki görüşmenin en iyi hazırlığıdır.") %}
+      {% if not view.is_past %}
+        {{ ui.alert("Görüşme henüz yapılmadı. Değerlendirmeyi görüşmeden sonra doldurun.", tone="info") }}
+      {% endif %}
+      {% if view.debriefs %}
+      <section class="iv-debriefs" aria-labelledby="saved-debriefs">
+        <h3 class="overline" id="saved-debriefs">Kaydedilen değerlendirmeler ({{ view.debriefs|length }})</h3>
+        <ul class="list-rows">
+          {% for event in view.debriefs %}
+          <li><div class="iv-row-main">
+            <p class="iv-row-meta"><span class="mono">{{ event.occurred_at|dt }}</span> <span class="text-secondary">{{ ui.time(event.occurred_at) }}</span></p>
+            <p class="iv-note">{{ event.data.get("text", "") }}</p>
+          </div></li>
+          {% endfor %}
+        </ul>
+        <p class="form-text">Aşağıdaki formla yeni bir değerlendirme ekleyebilirsiniz; öncekiler başvurunun zaman çizelgesinde kalır.</p>
+      </section>
+      {% endif %}
+      <form method="post" action="{{ url_for('interviews.debrief', interview_id=interview.id) }}" novalidate class="stack">
+        {{ form.hidden_tag() }}
+        {% if form.form_errors %}{{ ui.alert(form.form_errors|join(" "), tone="danger", role="alert") }}{% endif %}
+        {{ ui.field(form.feeling) }}
+        {{ ui.field(form.asked_questions, attrs={"rows": 5, "placeholder": "Her satıra bir soru"}) }}
+        {{ ui.field(form.went_well, attrs={"rows": 3}) }}
+        {{ ui.field(form.to_improve, attrs={"rows": 3}) }}
+        {{ ui.field(form.next_steps, attrs={"rows": 2, "placeholder": "ör. Bir hafta içinde dönüş yapacaklar"}) }}
+        {% if question_set %}{{ ui.field(form.add_to_set, help="Sorular «" ~ question_set.title ~ "» setine «görüşmede soruldu» işaretiyle eklenir.") }}{% endif %}
+        {% call ui.form_actions() %}
+          {{ ui.button("Değerlendirmeyi kaydet", type="submit", variant="primary", icon="save") }}
+        {% endcall %}
+      </form>
+    {% endcall %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% block title %}İlana özel kopya · {{ resume.name }}{% endblock %}
+{% block breadcrumb %}
+  {{ ui.breadcrumb([{"label": "CV", "href": url_for("cv.index")},
+                    {"label": resume.name, "href": url_for("cv.edit", id=resume.id)}, {"label": "İlana özel kopya"}]) }}
+{% endblock %}
+{% block content %}
+{% call ui.page_header("İlana özel kopya oluştur", subtitle="«" ~ resume.name ~ "» değişmez; kopyayı ilana göre düzenler, farkı yan yana görürsünüz.") %}{% endcall %}
+{% call ui.card("Hedef ilan") %}
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+    {% if job %}
+      {{ ui.alert("Kopya şu ilana bağlanacak: " ~ job.title ~ (" · " ~ job.company_name if job.company_name else ""), tone="info") }}
+    {% else %}
+      {% if form.job_choice.choices|length > 1 %}
+        {{ ui.field(form.job_choice) }}
+      {% endif %}
+      {{ ui.field(form.job_title, help="İsteğe bağlı; kayıtlı ilan seçmediyseniz kopyayı sonradan tanımanızı sağlar.") }}
+      {{ ui.field(form.company) }}
+    {% endif %}
+    {{ ui.field(form.name, help="Boş bırakırsanız CV adına kurum ya da ilan başlığı eklenir.") }}
+    {% call ui.form_actions() %}
+      {{ ui.button("Kopyayı oluştur", type="submit", variant="primary", icon="git-branch") }}
+      {{ ui.button("Vazgeç", href=url_for("cv.edit", id=resume.id), variant="ghost") }}
+    {% endcall %}
+  </form>
+{% endcall %}
+{% endblock %}

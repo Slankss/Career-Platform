@@ -1,0 +1,48 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "reminders/_macros.html" as parts %}
+{% block title %}Hatırlatmalar{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/reminders.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Hatırlatmalar"}]) }}{% endblock %}
+{% block actions %}
+  {{ ui.button("Takvim bağlantısı", href=url_for("reminders.calendar"), icon="calendar") }}
+  {{ ui.button("Yeni hatırlatma", href=url_for("reminders.new"), variant="primary", icon="plus", attrs={"data-shortcut": "n"}) }}
+{% endblock %}
+{% block content %}
+{% set here = request.full_path.rstrip("?") %}
+{% call ui.filter_bar(q=q, placeholder="Hatırlatma ara", label="Hatırlatmalarda ara") %}
+  <select name="kind" class="form-select" aria-label="Tür" data-autosubmit>
+    <option value="">Tüm türler</option>
+    {% for value, label in status_choices("reminder_kind") %}
+    <option value="{{ value }}"{% if kind == value %} selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+{% endcall %}
+
+{% if groups %}
+  {% for group in groups %}
+  {% set overdue = group.bucket.value == "overdue" %}
+  {% call ui.card(bucket_labels[group.bucket], subtitle=group.reminders|length ~ " hatırlatma", flush=True, class_="todo-group todo-" ~ group.bucket.value) %}
+    <ul class="list-rows todo-list">
+      {% for reminder in group.reminders %}{{ parts.row(reminder, here, snooze_labels, overdue) }}{% endfor %}
+    </ul>
+  {% endcall %}
+  {% endfor %}
+  {{ ui.pagination(page) }}
+{% elif q or kind %}
+  {{ ui.empty_state("Aramaya uyan hatırlatma yok", "Arama sözcüğünü ya da tür süzgecini değiştirin.", icon="search",
+                    action_label="Süzgeci temizle", action_href=url_for("reminders.index"), action_icon="x") }}
+{% else %}
+  {{ ui.empty_state("Bekleyen hatırlatma yok", "Bir başvuruyu takip etmek ya da bir görüşmeyi unutmamak için hatırlatma ekleyin. Başvuru yaptığınızda takip hatırlatması kendiliğinden kurulur.",
+                    icon="bell", action_label="Yeni hatırlatma", action_href=url_for("reminders.new")) }}
+{% endif %}
+
+{% if recent_done %}
+  {% set done_actions %}{{ ui.button("Tümü", href=url_for("reminders.done"), variant="ghost", size="sm", icon_end="arrow-right") }}{% endset %}
+  {% call ui.card(bucket_labels["done"], subtitle="Son tamamlananlar", actions=done_actions, flush=True, class_="todo-group todo-done") %}
+    <ul class="list-rows todo-list">
+      {% for reminder in recent_done %}{{ parts.row(reminder, here) }}{% endfor %}
+    </ul>
+  {% endcall %}
+{% endif %}
+{% endblock %}

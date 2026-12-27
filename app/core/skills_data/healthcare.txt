@@ -1,0 +1,49 @@
+# Sağlık
+
+[Klinik]
+Hasta bakımı | patient care
+Hemşirelik | nursing, hemşire, nurse
+Triyaj | triage
+İlaç uygulama | medication administration, ilaç uygulamaları
+Hasta takibi | patient monitoring, vital bulgu takibi, yaşamsal bulgu takibi
+Acil servis | emergency care, acil tıp
+İlk yardım | first aid
+Yoğun bakım | intensive care
+Ameliyathane | surgery, cerrahi
+Kan alma | phlebotomy, flebotomi
+Fizyoterapi | physiotherapy, fizik tedavi, rehabilitasyon
+Beslenme ve diyetetik | nutrition, diyetisyenlik, diyet planlama
+Psikoloji | psychology, klinik psikoloji, psikolojik danışmanlık
+Psikoterapi | psychotherapy, bilişsel davranışçı terapi
+Diş hekimliği | dental, ağız ve diş sağlığı
+Veteriner hekimlik | veterinary
+Yaşlı bakımı | elderly care, hasta ve yaşlı bakımı
+Çocuk gelişimi | child development
+Anestezi | anesthesia
+Paramedik | paramedic, acil tıp teknisyeni
+Ebelik | midwifery
+Odyoloji | audiology
+Dil ve konuşma terapisi | speech therapy
+Tıbbi görüntüleme | medical imaging, radyoloji, radiology, ultrason, röntgen
+Tıbbi laboratuvar | medical laboratory, klinik laboratuvar, laboratuvar teknikerliği
+Enfeksiyon kontrolü | infection control, sterilizasyon
+İşyeri hekimliği | occupational health, iş yeri hekimi, işyeri hemşiresi
+Halk sağlığı | public health
+
+[Sağlık yönetimi ve sektör]
+Sağlık yönetimi | health management, hastane yönetimi, sağlık kurumları yönetimi
+Tıbbi dokümantasyon | medical documentation, tıbbi sekreterlik, hasta kayıt
+Hasta ilişkileri | hasta danışmanlığı, hasta kabul, hasta hakları
+HBYS | hastane bilgi yönetim sistemi, hastane otomasyonu
+Tıbbi kodlama | medical coding, icd-10
+Sağlıkta kalite standartları | jci akreditasyonu, sağlıkta kalite
+Sağlık turizmi | health tourism, medikal turizm
+Klinik araştırma | clinical research, klinik araştırmalar, good clinical practice, iyi klinik uygulamaları
+Farmakovijilans | pharmacovigilance
+Ruhsatlandırma | regulatory affairs, ruhsat işlemleri
+Tıbbi cihazlar | medical devices, tıbbi cihaz, medikal cihaz, iso 13485
+Eczacılık | pharmacy, eczane yönetimi
+Medikal satış | medical sales, tıbbi satış temsilcisi, ilaç mümessili, ilaç tanıtım
+İlaç üretimi | pharmaceutical manufacturing
+Biyomedikal | biomedical, biyomedikal mühendisliği
+Genetik | genetics, moleküler biyoloji, pcr

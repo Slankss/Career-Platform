@@ -1,0 +1,72 @@
+# Davranışsal ve yetkinlik soruları (STAR: Durum, Görev, Eylem, Sonuç). Her meslek için geçerlidir.
+# Bölüm etiketleri STAR hikâyelerinin kapsama görünümünde yetkinlik adı olarak kullanılır.
+
+@ teamwork | Takım çalışması | behavioral
+Bir ekip içinde ortak bir hedefe ulaşmak için üstlendiğiniz rolü anlatır mısınız? || Tell me about a time you worked in a team to reach a shared goal. What was your role? || Kendi katkınızı ekibin sonucundan ayırın; sonucu ölçüyle söyleyin.
+Çalışma biçimi sizden çok farklı biriyle birlikte iş çıkarmak zorunda kaldığınız bir durumu anlatın. || Describe a time you had to work closely with someone whose working style was very different from yours.
+Ekipteki bir arkadaşınızın işi aksadığında ne yaptınız? || Tell me about a time a teammate was struggling with their part of the work. What did you do?
+[ms] Farklı birimlerden insanlarla yürüttüğünüz bir işi ve uyumu nasıl sağladığınızı anlatın. || Describe a piece of work you delivered with people from other departments. How did you keep everyone aligned?
+
+@ communication | İletişim | behavioral
+Karmaşık bir konuyu, o konuyu bilmeyen birine anlatmak zorunda kaldığınız bir durumu anlatın. || Tell me about a time you had to explain something complex to someone without your background. || Karşı tarafın neyi bilmesi gerektiğinden başlayın; anlaşıldığını nasıl sınadığınızı söyleyin.
+Kötü bir haberi yöneticinize ya da müşteriye vermek zorunda kaldığınız bir anı anlatın. || Describe a time you had to deliver bad news to a manager or a customer.
+Yanlış anlaşılma yüzünden aksayan bir işi nasıl toparladınız? || Tell me about a time a misunderstanding put work at risk. How did you fix it?
+[ms] Yazılı bir belgeyle (rapor, sunum, e-posta) bir kararı etkilediğiniz bir örnek verin. || Give an example of a written document of yours that influenced a decision.
+
+@ problem_solving | Problem çözme | behavioral
+Nedenini ilk bakışta bulamadığınız bir sorunu nasıl çözdüğünüzü anlatın. || Tell me about a problem whose cause was not obvious. How did you work it out? || Hangi olasılıkları elediğinizi ve kararı hangi veriye dayandırdığınızı sırayla anlatın.
+Elinizde yeterli bilgi yokken karar vermek zorunda kaldığınız bir durumu anlatın. || Describe a time you had to make a decision without all the information you wanted.
+Var olan bir işleyişi daha iyi hale getirdiğiniz bir örnek verin. || Give an example of a process you improved. What changed as a result?
+[s] Kök nedeni kişilerde değil sistemde olan bir sorunu nasıl ele aldınız? || Tell me about a problem whose root cause was systemic rather than individual. How did you address it?
+
+@ conflict | Çatışma yönetimi | behavioral
+Bir iş arkadaşınızla anlaşmazlığa düştüğünüz bir durumu ve nasıl çözdüğünüzü anlatın. || Tell me about a disagreement with a colleague and how you resolved it. || Karşı tarafı kötülemeden anlatın; ortak hedefi ve vardığınız anlaşmayı vurgulayın.
+Yöneticinizin kararına katılmadığınızda ne yaptınız? || Describe a time you disagreed with your manager's decision. What did you do?
+Zor bir müşteri, hasta, öğrenci ya da paydaşla yaşadığınız bir durumu anlatın. || Tell me about a time you dealt with a difficult customer or stakeholder.
+[s] Ekibinizdeki iki kişi arasındaki gerginliği nasıl ele aldınız? || Tell me about a time you had to handle tension between two people on your team.
+
+@ pressure | Baskı altında çalışma | behavioral
+Çok sıkışık bir teslim tarihine yetişmek zorunda kaldığınız bir durumu anlatın. || Tell me about a time you had to meet a very tight deadline. || Neyi bırakıp neyi öne aldığınızı ve kaliteyi nasıl koruduğunuzu söyleyin.
+Aynı anda birden çok acil iş geldiğinde nasıl davrandınız? || Describe a time several urgent things landed at once. How did you handle it?
+Yoğun bir dönemde hata yapmamak için ne tür önlemler alırsınız? Bir örnekle anlatın. || What do you do to avoid mistakes during intense periods? Give an example.
+[ms] Plan dışı bir kriz anında sakin kalıp işi yönettiğiniz bir örnek verin. || Give an example of an unplanned crisis you kept calm in and managed through.
+
+@ ownership | Sahiplenme ve liderlik | behavioral
+Kimse istemeden sorumluluğunu üstlendiğiniz bir işi anlatın. || Tell me about something you took ownership of without being asked. || Neden sizin üstlendiğinizi ve işi sonuna kadar nasıl götürdüğünüzü anlatın.
+Görev tanımınızın dışına çıkarak çözdüğünüz bir sorunu anlatın. || Describe a time you went beyond your job description to solve a problem.
+[ms] Resmî yetkiniz olmadan başkalarını bir fikre ikna ettiğiniz bir durumu anlatın. || Tell me about a time you influenced others without formal authority.
+[s] Bir ekibi belirsiz bir dönemden nasıl geçirdiğinizi anlatın. || Tell me about a time you led a team through uncertainty.
+[s] Ekibinizdeki birinin gelişimine nasıl katkı sağladınız? || Describe how you helped someone on your team grow.
+
+@ learning | Öğrenme ve uyum | behavioral
+Kısa sürede yeni bir konu, araç ya da yöntem öğrenmeniz gereken bir durumu anlatın. || Tell me about a time you had to learn something new quickly. || Öğrenme yolunuzu (kaynak, deneme, danışma) ve işe ne kadar sürede yansıdığını söyleyin.
+İşinizde beklenmedik bir değişikliğe nasıl uyum sağladınız? || Describe how you adapted to an unexpected change at work.
+Bilmediğiniz bir konuda sizden sonuç beklendiğinde ne yaptınız? || Tell me about a time you were expected to deliver in an area you did not know well.
+[j] Okulda ya da stajda zorlandığınız bir konuyu nasıl aştınız? || Tell me about something you struggled with during your studies or internship and how you overcame it.
+
+@ failure | Hata ve geri bildirim | behavioral
+Yaptığınız bir hatayı ve ardından ne yaptığınızı anlatın. || Tell me about a mistake you made and what you did afterwards. || Hatayı küçültmeyin; fark edişinizi, düzeltmenizi ve bir daha olmaması için neyi değiştirdiğinizi anlatın.
+Hedefe ulaşamadığınız bir işi anlatın. Bugün olsa neyi farklı yapardınız? || Tell me about a goal you did not reach. What would you do differently today?
+Aldığınız eleştirel bir geri bildirimi ve sonrasında neyi değiştirdiğinizi anlatın. || Describe a piece of critical feedback you received and what you changed afterwards.
+[ms] Birine duymak istemeyeceği bir geri bildirimi nasıl verdiniz? || Tell me about a time you gave someone feedback they did not want to hear.
+
+@ prioritisation | Önceliklendirme ve planlama | behavioral
+İş yükünüz kapasitenizi aştığında neyi önce yapacağınıza nasıl karar verdiniz? || Tell me about a time your workload exceeded your capacity. How did you decide what came first?
+Uzun soluklu bir işi nasıl planlayıp takip ettiğinizi bir örnekle anlatın. || Using an example, explain how you planned and tracked a long-running piece of work.
+Bir talebe "hayır" demek zorunda kaldığınız bir durumu anlatın. || Describe a time you had to say no to a request.
+[s] Sınırlı kaynakla birbiriyle yarışan hedefler arasında nasıl seçim yaptınız? || Tell me about a time you had to choose between competing goals with limited resources.
+
+@ initiative | İnisiyatif ve sonuç odaklılık | behavioral
+En çok gurur duyduğunuz iş sonucunu ve ona nasıl ulaştığınızı anlatın. || Tell me about the achievement you are most proud of and how you got there. || Başlangıç durumunu, sizin payınızı ve sonucu rakamla ya da somut bir etkiyle verin.
+Kimse fark etmeden önce bir riski ya da fırsatı gördüğünüz bir durumu anlatın. || Describe a time you spotted a risk or an opportunity before anyone else did.
+Kendi önerinizle başlayan bir iyileştirmeyi anlatın. || Tell me about an improvement that started with your own suggestion.
+
+@ stakeholder | Müşteri ve paydaş odaklılık | behavioral
+Hizmet verdiğiniz kişinin (müşteri, hasta, öğrenci, iç müşteri) beklentisini aştığınız bir örnek verin. || Give an example of a time you exceeded the expectations of the person you were serving.
+Birbiriyle çelişen iki paydaş talebini nasıl dengelediniz? || Tell me about a time you had to balance two conflicting stakeholder requests.
+Bir şikâyeti nasıl ele aldığınızı ve sonucunu anlatın. || Describe how you handled a complaint and what the outcome was.
+
+@ integrity | Etik ve güvenilirlik | behavioral
+Doğru olanı yapmanın kolay olmadığı bir durumu anlatın. || Tell me about a time doing the right thing was not easy. || Kuralı, baskının nereden geldiğini ve kararınızın sonucunu açıkça söyleyin; gizli bilgileri anonim tutun.
+Gizli ya da hassas bir bilgiyle çalışırken nasıl davrandığınızı bir örnekle anlatın. || Using an example, describe how you handle confidential or sensitive information.
+Bir kuralın ya da prosedürün atlandığını fark ettiğinizde ne yaptınız? || Tell me about a time you noticed a rule or procedure being skipped. What did you do?

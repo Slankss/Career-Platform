@@ -1,0 +1,16 @@
+Merhaba,
+
+Kariyer sitemizde aramanıza uyan yeni ilanlar yayınlandı.
+
+Depo Sorumlusu
+Örnek Lojistik - Kocaeli
+https://kariyer.orneklojistik.example/jobs/1234-depo-sorumlusu?utm_campaign=alarm&utm_medium=email&ref=bulten
+
+Muhasebe Stajyeri
+Örnek Lojistik
+Uzaktan
+İlanı görüntüle: https://kariyer.orneklojistik.example/jobs/1235-muhasebe-stajyeri?gclid=XYZ
+
+Tüm ilanlar: https://kariyer.orneklojistik.example/jobs
+Bildirim ayarları: https://kariyer.orneklojistik.example/settings/alerts
+Abonelikten çıkmak için: https://bulten.orneklojistik.example/unsubscribe?u=1&job=/jobs/1

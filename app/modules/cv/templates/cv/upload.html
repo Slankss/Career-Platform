@@ -1,0 +1,112 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "cv/_macros.html" as cv %}
+{% block title %}{{ upload.filename }} · İçe aktarma{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/cv.css') }}">{% endblock %}
+{% block breadcrumb %}
+  {{ ui.breadcrumb([{"label": "CV", "href": url_for("cv.index")}, {"label": "Dosyadan içe aktar", "href": url_for("cv.uploads")},
+                    {"label": upload.filename}]) }}
+{% endblock %}
+{% block actions %}
+  {% set more = [
+    {"label": "Dosyayı indir", "href": url_for("cv.upload_file", id=upload.id), "icon": "download"},
+    {"divider": True},
+    {"label": "Dosyayı sil", "post": url_for("cv.upload_delete", id=upload.id), "icon": "trash-2", "danger": True,
+     "confirm": "1 dosya («" ~ upload.filename ~ "») ve ondan çıkarılan metin silinecek. Bu dosyadan oluşturduğunuz CV'ler etkilenmez."},
+  ] %}
+  {% if endpoint_exists("ats.new") and processed and upload.text %}
+    {% set _ = more.insert(0, {"label": "Bir ilana göre denetle (ATS)", "href": url_for("ats.new", upload_id=upload.id), "icon": "scan-search"}) %}
+  {% endif %}
+  {{ ui.dropdown("Diğer eylemler", more, icon="ellipsis", icon_only=True) }}
+{% endblock %}
+{% block content %}
+{% call ui.page_header(upload.filename, subtitle="Ayrıştırma sonucunu inceleyin. «CV olarak kaydet» demeden hiçbir şey CV'lerinize eklenmez.", overline="İçe aktarma incelemesi") %}{% endcall %}
+
+<div data-reload-on-done="{{ url_for('cv.upload_detail', id=upload.id) }}">
+{% if run %}{{ ui.task_log(run) }}{% endif %}
+</div>
+
+{% if not processed %}
+  {% if not run or not run.is_active %}
+    {{ ui.alert("Dosya henüz okunmadı. Birkaç saniye sonra sayfayı yenileyin.", tone="info") }}
+  {% endif %}
+{% else %}
+<div class="cv-preview">
+  <div class="cv-preview-main stack">
+    {% set lint = [] %}
+    {% for warning in warnings %}
+      {% set _ = lint.append({"level": warning.level if warning.level in ("error", "warn", "info") else "warn", "message": warning.message}) %}
+    {% endfor %}
+    {% call ui.card("Okuma uyarıları", subtitle=(lint|length ~ " uyarı") if lint else None) %}
+      {% if lint %}
+        {{ ui.lint_list(lint, label="Okuma uyarıları") }}
+      {% else %}
+        <p class="text-secondary">{{ ui.icon("circle-check") }} Dosya sorunsuz okundu.</p>
+      {% endif %}
+    {% endcall %}
+
+    {% if document %}
+    {% call ui.card("Ayrıştırılan içerik", subtitle="Yapay zekâ yardımıyla ayrıştırıldı" if llm_used else "Kurallarla ayrıştırıldı; tahminler yanlış olabilir") %}
+      {{ cv.document_preview(document, label="Ayrıştırılan CV içeriği") }}
+    {% endcall %}
+    {% endif %}
+
+    {% call ui.card("Dosyadan çıkarılan metin", subtitle=(upload.text|length|number ~ " karakter") if upload.text else None) %}
+      {% if upload.text %}
+        <pre class="cv-raw-text" tabindex="0" aria-label="Dosyadan çıkarılan metin">{{ upload.text }}</pre>
+      {% else %}
+        <p class="text-secondary">Bu dosyadan metin çıkarılamadı. Taranmış bir görüntüyse metin içeren bir PDF ya da DOCX yükleyin.</p>
+      {% endif %}
+    {% endcall %}
+  </div>
+
+  <div class="cv-preview-side stack">
+    {% call ui.card("CV olarak kaydet") %}
+      {% if usable and document %}
+      <form method="post" action="{{ url_for('cv.upload_to_resume', id=upload.id) }}" novalidate>
+        {{ form.hidden_tag() }}
+        {{ ui.field(form.name) }}
+        {{ ui.field(form.language) }}
+        {{ ui.field(form.template_key) }}
+        {% call ui.form_actions() %}
+          {{ ui.button("CV olarak kaydet", type="submit", variant="primary", icon="file-plus") }}
+        {% endcall %}
+      </form>
+      <p class="field-help">Kaydettikten sonra her bölümü düzenleyicide düzeltebilirsiniz.</p>
+      {% else %}
+      <p class="text-secondary">Metin çıkarılamadığı için bu dosyadan CV oluşturulamaz.</p>
+      {{ ui.button("Başka dosya yükle", href=url_for("cv.uploads"), icon="upload") }}
+      {% endif %}
+    {% endcall %}
+
+    {% if usable %}
+    {% call ui.card("Yapay zekâ ile ayrıştır", subtitle="İsteğe bağlı") %}
+      {% if llm_enabled %}
+        <p>Bölümler yapay zekâ ile yeniden ayrıştırılır. Çıktıdaki her alan dosya metninde aranır; metinde geçmeyen hiçbir bilgi alınmaz.</p>
+        <form method="post" action="{{ url_for('cv.upload_llm', id=upload.id) }}">
+          {{ ui.csrf() }}
+          {{ ui.button("Yapay zekâ ile yeniden ayrıştır", type="submit", icon="sparkles",
+                       attrs={"data-confirm": "CV metniniz (" ~ (upload.text|length|number) ~ " karakter) ayarlarınızdaki yapay zekâ sağlayıcısına gönderilecek ve şu anki ayrıştırma sonucunun yerini yenisi alacak.",
+                              "data-confirm-title": "Metin dışarıya gönderilecek", "data-confirm-label": "Gönder"}) }}
+        </form>
+      {% else %}
+        <p class="text-secondary">Yapay zekâ desteği kapalı. Kural tabanlı ayrıştırma her zaman çalışır.{% if endpoint_exists("settings.ai") %} İsterseniz <a href="{{ url_for('settings.ai') }}">yapay zekâ ayarlarından</a> açabilirsiniz.{% endif %}</p>
+      {% endif %}
+    {% endcall %}
+    {% endif %}
+
+    {% call ui.card("Dosya") %}
+      {{ ui.meta_list([
+        {"label": "Tür", "value": (facts.type or "")|upper, "mono": True},
+        {"label": "Boyut", "value": ((facts.size / 1024)|round(0)|int|number ~ " KB") if (facts.size or 0) >= 1024 else ((facts.size or 0) ~ " bayt"), "mono": True},
+        {"label": "Sayfa", "value": facts.pages if facts.pages else "—", "mono": True},
+        {"label": "Yüklenme", "value": upload.created_at|dt, "mono": True},
+      ]) }}
+    {% endcall %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/modules/cv.js') }}"></script>
+{% endblock %}

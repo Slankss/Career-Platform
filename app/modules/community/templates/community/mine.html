@@ -1,0 +1,39 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "community/_parts.html" as parts %}
+
+{% block title %}Yayınladıklarım{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/community.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Topluluk", "href": url_for("community.index")}, {"label": "Yayınladıklarım"}]) }}{% endblock %}
+{% block tabs %}{% if kinds %}{{ parts.kind_tabs("community.mine", kinds, counts, entry, q, sort) }}{% endif %}{% endblock %}
+
+{% block content %}
+{% set here = request.full_path.rstrip("?") %}
+{% call ui.page_header("Yayınladıklarım", subtitle="Tüm kullanıcılara açtığınız kayıtlar. Dilediğinizi buradan yayından kaldırırsınız.") %}{% endcall %}
+
+{% if not entry %}
+  {{ ui.empty_state("Henüz yayınlanabilir tür yok", "Yayınlanabilen kayıt türleri eklendiğinde burada görünür.", icon="upload") }}
+{% else %}
+  {% call ui.filter_bar(q=q, placeholder=entry.label_plural ~ " içinde ara", label="Yayınladıklarımda ara") %}
+    <input type="hidden" name="kind" value="{{ entry.kind }}">
+    <select name="sort" class="form-select" aria-label="Sıralama" data-autosubmit>
+      {% for value, label in sorts.items() %}
+      <option value="{{ value }}"{% if sort == value %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  {% endcall %}
+
+  {% if cards %}
+    {{ parts.card_grid(cards, here, record_url, "Yayınladığım " ~ entry.label_plural) }}
+    {{ ui.pagination(page) }}
+  {% elif q %}
+    {{ ui.empty_state("Aramaya uyan yayınınız yok", "Başka bir sözcük deneyin ya da aramayı temizleyin.", icon="search",
+                      action_label="Aramayı temizle", action_href=url_for("community.mine", kind=entry.kind), action_icon="x") }}
+  {% else %}
+    {{ ui.empty_state("Bu türde yayınınız yok", "Bir kaydı paylaşmak için o kaydın sayfasını açıp “Yayınla” düğmesini kullanın.", icon=entry.icon,
+                      action_label="Yayınlananlara göz at", action_href=url_for("community.index", kind=entry.kind), action_icon="globe") }}
+  {% endif %}
+{% endif %}
+
+{{ parts.sharing_note() }}
+{% endblock %}

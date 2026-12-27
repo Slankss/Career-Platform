@@ -1,0 +1,35 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}{{ note.title }} · Şirket notu{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/companies.css') }}">{% endblock %}
+
+{% block breadcrumb %}
+{% if is_owner %}
+{{ ui.breadcrumb([{"label": "Şirketler", "href": url_for("companies.index")}, {"label": note.company.name, "href": url_for("companies.detail", id=note.company_id, tab="notes")}, {"label": note.title}]) }}
+{% else %}
+{{ ui.breadcrumb([{"label": "Topluluk", "href": url_for("community.index")}, {"label": note.title}]) }}
+{% endif %}
+{% endblock %}
+
+{% block actions %}
+{% if is_owner %}{{ ui.button("Düzenle", href=url_for("companies.note_edit", id=note.id), variant="primary", icon="pencil", attrs={"data-shortcut": "e"}) }}{% endif %}
+{% endblock %}
+
+{% block content %}
+{% call ui.page_header(note.title, subtitle=note.company.name, overline="Şirket notu") %}
+  {{ ui.publish_button("company_note", note, confirm_message="Notun başlığı, metni ve kaynak bağlantısı “" ~ note.company.name ~ "” adıyla birlikte tüm kullanıcılara salt-okunur görünecek. Şirketteki diğer kayıtlarınız paylaşılmaz.") }}
+{% endcall %}
+
+{% if not is_owner %}
+{{ ui.alert("Bu not başka bir kullanıcı tarafından paylaşıldı. Kendi alanınıza kopyalarsanız aynı kurumun sizdeki kaydına eklenir; kurum sizde yoksa oluşturulur.", tone="info") }}
+{% endif %}
+
+{% call ui.card() %}
+  {% if note.body %}<p class="prose co-pre">{{ note.body }}</p>{% else %}<p class="text-muted">Bu notun metni yok.</p>{% endif %}
+  <p class="co-sub">
+    {{ ui.time(note.created_at, mode="date") }}
+    {% if note.source_url and note.source_url.lower().startswith(("http://", "https://")) %} · Kaynak: <a class="mono" href="{{ note.source_url }}" target="_blank" rel="noopener noreferrer">{{ note.source_url }}</a>{% endif %}
+  </p>
+{% endcall %}
+{% endblock %}

@@ -1,0 +1,14 @@
+{#
+  Henüz yazılmamış modül sayfası. Modülün index.html dosyası bunu genişletir ve
+  `module_title` ile `module_summary` değişkenlerini `{% set %}` ile verir.
+#}
+{% extends "layouts/app.html" %}
+
+{% block title %}{{ module_title }}{% endblock %}
+
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": module_title}]) }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header(module_title) }}
+{{ ui.empty_state("Bu bölüm hazırlanıyor", module_summary, icon=(active_nav.icon if active_nav else None)) }}
+{% endblock %}

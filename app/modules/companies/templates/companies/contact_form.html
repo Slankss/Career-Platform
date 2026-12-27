@@ -1,0 +1,36 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% set company_url = url_for("companies.detail", id=contact.company_id, tab="contacts") %}
+
+{% block title %}{{ contact.email }} · Kişiyi düzenle{% endblock %}
+
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Şirketler", "href": url_for("companies.index")}, {"label": contact.company.name, "href": company_url}, {"label": contact.email}]) }}{% endblock %}
+
+{% block content %}
+{% call ui.page_header("Kişiyi düzenle", subtitle=contact.company.name) %}
+  {{ ui.status_chip("verify", contact.verify_status.value) }}
+{% endcall %}
+
+{% call ui.card() %}
+<form method="post" novalidate>
+  {{ form.hidden_tag() }}
+  {{ ui.field(form.email, mono=True, help="Adresi değiştirirseniz doğrulama sonucu sıfırlanır.", attrs={"autocomplete": "off", "autocapitalize": "none", "spellcheck": "false"}) }}
+  <div class="grid-2">
+    {{ ui.field(form.name) }}
+    {{ ui.field(form.role) }}
+  </div>
+  {{ ui.field(form.is_enabled, switch=True, help="Kapalıyken bu adrese toplu e-posta gönderilmez.") }}
+  {% call ui.form_actions() %}
+    {{ ui.button("Kaydet", type="submit", variant="primary", icon="save", attrs={"data-shortcut": "save"}) }}
+    {{ ui.button("Vazgeç", href=company_url, variant="ghost") }}
+  {% endcall %}
+</form>
+{% endcall %}
+
+{% call ui.card("Adresi sil", subtitle="Bu adrese gönderilmiş e-postaların geçmişi korunur.") %}
+<form method="post" action="{{ url_for('companies.contact_delete', id=contact.id) }}">
+  {{ ui.csrf() }}
+  {{ ui.button("Adresi sil", type="submit", variant="danger", icon="trash-2", attrs={"data-confirm": contact.email ~ " adresi kalıcı olarak silinecek.", "data-confirm-title": "Adresi sil", "data-confirm-label": "Sil", "data-confirm-danger": ""}) }}
+</form>
+{% endcall %}
+{% endblock %}

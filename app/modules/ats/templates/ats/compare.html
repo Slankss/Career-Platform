@@ -1,0 +1,58 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "ats/_macros.html" as ats %}
+{% block title %}Rapor karşılaştırması{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/ats.css') }}">{% endblock %}
+{% block breadcrumb %}
+  {{ ui.breadcrumb([{"label": "CV", "href": url_for("cv.index")}, {"label": "ATS denetimi", "href": url_for("ats.index")},
+                    {"label": "Karşılaştırma"}]) }}
+{% endblock %}
+{% block content %}
+{% call ui.page_header("Rapor karşılaştırması", subtitle="Eski rapordan yeni rapora ne değişti.") %}{% endcall %}
+
+{% if not comparison.same_job %}
+  {{ ui.alert("Bu iki rapor farklı ilanlar için alınmış. Gereksinim listeleri farklı olduğundan sayılar doğrudan kıyaslanamaz.", tone="warning") }}
+{% endif %}
+
+<div class="grid-2">
+  {% for label, report, view in (("Eski rapor", comparison.before, before), ("Yeni rapor", comparison.after, after)) %}
+  {% call ui.card(label, subtitle=view.title ~ (" · " ~ view.company if view.company else "")) %}
+    {{ ui.meta_list([
+      {"label": "CV", "value": view.source_label},
+      {"label": "Tarih", "value": report.created_at|dt, "mono": True},
+    ]) }}
+    <ul class="ats-statements" aria-label="{{ label }} özeti">
+      {% for statement in view.statements %}<li>{{ statement.text }}</li>{% else %}<li class="text-secondary">Tanınan gereksinim yok.</li>{% endfor %}
+    </ul>
+    <p class="cluster">{{ ats.issue_chips(view.lint_counts) }}</p>
+    {{ ui.button("Raporu aç", href=url_for("ats.detail", id=report.id), size="sm", icon="file-search") }}
+  {% endcall %}
+  {% endfor %}
+</div>
+
+{% call ui.card("Gereksinimler", subtitle="+ iyileşen, − kötüleşen") %}
+  {% if comparison.coverage_rows %}
+    {{ ui.diff_list(comparison.coverage_rows, summary=False, label="Gereksinim farkları") }}
+    <p class="diff-summary">
+      <span class="diff-count diff-group-add">+{{ comparison.count("coverage_rows", "add") }} iyileşen</span>
+      <span class="diff-count diff-group-remove">−{{ comparison.count("coverage_rows", "remove") }} kötüleşen</span>
+      <span class="diff-count">{{ comparison.count("coverage_rows", "same") }} aynı</span>
+    </p>
+  {% else %}
+    <p class="text-secondary">Karşılaştırılacak gereksinim yok.</p>
+  {% endif %}
+{% endcall %}
+
+{% call ui.card("Bulgular", subtitle="Okunabilirlik ve içerik denetimleri") %}
+  {% if comparison.lint_rows %}
+    {{ ui.diff_list(comparison.lint_rows, summary=False, label="Bulgu farkları") }}
+    <p class="diff-summary">
+      <span class="diff-count diff-group-add">+{{ comparison.count("lint_rows", "add") }} giderilen</span>
+      <span class="diff-count diff-group-remove">−{{ comparison.count("lint_rows", "remove") }} yeni</span>
+      <span class="diff-count">{{ comparison.count("lint_rows", "same") + comparison.count("lint_rows", "change") }} süren</span>
+    </p>
+  {% else %}
+    <p class="text-secondary">İki raporda da bulgu yok.</p>
+  {% endif %}
+{% endcall %}
+{% endblock %}

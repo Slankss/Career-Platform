@@ -1,0 +1,19 @@
+# Satış alan bilgisi havuzu (başlangıç).
+
+@ selling | Satış süreci | technical | Satış yönetimi, B2B satış, B2C satış, Saha satışı, Telesatış, Perakende satış, Potansiyel müşteri bulma, Soğuk arama, Müzakere, İş geliştirme, Satış hunisi yönetimi, Satış tahmini
+Satış sürecinizi ilk temastan kapanışa kadar anlatır mısınız? || Could you walk me through your sales process from first contact to close?
+Yeni müşteri adaylarını nasıl bulur ve hangisine öncelik vereceğinize nasıl karar verirsiniz? || How do you find prospects and decide which to prioritise?
+Fiyat itirazıyla karşılaştığınızda nasıl yanıt verirsiniz? || How do you respond to a price objection? || Önce itirazın arkasındaki nedeni sorun; değeri müşterinin kendi rakamıyla anlatın; indirim son seçenek.
+Kaybettiğiniz bir satışı ve ondan çıkardığınız dersi anlatın. || Tell me about a deal you lost and what you learned from it.
+En zor kapattığınız satışı anlatın. || Tell me about the hardest deal you closed.
+Hedefinizin gerisinde kaldığınız bir dönemde ne yaptınız? || What did you do in a period when you were behind target?
+Bana şu kalemi satar mısınız? || Could you sell me this pen? || Önce ihtiyacı sorun; ürünü değil, karşı tarafın sorununu konuşun.
+[ms] Satış tahminini nasıl yapar ve isabetini nasıl artırırsınız? || How do you forecast sales and improve accuracy?
+[s] Bir satış ekibinin hedeflerini ve prim düzenini nasıl kurarsınız? || How do you set targets and incentives for a sales team?
+
+@ accounts | Müşteri ilişkileri | technical | Kilit müşteri yönetimi, Müşteri yönetimi, CRM, Salesforce, HubSpot CRM, Müşteri başarısı, Müşteri hizmetleri, Müşteri deneyimi, Çağrı merkezi, Müşteri memnuniyeti
+Mevcut bir müşteride işi nasıl büyütürsünüz? || How do you grow business within an existing account?
+Ayrılmak üzere olan bir müşteriyi nasıl geri kazanırsınız? || How do you win back a customer who is about to leave?
+Öfkeli bir müşteriyle görüşmeyi nasıl yönetirsiniz? || How do you handle a conversation with an angry customer?
+CRM kayıtlarını nasıl tutar ve işinizde nasıl kullanırsınız? || How do you keep CRM records and use them in your work?
+Müşteri memnuniyetini nasıl ölçersiniz? || How do you measure customer satisfaction?

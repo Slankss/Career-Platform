@@ -1,0 +1,91 @@
+# Yazılım geliştirme alan bilgisi havuzu.
+
+@ fundamentals | Programlama temelleri | technical | Data structures, Algorithms, OOP, Functional programming, Clean code, SOLID, Design patterns, Refactoring
+Dizi, bağlı liste ve karma tablo arasındaki farkları ve hangisini ne zaman seçtiğinizi anlatın. || Explain the differences between an array, a linked list and a hash table, and when you choose each.
+Zaman ve bellek karmaşıklığını bir örnek üzerinden açıklar mısınız? || Can you explain time and space complexity using an example?
+Nesne yönelimli programlamanın temel ilkelerini kendi yazdığınız bir örnekle anlatın. || Explain the core principles of object-oriented programming using something you wrote.
+SOLID ilkelerinden birini ve ihlal edildiğinde ne olduğunu anlatın. || Pick one SOLID principle and explain what happens when it is violated.
+Kalıtım yerine bileşimi ne zaman tercih edersiniz? || When do you prefer composition over inheritance?
+Okunabilir kod sizin için ne demek? Bir gözden geçirmede ilk neye bakarsınız? || What does readable code mean to you? What do you look at first in a review?
+Değişmezlik (immutability) ve yan etkisiz işlevler neden işe yarar? || Why are immutability and side-effect-free functions useful?
+[ms] Kullandığınız bir tasarım kalıbını ve neden o kalıbı seçtiğinizi anlatın. || Describe a design pattern you used and why you chose it.
+[ms] Eski ve testi olmayan bir kodu güvenle nasıl yeniden düzenlersiniz? || How do you safely refactor legacy code that has no tests?
+
+@ languages | Dil ve çalışma zamanı | technical | Python, JavaScript, TypeScript, Java, C#, Go, Rust, Kotlin, Swift, PHP, C++, Multithreading, Async programming
+En iyi bildiğiniz dilin bellek yönetimi nasıl çalışır? || How does memory management work in the language you know best?
+Eşzamanlılık ile paralellik arasındaki fark nedir? || What is the difference between concurrency and parallelism?
+Yarış durumu (race condition) nedir, nasıl önlenir? || What is a race condition and how do you prevent it?
+Eşzamansız (async) kod ne zaman fayda sağlar, ne zaman sağlamaz? || When does asynchronous code help, and when does it not?
+Statik ve dinamik tip sistemlerinin artı ve eksilerini anlatın. || Discuss the trade-offs of static and dynamic typing.
+Kullandığınız dilde hata yönetimini nasıl yaparsınız? || How do you handle errors in the language you use?
+[ms] Bir bellek sızıntısını ya da performans darboğazını nasıl bulursunuz? || How do you find a memory leak or a performance bottleneck?
+
+@ backend | Arka uç ve API | technical | REST API, GraphQL, gRPC, API tasarımı, Node.js, Django, Flask, FastAPI, Spring Boot, .NET, ASP.NET, Laravel, Ruby on Rails, OAuth, OpenID Connect, JWT, Redis, RabbitMQ, Apache Kafka, Microservices, Event-driven architecture
+İyi tasarlanmış bir REST API'nin özellikleri nelerdir? || What makes a well-designed REST API?
+İdempotent istek nedir ve neden önemlidir? || What is an idempotent request and why does it matter?
+Oturum tabanlı kimlik doğrulama ile belirteç (JWT) tabanlı kimlik doğrulamayı karşılaştırın. || Compare session-based and token-based (JWT) authentication.
+Bir API'de sürümleme ve geriye uyumluluğu nasıl yönetirsiniz? || How do you manage versioning and backward compatibility in an API?
+Ön bellek nerede, nasıl kullanılır? Geçersiz kılma sorununu nasıl çözersiniz? || Where and how do you use caching, and how do you handle invalidation?
+Mesaj kuyruğunu hangi durumda kullanırsınız? "En az bir kez" teslimatın sonucu nedir? || When do you use a message queue? What follows from at-least-once delivery?
+Yavaş çalışan bir uç noktayı nasıl incelersiniz? || How do you investigate a slow endpoint? || Ölçüm, sorgu planı, N+1, ağ çağrıları, ön bellek; önce ölç sonra değiştir.
+[ms] Monolit ile mikroservis arasında nasıl karar verirsiniz? || How do you decide between a monolith and microservices?
+[s] Dağıtık bir sistemde tutarlılığı nasıl sağlarsınız? || How do you ensure consistency in a distributed system? || Saga, outbox, idempotent tüketici, nihai tutarlılık; CAP ödünleşimi.
+
+@ databases | Veritabanları | technical | SQL, PostgreSQL, MySQL, Microsoft SQL Server, Oracle Database, MongoDB, NoSQL, Veritabanı tasarımı, ORM, Sorgu optimizasyonu, SQLAlchemy, Elasticsearch
+İndeks nasıl çalışır? Ne zaman zarar verir? || How does an index work, and when does it hurt?
+ACID özelliklerini ve işlem yalıtım düzeylerini açıklayın. || Explain the ACID properties and transaction isolation levels.
+Normalizasyon nedir, ne zaman bilerek bozarsınız? || What is normalisation, and when do you denormalise on purpose?
+İlişkisel veritabanı ile belge tabanlı veritabanı arasında nasıl seçim yaparsınız? || How do you choose between a relational and a document database?
+N+1 sorgu sorunu nedir, nasıl giderilir? || What is the N+1 query problem and how do you fix it?
+Yavaş bir sorguyu nasıl iyileştirirsiniz? || How do you optimise a slow query?
+[ms] Canlıdaki büyük bir tabloda kesintisiz şema değişikliğini nasıl yaparsınız? || How do you change the schema of a large production table without downtime?
+[s] Veritabanını ölçeklerken okuma kopyası, bölümleme ve parçalama (sharding) arasında nasıl seçim yaparsınız? || When scaling a database, how do you choose between read replicas, partitioning and sharding?
+
+@ frontend | Web ön yüz | technical | HTML, CSS, JavaScript, TypeScript, React, Next.js, Vue.js, Angular, Svelte, Redux, Responsive tasarım, Web erişilebilirliği, Web performansı
+Tarayıcı bir sayfayı nasıl çizer? Yeniden yerleşimi (reflow) ne tetikler? || How does a browser render a page? What triggers a reflow?
+Kullandığınız arayüz kütüphanesinde durum yönetimini nasıl kurarsınız? || How do you approach state management in the UI library you use?
+JavaScript olay döngüsünü açıklar mısınız? || Can you explain the JavaScript event loop?
+Bir sayfanın yüklenme süresini nasıl ölçer ve iyileştirirsiniz? || How do you measure and improve page load time?
+Erişilebilir bir form yazarken nelere dikkat edersiniz? || What do you pay attention to when building an accessible form?
+CORS nedir, neden vardır? || What is CORS and why does it exist?
+[ms] Sunucu tarafında çizim ile istemci tarafında çizim arasında nasıl karar verirsiniz? || How do you decide between server-side and client-side rendering?
+
+@ mobile | Mobil geliştirme | technical | Android, iOS, React Native, Flutter, SwiftUI, Jetpack Compose, Kotlin Multiplatform, Mobil uygulama geliştirme
+Bir mobil ekranın yaşam döngüsünü ve durumun nasıl korunduğunu anlatın. || Describe the lifecycle of a mobile screen and how state is preserved.
+Çevrimdışı çalışabilen bir uygulamada veri eşitlemesini nasıl tasarlarsınız? || How do you design data sync for an app that works offline?
+Yerel (native) ile çapraz platform geliştirme arasında nasıl seçim yaparsınız? || How do you choose between native and cross-platform development?
+Uygulamanın pil ve bellek tüketimini nasıl izler ve azaltırsınız? || How do you monitor and reduce an app's battery and memory use?
+[ms] Mağaza yayın sürecini ve kademeli dağıtımı nasıl yönetirsiniz? || How do you manage store releases and staged rollouts?
+
+@ testing | Test ve kalite | technical | Unit testing, Integration testing, Test otomasyonu, TDD, BDD, Selenium, Cypress, Playwright, Jest, Pytest, JUnit, QA, Manuel test, Performans testi, Code review, Test senaryosu, SonarQube
+Birim, bütünleştirme ve uçtan uca testleri nasıl dengelersiniz? || How do you balance unit, integration and end-to-end tests?
+İyi bir birim testinin özellikleri nelerdir? || What are the properties of a good unit test?
+Sahte nesneleri (mock) ne zaman kullanır, ne zaman kullanmazsınız? || When do you use mocks, and when do you avoid them?
+Ara sıra başarısız olan (flaky) bir testi nasıl ele alırsınız? || How do you deal with a flaky test?
+Bir özellik için test senaryolarını nasıl çıkarırsınız? || How do you derive test cases for a feature?
+[ms] Kod gözden geçirmede nasıl geri bildirim verirsiniz? || How do you give feedback in a code review?
+[s] Bir ekipte kalite ölçütlerini ve yayın ölçütlerini nasıl belirlersiniz? || How do you set quality and release criteria for a team?
+
+@ system_design | Sistem tasarımı | technical | System design, Software architecture, Microservices, Domain-driven design, Event-driven architecture, Apache Kafka, Redis, NGINX
+Bir bağlantı kısaltma hizmeti tasarlayın. Nereden başlarsınız? || Design a URL shortening service. Where do you start? || Gereksinim ve ölçek, veri modeli, anahtar üretimi, okuma ağırlıklı ön bellek, darboğazlar.
+Yük dengeleme nasıl çalışır, yapışkan oturum ne zaman gerekir? || How does load balancing work, and when do you need sticky sessions?
+Bir sistemin yatay ve dikey ölçeklenmesi arasındaki fark nedir? || What is the difference between scaling a system horizontally and vertically?
+Hız sınırlamayı (rate limiting) nasıl tasarlarsınız? || How would you design rate limiting?
+[ms] Bir hizmet çöktüğünde zincirleme hatayı nasıl önlersiniz? || How do you prevent cascading failure when a service goes down? || Zaman aşımı, yeniden deneme ve geri çekilme, devre kesici, yük atma, bulkhead.
+[ms] Gözlemlenebilirlik için hangi verileri toplarsınız? || What data do you collect for observability?
+[s] Mimari bir kararı nasıl belgeler ve ekibe nasıl kabul ettirirsiniz? || How do you document an architectural decision and get the team to adopt it?
+[s] Büyük bir yeniden yazımı mı, adım adım dönüşümü mü seçersiniz? Neden? || Would you choose a big rewrite or an incremental migration? Why?
+
+@ delivery | Çalışma biçimi ve teslimat | technical | Git, GitHub, GitLab, CI/CD, Docker, Agile, Scrum, Code review, Yazılım geliştirme yaşam döngüsü, Teknik borç yönetimi, Jira
+Günlük çalışmanızda sürüm denetimini nasıl kullanıyorsunuz? Dallanma düzeniniz nedir? || How do you use version control day to day? What is your branching approach?
+Bir değişikliğin canlıya çıkış sürecini baştan sona anlatın. || Walk me through how a change gets to production.
+Canlıda bir hata çıktığında nasıl ilerlersiniz? || How do you proceed when a bug appears in production?
+Bir işin süresini nasıl tahmin edersiniz? || How do you estimate how long a piece of work will take?
+Belirsiz bir isteği nasıl netleştirirsiniz? || How do you clarify a vague requirement?
+[ms] Teknik borcu ürün öncelikleriyle nasıl dengelersiniz? || How do you balance technical debt against product priorities?
+[s] Kıdemsiz ekip arkadaşlarına nasıl yol gösterirsiniz? || How do you mentor less experienced teammates?
+
+@ security_basics | Güvenli yazılım | technical | Application security, OWASP, Web application security, API security, Secure SDLC, OAuth, JWT
+Kullanıcı girdisini işlerken hangi güvenlik önlemlerini alırsınız? || What security measures do you take when handling user input?
+Gizli bilgileri (anahtar, parola) uygulamada nasıl saklarsınız? || How do you store secrets such as keys and passwords in an application?
+Bağımlılıklarınızdaki güvenlik açıklarını nasıl takip edersiniz? || How do you keep track of security vulnerabilities in your dependencies?

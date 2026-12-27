@@ -1,0 +1,141 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "interviews/_macros.html" as parts %}
+{% set heading = "Bugün tekrar edilecekler" if not question_set else "Çalış: " ~ question_set.title %}
+{% block title %}{{ heading }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/interviews.css') }}">{% endblock %}
+{% block breadcrumb %}
+  {% if question_set %}{{ ui.breadcrumb([{"label": "Mülakat", "href": url_for("interviews.index")}, {"label": question_set.title, "href": url_for("interviews.set_detail", id=question_set.id)}, {"label": "Çalış"}]) }}
+  {% else %}{{ ui.breadcrumb([{"label": "Mülakat", "href": url_for("interviews.index")}, {"label": "Bugünkü tekrar"}]) }}{% endif %}
+{% endblock %}
+{% block content %}
+{% call ui.page_header(heading, subtitle="Soruyu yüksek sesle yanıtlayın, sonra notlarınıza bakıp kendinizi değerlendirin. Değerlendirmeniz sorunun ne zaman yeniden geleceğini belirler.") %}{% endcall %}
+
+{% if question_set %}
+{{ ui.chip_group([
+    {"label": "Zamanı gelenler", "href": mode_urls["due"], "active": mode == "due", "icon": "repeat"},
+    {"label": "Yeni sorular", "href": mode_urls["new"], "active": mode == "new", "icon": "circle-dashed"},
+    {"label": "Tüm set", "href": mode_urls["all"], "active": mode == "all", "icon": "list"},
+  ], label="Çalışma kipi") }}
+{% endif %}
+
+{% if question %}
+<section class="card iv-practice" data-practice aria-labelledby="practice-question">
+  <div class="card-body">
+    <p class="iv-practice-status mono" role="status">Kuyrukta {{ remaining|number }} soru · bugün {{ stats.today_done|number }} soru çalışıldı{% if skipped %} · {{ skipped|number }} atlandı{% endif %}</p>
+    <p class="iv-question-meta">
+      {{ ui.status_chip("question_category", question.category) }}
+      {% if question.topic %}{{ ui.chip(question.topic, tone="gray") }}{% endif %}
+      {{ parts.source_chip(question) }}
+      {{ parts.box_chip(question) }}
+      {% if not question_set %}<a class="text-secondary" href="{{ url_for('interviews.set_detail', id=question.set_id) }}">{{ question.question_set.title }}</a>{% endif %}
+    </p>
+    <h2 class="iv-practice-question" id="practice-question">{{ question.text }}</h2>
+
+    <div class="cluster">
+      {{ ui.button("Yanıtı göster", icon="eye", attrs={"data-toggle-target": "#practice-answer", "data-practice-reveal": "", "aria-controls": "practice-answer"}) }}
+      <span class="iv-key-hint">{{ ui.kbd("Boşluk") }}</span>
+    </div>
+
+    <div class="iv-answer" id="practice-answer" hidden>
+      {% if question.hint %}
+      <section aria-labelledby="answer-hint">
+        <h3 class="overline" id="answer-hint">Yanıt iskeleti{% if question.source == "llm" %} · yapay zekâ üretimi, doğrulanmadı{% endif %}</h3>
+        <p class="iv-note">{{ question.hint }}</p>
+      </section>
+      {% endif %}
+      {% if question.answer_notes %}
+      <section aria-labelledby="answer-notes">
+        <h3 class="overline" id="answer-notes">Notlarım</h3>
+        <p class="iv-note">{{ question.answer_notes }}</p>
+      </section>
+      {% endif %}
+      {% if question.story %}
+      <section aria-labelledby="answer-story">
+        <h3 class="overline" id="answer-story">Hikâye: {{ question.story.title }}</h3>
+        <dl class="iv-star">
+          {% for key, label in [("situation", "Durum"), ("task", "Görev"), ("action", "Eylem"), ("result", "Sonuç")] %}
+          {% if question.story[key] %}<dt>{{ label }}</dt><dd>{{ question.story[key] }}</dd>{% endif %}
+          {% endfor %}
+        </dl>
+      </section>
+      {% endif %}
+      {% if not question.hint and not question.answer_notes and not question.story %}
+      <p class="text-secondary">Bu soru için henüz notunuz yok.
+        {% if question.category == "behavioral" %}Davranışsal sorularda yanıtı Durum, Görev, Eylem, Sonuç sırasıyla kurun ve bir STAR hikâyesine bağlayın.{% endif %}</p>
+      {% endif %}
+      <p>{{ ui.button("Not yaz ya da düzenle", href=url_for("interviews.edit_question", id=question.id, next=here), variant="ghost", size="sm", icon="pencil", attrs={"data-shortcut": "e"}) }}</p>
+    </div>
+
+    <form method="post" action="{{ url_for('interviews.grade', id=question.id) }}" class="iv-grade">
+      {{ ui.csrf() }}
+      <input type="hidden" name="next" value="{{ here }}">
+      <fieldset>
+        <legend class="overline">Nasıl yanıtladınız?</legend>
+        <div class="iv-grade-buttons">
+          <button type="submit" name="grade" value="unknown" class="btn btn-secondary iv-grade-unknown" data-practice-grade="1">
+            {{ ui.icon("circle-x") }}<span class="btn-label">{{ grade_labels["unknown"] }}</span>
+            <span class="iv-grade-effect">yarın yeniden · kutu 1</span><span class="iv-key-hint" aria-hidden="true">{{ ui.kbd("1") }}</span>
+          </button>
+          <button type="submit" name="grade" value="hard" class="btn btn-secondary iv-grade-hard" data-practice-grade="2">
+            {{ ui.icon("circle-alert") }}<span class="btn-label">{{ grade_labels["hard"] }}</span>
+            <span class="iv-grade-effect">{{ intervals[question.box] }} gün sonra · aynı kutu</span><span class="iv-key-hint" aria-hidden="true">{{ ui.kbd("2") }}</span>
+          </button>
+          <button type="submit" name="grade" value="good" class="btn btn-secondary iv-grade-good" data-practice-grade="3">
+            {{ ui.icon("circle-check") }}<span class="btn-label">{{ grade_labels["good"] }}</span>
+            <span class="iv-grade-effect">{{ intervals[[question.box + 1, 5]|min] }} gün sonra · kutu {{ [question.box + 1, 5]|min }}</span><span class="iv-key-hint" aria-hidden="true">{{ ui.kbd("3") }}</span>
+          </button>
+        </div>
+      </fieldset>
+    </form>
+
+    <p class="cluster iv-practice-footer">
+      {{ ui.button("Bu soruyu atla", href=skip_url, variant="ghost", size="sm", icon="skip-forward", attrs={"data-practice-skip": ""}) }}
+      <span class="iv-key-hint text-secondary">Klavye: {{ ui.kbd("Boşluk") }} yanıtı göster · {{ ui.kbd("1") }} {{ ui.kbd("2") }} {{ ui.kbd("3") }} değerlendir · {{ ui.kbd("s") }} atla · {{ ui.kbd("e") }} not düzenle</span>
+    </p>
+  </div>
+</section>
+{% elif skipped %}
+  {{ ui.empty_state("Kuyruğun sonuna geldiniz", skipped ~ " soruyu atladınız. Şimdi onlara dönebilirsiniz.", icon="skip-forward",
+                    action_label="Atlananlara dön", action_href=restart_url, action_icon="rotate-ccw") }}
+{% elif set_is_empty %}
+  {% call ui.empty_state("Bu sette henüz soru yok", "Çalışmaya başlamak için soru bankasından seçin ya da kendi sorunuzu yazın.", icon="messages-square",
+                         action_label="Soru ekle", action_href=url_for("interviews.new_question", id=question_set.id)) %}
+    {{ ui.button("Bankayı gez", href=url_for("interviews.bank", id=question_set.id), icon="library") }}
+  {% endcall %}
+{% elif question_set and mode == "due" %}
+  {% call ui.empty_state("Bu sette bugün tekrar edilecek soru yok", "Yeni sorulara başlayabilir ya da setin tamamını bir kez daha çalışabilirsiniz.", icon="circle-check",
+                         action_label="Yeni sorulara başla", action_href=mode_urls["new"], action_icon="play") %}
+    {{ ui.button("Tüm seti çalış", href=mode_urls["all"], icon="list") }}
+  {% endcall %}
+{% elif question_set %}
+  {{ ui.empty_state("Bu turu bitirdiniz", "Sorular değerlendirmenize göre ileriki günlere planlandı.", icon="circle-check",
+                    action_label="Sete dön", action_href=url_for("interviews.set_detail", id=question_set.id), action_icon="arrow-left") }}
+{% elif stats.total %}
+  {% call ui.empty_state("Bugünlük tekrar bitti", "Zamanı gelen soru kalmadı." ~ (" Henüz hiç çalışmadığınız " ~ stats.new ~ " soru var; bir setin içinden başlayabilirsiniz." if stats.new else ""), icon="circle-check",
+                         action_label="Soru setlerine git", action_href=url_for("interviews.index"), action_icon="arrow-right") %}{% endcall %}
+{% else %}
+  {{ ui.empty_state("Tekrar edilecek soru yok", "Önce bir soru seti oluşturun; çalıştığınız sorular zamanı gelince burada toplanır.", icon="repeat",
+                    action_label="Yeni soru seti", action_href=url_for("interviews.new_set")) }}
+{% endif %}
+
+<div class="grid-cards iv-section">
+  {{ ui.stat("Bugün çalışılan", stats.today_done|number, hint="soru", icon="check") }}
+  {{ ui.stat("Seri", stats.streak|number ~ " gün", hint="Art arda çalışılan gün", icon="activity", tone="green" if stats.streak else None) }}
+  {{ ui.stat("Bugün tekrar edilecek", stats.due|number, hint="Tüm setlerde", icon="repeat") }}
+  {{ ui.stat("Henüz çalışılmamış", stats.new|number, hint="Tüm setlerde", icon="circle-dashed") }}
+</div>
+<div class="grid-2 iv-section">
+  {% call ui.card("Çalışma günleri") %}
+    {{ ui.heatmap(activity, label="Son 12 haftada çalışılan sorular", unit="soru") }}
+  {% endcall %}
+  {% call ui.card("Kutular", subtitle="Kutu 1 en sık, kutu 5 en seyrek tekrar edilir.") %}
+    {% set box_rows = [] %}
+    {% for box, count in stats.boxes.items() %}
+      {% set _ = box_rows.append({"label": "Kutu " ~ box ~ " · " ~ intervals[box] ~ " günde bir", "value": count, "tone": "green" if box >= 4 else "blue" if box >= 2 else "orange"}) %}
+    {% endfor %}
+    {{ ui.bar_list(box_rows, caption="Kutulara göre soru sayısı", label_header="Kutu", value_header="Soru") }}
+  {% endcall %}
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/modules/interviews.js') }}"></script>{% endblock %}

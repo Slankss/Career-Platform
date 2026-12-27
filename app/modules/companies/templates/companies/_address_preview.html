@@ -1,0 +1,16 @@
+{% import "components/ui.html" as ui %}
+{% if error %}
+<p class="field-error" role="alert">{{ ui.icon("circle-alert", size="sm") }}<span>{{ error }}</span></p>
+{% elif not rows %}
+<p class="text-muted">Önek seçip web sitesini yazdığınızda oluşturulacak adresler burada listelenir.</p>
+{% else %}
+<p class="field-label">Kaydettiğinizde oluşturulacak adresler ({{ rows|rejectattr("taken")|list|length }})</p>
+<ul class="co-address-list">
+  {% for row in rows %}
+  <li>
+    <span class="mono">{{ row.address }}</span>
+    {% if row.taken %}{{ ui.chip("zaten kayıtlı, atlanacak", tone="gray", icon="circle-slash") }}{% else %}{{ ui.chip("oluşturulacak", tone="green", icon="plus") }}{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}

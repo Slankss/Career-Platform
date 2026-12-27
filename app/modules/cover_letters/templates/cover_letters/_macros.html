@@ -1,0 +1,30 @@
+{% import "components/ui.html" as ui %}
+
+{# Modülün stil ve betik bağlantıları (`head` bloğunda çağrılır). #}
+{% macro assets(script=False) -%}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/cover_letters.css') }}">
+{% if script %}<script type="module" src="{{ url_for('static', filename='js/modules/cover_letters.js') }}"></script>{% endif %}
+{%- endmacro %}
+
+{# Silme onayı: ne silineceğini ve kaç başvurunun etkileneceğini sayıyla söyler. #}
+{% macro delete_message(letter, applications) -%}
+{% if letter.is_template %}1 şablon kalıcı olarak silinecek. Bu şablondan daha önce oluşturduğunuz ön yazılar silinmez.
+{%- elif applications %}1 ön yazı kalıcı olarak silinecek. Bağlı olduğu {{ applications|number }} başvuruda ön yazı alanı boşalır; başvuru arşivindeki kopyalar kalır.
+{%- else %}1 ön yazı kalıcı olarak silinecek. Bağlı olduğu başvuru yok.{% endif %}
+{%- endmacro %}
+
+{# Liste satırındaki eylem menüsü. #}
+{% macro row_menu(letter, applications) -%}
+{% set menu = [{"label": "Aç", "href": url_for("cover_letters.detail", id=letter.id), "icon": "pencil"}] %}
+{% if letter.is_template %}
+{% set _ = menu.append({"label": "Bu şablondan ön yazı oluştur", "href": url_for("cover_letters.new", template_id=letter.id), "icon": "plus"}) %}
+{% endif %}
+{% set _ = menu.extend([
+  {"label": "Kopyasını oluştur", "post": url_for("cover_letters.duplicate", id=letter.id), "icon": "copy"},
+  {"label": "PDF indir", "href": url_for("cover_letters.export", id=letter.id, fmt="pdf"), "icon": "download"},
+  {"divider": True},
+  {"label": "Sil", "post": url_for("cover_letters.delete", id=letter.id), "icon": "trash-2", "danger": True,
+   "confirm": delete_message(letter, applications)},
+]) %}
+{{ ui.dropdown("Eylemler", menu, icon="ellipsis", icon_only=True) }}
+{%- endmacro %}

@@ -1,0 +1,34 @@
+# Eğitim
+
+[Öğretim]
+Öğretmenlik | teaching, eğitmenlik, ders anlatımı
+Müfredat geliştirme | curriculum development, program geliştirme, eğitim programı tasarımı
+Ders planlama | lesson planning, ders planı hazırlama
+Sınıf yönetimi | classroom management
+Öğretim tasarımı | instructional design, eğitim tasarımı
+Uzaktan eğitim | e-learning, e-öğrenme, online eğitim, çevrim içi eğitim
+Öğrenme yönetim sistemi | learning management system, =LMS, moodle
+Ölçme ve değerlendirme | assessment and evaluation, sınav hazırlama
+Özel eğitim | special education
+Okul öncesi eğitim | early childhood education, okul öncesi öğretmenliği, anaokulu öğretmenliği
+Rehberlik | psikolojik danışmanlık ve rehberlik, school counseling
+Özel ders | tutoring, birebir eğitim
+Kurum içi eğitim | training delivery, eğitim verme, eğitmen eğitimi, train the trainer
+Yabancı dil öğretimi | language teaching, ingilizce öğretmenliği, english teaching
+STEM eğitimi | stem education, kodlama eğitimi, robotik kodlama
+Eğitim teknolojileri | educational technology, edtech
+Montessori
+Sınav koçluğu | öğrenci koçluğu, yks hazırlık, lgs hazırlık
+Matematik öğretmenliği | math teaching
+Fen bilimleri öğretmenliği | science teaching
+Sınıf öğretmenliği | primary school teaching
+Okul yönetimi | school administration, eğitim yönetimi
+Veli iletişimi | parent communication
+Eğitim içeriği geliştirme | içerik geliştirme, educational content development
+
+[Akademik]
+Akademik araştırma | academic research, bilimsel araştırma, araştırma yöntemleri
+Akademik yazım | academic writing, makale yazımı, bilimsel yayın
+Kütüphanecilik | library science, bilgi ve belge yönetimi, arşiv yönetimi
+Nitel araştırma | qualitative research, nicel araştırma, quantitative research
+Hibe ve proje yazımı | grant writing, tübitak projeleri, ab projeleri

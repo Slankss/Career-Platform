@@ -1,0 +1,30 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Bildirimler · Ayarlar{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Ayarlar", "href": url_for("settings.index")}, {"label": "Bildirimler"}]) }}{% endblock %}
+{% block actions %}{% if endpoint_exists("dashboard.notifications") %}{{ ui.button("Bildirim merkezi", href=url_for("dashboard.notifications"), icon="bell") }}{% endif %}{% endblock %}
+
+{% block content %}
+{% call ui.page_header("Bildirimler", subtitle="Hangi olaylar için bildirim oluşturulacağını seçin. Kapattığınız türde yeni bildirim yazılmaz; eski bildirimleriniz silinmez.") %}{% endcall %}
+
+{% call ui.card("Bildirim türleri") %}
+  <form method="post" action="{{ url_for('settings.notifications') }}">
+    {{ ui.csrf() }}
+    <fieldset class="field field-group">
+      <legend class="visually-hidden">Bildirim türleri</legend>
+      {% for group in groups %}
+      <div class="form-check form-switch field-check">
+        <input class="form-check-input" type="checkbox" role="switch" id="notify-{{ group.key }}" name="enabled" value="{{ group.key }}"
+               aria-describedby="notify-{{ group.key }}-help"{% if group.key not in muted %} checked{% endif %}>
+        <label class="form-check-label" for="notify-{{ group.key }}">{{ ui.icon(group.icon, size="sm") }} {{ group.label }}</label>
+        <p class="field-help" id="notify-{{ group.key }}-help">{{ group.description }}</p>
+      </div>
+      {% endfor %}
+    </fieldset>
+    {% call ui.form_actions() %}{{ ui.button("Kaydet", type="submit", variant="primary", icon="save", attrs={"data-shortcut": "save"}) }}{% endcall %}
+  </form>
+{% endcall %}
+
+{{ ui.alert("Bildirimler yalnız uygulamanın içinde görünür; e-posta ya da telefon bildirimi gönderilmez. Hatırlatmaları takviminizde görmek için takvim bağlantısını kullanabilirsiniz.", tone="info") }}
+{% endblock %}

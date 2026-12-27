@@ -1,0 +1,20 @@
+# Hukuk alan bilgisi havuzu (başlangıç).
+
+@ practice | Hukuk uygulaması | technical | Dava takibi, Tahkim, Hukuki araştırma, Dilekçe yazımı, UYAP, İcra ve iflas hukuku, İş hukuku, Borçlar hukuku, Ceza hukuku, İdare hukuku, Tüketici hukuku
+Yürüttüğünüz bir dosyayı, izlediğiniz stratejiyle birlikte anlatır mısınız? || || Müvekkil bilgilerini anonim tutun; olay, hukuki sorun, strateji, sonuç.
+Bilmediğiniz bir konuda hukuki araştırmayı nasıl yaparsınız?
+Aynı anda birçok dosyanın süresini nasıl takip edersiniz?
+Müvekkile kaybetme olasılığı yüksek bir davayı nasıl anlatırsınız?
+Dilekçe yazarken izlediğiniz düzen nedir?
+Karşı tarafla sulh görüşmesini nasıl yürütürsünüz?
+Bir işçilik alacağı dosyasında hangi delilleri toplarsınız?
+[ms] Stajyer ya da genç meslektaşların işini nasıl denetlersiniz?
+
+@ corporate | Sözleşme ve şirket danışmanlığı | technical | Sözleşmeler hukuku, Sözleşme yönetimi, Şirketler hukuku, Hukuk müşavirliği, Mevzuata uyum, Kurumsal yönetim, Hukuki durum tespiti, Veri koruma hukuku, Rekabet hukuku, Fikri mülkiyet hukuku, Marka tescili
+Bir sözleşmeyi incelerken ilk baktığınız hükümler hangileridir? || Which clauses do you look at first when reviewing a contract? || Taraflar ve yetki, kapsam, ödeme, sorumluluk sınırı, fesih, cezai şart, uyuşmazlık çözümü.
+İş biriminin acele ettiği bir sözleşmede riski nasıl anlatırsınız? || How do you explain the risk in a contract the business is rushing?
+KVKK kapsamında bir veri işleme faaliyetini nasıl değerlendirirsiniz?
+Hukuki durum tespiti (due diligence) çalışmasında nelere bakarsınız? || What do you look at in a legal due diligence?
+Mevzuat değişikliklerini nasıl takip eder ve kuruma nasıl duyurursunuz?
+Hukuki görüşünüz ticari hedefle çatıştığında nasıl ilerlersiniz? || How do you proceed when your legal opinion conflicts with a commercial goal?
+[ms] Dış hukuk bürolarıyla çalışmayı ve maliyeti nasıl yönetirsiniz?

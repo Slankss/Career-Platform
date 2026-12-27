@@ -1,0 +1,19 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Parola sıfırlama bağlantısı · Yönetim{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Yönetim", "href": url_for("admin.index")}, {"label": "Parola sıfırlama bağlantısı"}]) }}{% endblock %}
+
+{% block content %}
+{% call ui.page_header("Parola sıfırlama bağlantısı", subtitle=user.email) %}{% endcall %}
+
+{% call ui.card("Bağlantı hazır") %}
+  <p>Bu bağlantı yalnız şimdi gösterilir. Kopyalayıp kullanıcıya güvendiğiniz bir yoldan iletin; kullanıcı yeni parolasını kendisi belirler.</p>
+  <p class="mono" id="reset-link">{{ link }}</p>
+  {% call ui.form_actions() %}
+    {{ ui.copy_button(target="#reset-link", label="Bağlantıyı kopyala", icon_only=False, variant="primary", size=none) }}
+    {{ ui.button("Kullanıcılara dön", href=url_for("admin.index"), variant="ghost") }}
+  {% endcall %}
+  {{ ui.meta_list([("Geçerlilik", hours ~ " saat"), ("Kullanım", "Tek sefer; parola değişince bağlantı geçersiz olur")]) }}
+{% endcall %}
+{% endblock %}

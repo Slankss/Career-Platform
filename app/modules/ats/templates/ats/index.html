@@ -1,0 +1,72 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "ats/_macros.html" as ats %}
+{% block title %}ATS denetimi{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/ats.css') }}">{% endblock %}
+{% block breadcrumb %}
+  {{ ui.breadcrumb([{"label": "CV", "href": url_for("cv.index")}, {"label": "ATS denetimi"}]) }}
+{% endblock %}
+{% block actions %}
+  {{ ui.button("Yeni denetim", href=url_for("ats.new"), variant="primary", icon="scan-search", attrs={"data-shortcut": "n"}) }}
+{% endblock %}
+{% block content %}
+{% call ui.page_header("ATS denetimi", subtitle="CV'nizi bir ilana göre denetleyin: dosya otomatik okunabiliyor mu, ilanın aradıklarının kaçı CV'de geçiyor.") %}{% endcall %}
+{% if page.total or q %}
+  {% call ui.filter_bar(q=q, placeholder="İlan başlığı, kurum ya da ilan metninde ara") %}{% endcall %}
+{% endif %}
+{% if rows %}
+  {% call ui.data_table([{"label": "İlan"}, {"label": "CV"}, {"label": "Karşılanan gereksinimler"}, {"label": "Bulgular"},
+                         {"label": "Tarih"}, {"label": "Eylemler", "hidden": True}], caption="ATS raporları") %}
+    {% for row in rows %}
+    {% set report = row.report %}
+    {% set view = row.view %}
+    <tr>
+      <td class="cell-primary">
+        <a href="{{ url_for('ats.detail', id=report.id) }}" data-shortcut-row="e">{{ view.title }}</a>
+        {% if view.company %}<div class="text-secondary">{{ view.company }}</div>{% endif %}
+      </td>
+      <td>{{ view.source_label }}</td>
+      <td>{{ ats.summary(view) }}</td>
+      <td><span class="cluster">{{ ats.issue_chips(view.lint_counts) }}</span></td>
+      <td>{{ ui.time(report.created_at) }}</td>
+      <td class="cell-actions">
+        {{ ui.dropdown(view.title ~ " raporu için eylemler", [
+          {"label": "Raporu aç", "href": url_for("ats.detail", id=report.id), "icon": "file-search"},
+          {"label": "CV'nin güncel haliyle yeniden denetle", "post": url_for("ats.rerun", id=report.id), "icon": "refresh-cw"},
+          {"divider": True},
+          {"label": "Raporu sil", "post": url_for("ats.delete", id=report.id), "icon": "trash-2", "danger": True,
+           "confirm": "1 rapor («" ~ view.title ~ "») kalıcı olarak silinecek. CV'niz ve ilan etkilenmez."},
+        ], icon="ellipsis", icon_only=True) }}
+      </td>
+    </tr>
+    {% endfor %}
+  {% endcall %}
+  {{ ui.pagination(page) }}
+
+  {% if recent|length > 1 %}
+  {% call ui.card("İki raporu karşılaştır", subtitle="CV'yi düzelttikten sonra neyin değiştiğini görün.") %}
+    <form method="get" action="{{ url_for('ats.compare') }}" class="ats-compare-form">
+      <div class="field">
+        <label class="form-label" for="compare-a">Birinci rapor</label>
+        <select class="form-select" id="compare-a" name="a" required>
+          {% for row in recent %}<option value="{{ row.report.id }}"{% if loop.index == 2 %} selected{% endif %}>{{ ats.report_label(row.report, row.view) }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label class="form-label" for="compare-b">İkinci rapor</label>
+        <select class="form-select" id="compare-b" name="b" required>
+          {% for row in recent %}<option value="{{ row.report.id }}"{% if loop.first %} selected{% endif %}>{{ ats.report_label(row.report, row.view) }}</option>{% endfor %}
+        </select>
+      </div>
+      {{ ui.button("Karşılaştır", type="submit", icon="git-compare") }}
+    </form>
+  {% endcall %}
+  {% endif %}
+{% elif q %}
+  {{ ui.empty_state("Eşleşen rapor yok", "Başka bir sözcükle arayın ya da aramayı temizleyin.", icon="search",
+                    action_label="Aramayı temizle", action_href=url_for("ats.index"), action_icon="x") }}
+{% else %}
+  {{ ui.empty_state("Henüz denetim yapmadınız", "Bir CV ve bir ilan seçin; eksik gereksinimleri ve dosya sorunlarını birkaç saniyede görün.",
+                    icon="scan-search", action_label="İlk denetimi başlat", action_href=url_for("ats.new"), action_icon="scan-search") }}
+{% endif %}
+{% endblock %}

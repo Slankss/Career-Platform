@@ -1,0 +1,47 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Entegrasyonlar · Ayarlar{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Ayarlar", "href": url_for("settings.index")}, {"label": "Entegrasyonlar"}]) }}{% endblock %}
+
+{% block content %}
+{% call ui.page_header("Entegrasyonlar", subtitle="Dış hizmet anahtarlarınız ve başka bölümlerde duran bağlantı ayarları.") %}{% endcall %}
+
+{% set zeruh_state %}{% if zeruh.unreadable %}{{ ui.chip("Okunamıyor", tone="red", icon="triangle-alert") }}{% elif zeruh.configured %}{{ ui.chip("Kayıtlı", tone="green", icon="circle-check") }}{% else %}{{ ui.chip("Ayarlanmadı", tone="gray", icon="circle-dashed") }}{% endif %}{% endset %}
+{% call ui.card("E-posta adresi doğrulama (Zeruh)", subtitle="İsteğe bağlı. Kişi adreslerinin geçerli olup olmadığını gönderimden önce denetler.", actions=zeruh_state, id="zeruh") %}
+  {% if zeruh.unreadable %}
+    {{ ui.alert("Kayıtlı anahtar çözülemedi. Yeniden girin.", tone="danger", role="alert") }}
+  {% endif %}
+  {{ ui.key_value([{"key": "ZERUH_API_ANAHTARI", "value": zeruh.mask, "secret": zeruh.configured, "hint": "Zeruh hesabınızın anahtarı; kullanım ücreti o hesaba yansır"}], label="Zeruh ayarı") }}
+  <form method="post" action="{{ url_for('settings.zeruh') }}" autocomplete="off" novalidate>
+    {{ form.hidden_tag() }}
+    {{ ui.field(form.api_key, mono=True) }}
+    {% call ui.form_actions() %}
+      {{ ui.button("Anahtarı kaydet", type="submit", variant="primary", icon="save") }}
+      {% if zeruh.configured or zeruh.unreadable %}
+        {{ ui.spacer() }}
+        {{ ui.button("Anahtarı sil", type="submit", variant="danger", icon="trash-2",
+                     attrs={"formaction": url_for("settings.zeruh_delete"), "formnovalidate": "",
+                            "data-confirm": "Kayıtlı 1 Zeruh anahtarı silinecek; adres doğrulama çalışmaz.",
+                            "data-confirm-title": "Anahtarı sil", "data-confirm-label": "Sil", "data-confirm-danger": ""}) }}
+      {% endif %}
+    {% endcall %}
+  </form>
+{% endcall %}
+
+{% call ui.card("Yapay zekâ", subtitle="Sağlayıcı, API anahtarı, modeller ve aylık bütçe.") %}
+  {{ ui.button("Yapay zekâ ayarları", href=url_for("settings.ai"), icon="sparkles", icon_end="arrow-right") }}
+{% endcall %}
+
+{% call ui.card("Diğer bölümlerdeki ayarlar", subtitle="Bu tercihler ait oldukları bölümde durur.", flush=True) %}
+  {% if links %}
+  <ul class="list-rows">
+    {% for href, label, description, icon in links %}
+    <li data-row>{{ ui.icon(icon) }} <a href="{{ href }}">{{ label }}</a> <span class="text-secondary">{{ description }}</span></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="text-secondary">Henüz bağlanacak başka bölüm ayarı yok.</p>
+  {% endif %}
+{% endcall %}
+{% endblock %}

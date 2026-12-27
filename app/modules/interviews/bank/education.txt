@@ -1,0 +1,25 @@
+# Eğitim alan bilgisi havuzu (başlangıç).
+
+@ teaching | Öğretim | technical | Öğretmenlik, Ders planlama, Sınıf yönetimi, Müfredat geliştirme, Ölçme ve değerlendirme, Özel eğitim, Okul öncesi eğitim, Yabancı dil öğretimi, Özel ders, Rehberlik
+Bir dersi nasıl planlarsınız? Bir örnek üzerinden anlatır mısınız? || || Kazanım, ön bilgi, etkinlik, farklılaştırma, ölçme ve dersin sonunda dönüt.
+Derse ilgisi düşük bir sınıfı nasıl derse katarsınız?
+Sınıfta düzeni bozan bir öğrenciyle nasıl ilgilenirsiniz?
+Öğrenme düzeyleri çok farklı öğrencilerin olduğu bir sınıfta dersi nasıl uyarlarsınız?
+Öğrencinin öğrendiğini nasıl ölçer ve geri bildirimi nasıl verirsiniz?
+Veliyle zor bir görüşmeyi nasıl yürütürsünüz?
+Özel gereksinimi olan bir öğrenci için ne tür düzenlemeler yaparsınız?
+Kendi öğretiminizi nasıl değerlendirir ve geliştirirsiniz?
+[ms] Zümre ya da bölüm içinde ortak planlamaya nasıl katkı verirsiniz?
+[s] Bir okulda ya da bölümde öğretim kalitesini nasıl izler ve yükseltirsiniz?
+
+@ digital | Öğretim tasarımı ve uzaktan eğitim | technical | Öğretim tasarımı, Uzaktan eğitim, Öğrenme yönetim sistemi, Kurum içi eğitim
+Bir eğitimi ihtiyaç analizinden değerlendirmeye kadar nasıl tasarlarsınız? || How do you design a training programme from needs analysis to evaluation?
+Uzaktan derste katılımı nasıl sağlarsınız? || How do you keep learners engaged in a remote session?
+Yetişkinlere eğitim verirken neyi farklı yaparsınız? || What do you do differently when teaching adults?
+Bir eğitimin işe yaradığını nasıl ölçersiniz? || How do you measure whether training worked?
+
+@ academic | Akademik çalışma | technical | Akademik araştırma, Akademik yazım, Nitel araştırma, Hibe ve proje yazımı, Kütüphanecilik
+Yürüttüğünüz bir araştırmayı, sorusu ve yöntemiyle birlikte anlatır mısınız? || Could you describe a piece of research you carried out, including its question and method?
+Araştırma etiğini çalışmanızda nasıl gözetirsiniz? || How do you observe research ethics in your work?
+Bir proje ya da hibe başvurusunu nasıl hazırlarsınız?
+Araştırma ile ders yükünü nasıl dengelersiniz?

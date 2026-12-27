@@ -180,5 +180,22 @@ cython_debug/
 .cursorignore
 .cursorindexingignore
 
-
-/data
+# --- Kariyer Workbench: kişisel veri ve yerel çıktılar depoya asla girmez ---
+.venv/
+/data/
+data/
+uploads/
+instance/
+*.db
+*.db-*
+*.sqlite*
+.DS_Store
+*.xlsx
+*.csv
+*.pdf
+!tests/fixtures/**
+!docs/**
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/

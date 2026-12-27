@@ -1,0 +1,148 @@
+# Sertifikalar (tüm meslekler)
+
+[Siber güvenlik]
+CISSP
+CISM
+CISA
+CRISC
+CEH | certified ethical hacker
+OSCP | offensive security certified professional
+OSCE | osce3
+OSWE
+OSEP
+CompTIA Security+ | security+, security plus, sec+
+CompTIA CySA+ | cysa+
+CompTIA PenTest+ | pentest+
+CompTIA CASP+ | casp+, securityx
+CompTIA Network+ | network+
+CompTIA A+ | a+ sertifikası
+CompTIA Linux+ | linux+
+GIAC GSEC | gsec
+GIAC GCIH | gcih
+GIAC GCIA | gcia
+GIAC GPEN | gpen
+GIAC GCFA | gcfa
+GIAC GCFE | gcfe
+GIAC GREM | grem
+GIAC GWAPT | gwapt
+CCSP
+CCSK
+SSCP
+eJPT
+eCPPT | ecpptv2
+eWPT | ewptx
+CRTP
+CRTO
+PNPT
+CHFI
+ISO 27001 Lead Auditor | iso 27001 la, iso 27001 baş denetçi, 27001 lead auditor, iso/iec 27001 lead auditor, iso 27001 baş denetçilik
+ISO 27001 Lead Implementer | iso 27001 li, 27001 lead implementer
+CDPSE
+CIPP/E | cipp
+CIPM
+BTL1 | blue team level 1
+SC-200 | microsoft security operations analyst
+SC-300
+SC-900
+AZ-500 | azure security engineer
+Splunk Core Certified | splunk certified, splunk core certified power user
+CCNP Security
+Fortinet NSE | nse4, nse 4, nse7, nse 7
+PCNSA
+PCNSE
+CCSA | check point ccsa
+CCSE
+TSE Sızma Testi Uzmanı | tse sızma testi, tse onaylı sızma testi uzmanı
+
+[Bulut ve altyapı]
+AWS Certified Solutions Architect | aws solutions architect, aws saa, saa-c03
+AWS Certified Cloud Practitioner | aws cloud practitioner
+AWS Certified Developer | aws developer associate
+AWS Certified SysOps Administrator | aws sysops
+AWS Certified Security Specialty | aws security specialty
+AWS Certified DevOps Engineer
+AZ-900 | azure fundamentals
+AZ-104 | azure administrator associate
+AZ-204 | azure developer associate
+AZ-305 | azure solutions architect
+AZ-400
+DP-203 | azure data engineer associate
+AI-900
+AI-102
+Google Cloud Professional Cloud Architect | gcp professional cloud architect, professional cloud architect
+Google Cloud Associate Cloud Engineer | associate cloud engineer
+Google Cloud Professional Data Engineer | professional data engineer
+CKA | certified kubernetes administrator
+CKAD
+CKS | certified kubernetes security specialist
+Terraform Associate | hashicorp certified terraform associate
+RHCSA
+RHCE
+LPIC-1 | lpic
+LFCS
+CCNA
+CCNP
+CCIE
+JNCIA
+MCSA
+MCSE
+VCP | vmware certified professional
+ITIL | itil v4, itil 4, itil foundation
+
+[Proje, ürün ve süreç]
+PMP | project management professional
+PRINCE2
+CAPM
+PMI-ACP
+Certified Scrum Master | =~CSM, scrum master sertifikası, certified scrummaster
+Professional Scrum Master | psm i, psm 1, psm ii
+Certified Scrum Product Owner | cspo, pspo
+SAFe | safe agilist, scaled agile
+Six Sigma Green Belt | altı sigma yeşil kuşak, lean six sigma green belt
+Six Sigma Black Belt | altı sigma kara kuşak, lean six sigma black belt
+Lean Six Sigma | yalın altı sigma
+CBAP
+ISTQB | istqb foundation, ctfl
+TOGAF
+
+[Finans ve muhasebe]
+CFA | chartered financial analyst
+ACCA
+CPA | certified public accountant
+SMMM | serbest muhasebeci mali müşavir, mali müşavir, mali müşavirlik
+YMM | yeminli mali müşavir
+=CMA | certified management accountant
+=~CIA | certified internal auditor
+FRM | financial risk manager
+=CFE | certified fraud examiner
+SPK lisansı | spl lisansı, spk düzey 3, spl düzey 3, sermaye piyasası faaliyetleri lisansı, spk ileri düzey
+Bağımsız denetçi belgesi | kgk bağımsız denetçi, bağımsız denetçi
+=CAMS
+SEGEM | sigortacılık eğitim merkezi
+
+[İnsan kaynakları, pazarlama ve diğer]
+SHRM-CP | shrm-scp, =SHRM
+=PHR | sphr
+CIPD
+Google Ads sertifikası | google ads certification, google ads certified
+Google Analytics sertifikası | google analytics certification, gaiq
+HubSpot sertifikası | hubspot certification, hubspot inbound
+Meta Blueprint | facebook blueprint
+Salesforce Administrator | salesforce certified administrator, salesforce admin
+SAP sertifikası | sap certified, sap certification
+İş güvenliği uzmanlığı belgesi | iş güvenliği uzmanı, a sınıfı iş güvenliği uzmanı, b sınıfı iş güvenliği uzmanı, c sınıfı iş güvenliği uzmanı, isg uzmanı
+İlk yardım sertifikası | ilk yardım eğitimi, first aid certificate, ilk yardımcı sertifikası
+Pedagojik formasyon | formasyon belgesi
+TEFL | tesol, celta
+SRC belgesi | src 1, src 2, src 3, src 4, src belgeleri
+Forklift operatör belgesi | forklift ehliyeti, forklift sertifikası
+Avukatlık ruhsatı | baro ruhsatı, baro kaydı
+=BLS | basic life support, temel yaşam desteği
+ACLS | ileri kardiyak yaşam desteği
+NEBOSH
+ISO 9001 İç Denetçi | iso 9001 iç tetkikçi, iso 9001 internal auditor, iç tetkikçi belgesi
+=MOS | microsoft office specialist
+ECDL | icdl
+Hijyen belgesi | hijyen eğitimi belgesi
+Arabuluculuk belgesi | arabulucu sicili
+Gayrimenkul değerleme lisansı | değerleme uzmanlığı lisansı

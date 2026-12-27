@@ -1,0 +1,1 @@
+"""Başvurular modülü testleri."""

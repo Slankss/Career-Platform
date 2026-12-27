@@ -1,0 +1,53 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "interviews/_macros.html" as parts %}
+{% block title %}Soru bankası · {{ question_set.title }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/interviews.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Mülakat", "href": url_for("interviews.index")}, {"label": question_set.title, "href": url_for("interviews.set_detail", id=question_set.id)}, {"label": "Soru bankası"}]) }}{% endblock %}
+{% block tabs %}{{ parts.set_tabs(question_set, "bank") }}{% endblock %}
+{% block content %}
+{% set here = request.full_path.rstrip("?") %}
+{% call ui.page_header("Soru bankası", subtitle="Seçtiğiniz sorular «" ~ question_set.title ~ "» setine eklenir. Banka soruları gerçek bir görüşmeden alınmadı; sette «tahmini» olarak işaretlenir.") %}{% endcall %}
+
+{% call ui.filter_bar(q=filters.q, placeholder="Soru ya da konu ara", label="Soru bankasında ara") %}
+  <select name="domain" class="form-select" aria-label="Alan" data-autosubmit>
+    <option value="">Tüm alanlar</option>
+    {% for value, label in domain_choices %}<option value="{{ value }}"{% if filters.domain == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  {% if filters.domain %}
+  <select name="section" class="form-select" aria-label="Konu" data-autosubmit>
+    <option value="">Tüm konular</option>
+    {% for value, label in section_choices %}<option value="{{ value }}"{% if filters.section == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  {% endif %}
+  <select name="category" class="form-select" aria-label="Tür" data-autosubmit>
+    <option value="">Tüm türler</option>
+    {% for value, label in status_choices("question_category") %}<option value="{{ value }}"{% if filters.category == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+{% endcall %}
+
+{% if page.items %}
+<form method="post" action="{{ url_for('interviews.bank', id=question_set.id) }}" data-select-scope>
+  {{ ui.csrf() }}
+  <input type="hidden" name="next" value="{{ here }}">
+  {% call ui.data_table([{"label": "Soru"}, {"label": "Konu", "low": True}, "Tür", {"label": "Durum", "low": True}], caption="Soru bankası", selectable=True) %}
+    {% for item in page.items %}
+    <tr>
+      {{ ui.row_select(item.uid, item.text) }}
+      <td class="cell-primary cell-wide">{{ item.text }}{% if item.hint %}<span class="iv-bank-hint">{{ item.hint }}</span>{% endif %}</td>
+      <td class="col-low">{{ item.section_label }}</td>
+      <td>{{ ui.status_chip("question_category", item.category) }}</td>
+      <td class="col-low">{% if item.in_set %}{{ ui.chip("Sette var", tone="green", icon="check") }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  {% endcall %}
+  {% call ui.bulk_bar(noun="soru") %}
+    {{ ui.button("Sete ekle", type="submit", variant="primary", icon="plus") }}
+  {% endcall %}
+</form>
+{{ ui.pagination(page) }}
+{% else %}
+  {{ ui.empty_state("Süzgece uyan soru yok", "Arama sözcüğünü ya da süzgeci değiştirin.", icon="search",
+                    action_label="Süzgeci temizle", action_href=url_for("interviews.bank", id=question_set.id), action_icon="x") }}
+{% endif %}
+{% endblock %}

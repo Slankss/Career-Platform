@@ -1,0 +1,68 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "cover_letters/_macros.html" as parts %}
+
+{% block title %}Yeni ön yazı{% endblock %}
+{% block head %}{{ parts.assets() }}{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Ön yazı", "href": url_for("cover_letters.index")}, {"label": "Yeni ön yazı"}]) }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header("Yeni ön yazı", subtitle="Taslak yalnız CV'nizdeki bilgilerle kurulur; CV'nizde olmayan bir şey eklenmez.") }}
+
+<div class="letter-new">
+  <form method="post" class="stack letter-new-form" novalidate>
+    {{ form.hidden_tag() }}
+
+    {% if not has_resume %}
+    {% call ui.alert(tone="warning", title="CV'niz boş görünüyor") %}
+      <p>Taslak, CV'nizdeki deneyim ve becerilerden oluşturulur. CV eklemeden devam ederseniz doldurmanız gereken bir iskelet metin alırsınız.</p>
+      {% if endpoint_exists("cv.index") %}<p>{{ ui.button("CV ekle", href=url_for("cv.index"), size="sm", icon="file-text") }}</p>{% endif %}
+    {% endcall %}
+    {% endif %}
+
+    {{ ui.field(form.mode) }}
+    {% if has_templates %}
+    {{ ui.field(form.template_id, help="Yalnız \"Şablonumdan başla\" seçiliyse kullanılır. Şablonun dili ve tonu geçerli olur.") }}
+    {% else %}
+    <p class="field-help">Henüz şablonunuz yok. <a href="{{ url_for('cover_letters.templates') }}">Şablonlar</a> sayfasından oluşturabilirsiniz.</p>
+    {% endif %}
+
+    <div class="letter-style">
+      {{ ui.field(form.language) }}
+      {{ ui.field(form.tone) }}
+      {{ ui.field(form.length) }}
+    </div>
+    {{ ui.field(form.title) }}
+
+    {% call ui.form_actions() %}
+      {{ ui.button("Oluştur", type="submit", variant="primary", icon="pen-line") }}
+      {% if llm_enabled %}
+      {{ ui.button("Oluştur ve yapay zekâdan öneri iste", type="submit", icon="sparkles", attrs={"name": "assist", "value": "1"}) }}
+      {% endif %}
+      {{ ui.button("Vazgeç", href=url_for("cover_letters.index"), variant="ghost") }}
+    {% endcall %}
+    {% if llm_enabled %}
+    <p class="field-help">Yapay zekâ önerisi ayrı bir kutuda gösterilir. CV'nizde bulunmayan iddialar işaretlenir ve siz onaylamadan metne yazılmaz.</p>
+    {% endif %}
+  </form>
+
+  <aside class="stack" aria-label="Ön yazının bağlamı">
+    {% call ui.card("Bu ön yazı ne için?") %}
+      {% if links.job or links.application or links.company %}
+      {{ ui.meta_list([("Pozisyon", links.job_title), ("Şirket ya da kurum", links.company_name)]) }}
+      {% if links.job %}
+        {% if matched %}
+        <p class="letter-side-note">İlanın aradıklarından CV'nizde bulunanlar taslakta öne çıkarılır:</p>
+        <p class="cluster">{% for name in matched %}{{ ui.skill_chip(name, state="match") }}{% endfor %}</p>
+        {% else %}
+        <p class="letter-side-note">İlanın aradıklarıyla CV'niz arasında doğrudan eşleşme bulunamadı. Taslak genel deneyiminizle kurulur.</p>
+        {% endif %}
+      {% endif %}
+      {% else %}
+      <p>Belirli bir ilan ya da şirket seçilmedi; genel bir ön yazı oluşturulur.</p>
+      <p class="letter-side-note">İlana ya da şirkete özel bir yazı için ilanın, şirketin ya da başvurunun sayfasındaki ön yazı bağlantısını kullanın.</p>
+      {% endif %}
+    {% endcall %}
+  </aside>
+</div>
+{% endblock %}

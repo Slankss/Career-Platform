@@ -1,0 +1,62 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% set heading = "Başvuruyu düzenle" if application else "Yeni başvuru" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/applications.css') }}">{% endblock %}
+{% block breadcrumb %}
+  {% if application %}
+    {{ ui.breadcrumb([{"label": "Başvurular", "href": url_for("applications.index")},
+                      {"label": application.title, "href": url_for("applications.detail", id=application.id)}, {"label": "Düzenle"}]) }}
+  {% else %}
+    {{ ui.breadcrumb([{"label": "Başvurular", "href": url_for("applications.index")}, {"label": "Yeni başvuru"}]) }}
+  {% endif %}
+{% endblock %}
+{% block content %}
+{% set cancel_href = url_for("applications.detail", id=application.id) if application else url_for("applications.index") %}
+{% call ui.page_header(heading, subtitle=("Aşama, başvurunun sayfasındaki «Taşı» menüsünden değişir." if application else "Yalnız unvan zorunludur; diğer alanları sonra da doldurabilirsiniz.")) %}{% endcall %}
+<form method="post" novalidate class="stack">
+  {{ form.hidden_tag() }}
+  {% if form.form_errors %}{{ ui.alert(form.form_errors|join(" "), tone="danger", role="alert") }}{% endif %}
+  {% call ui.card("Pozisyon") %}
+    {{ ui.field(form.title, attrs={"autofocus": True, "placeholder": "ör. Satın alma uzmanı"}) }}
+    {{ ui.field(form.company_name, attrs={"list": "sirket-adlari", "autocomplete": "off"}) }}
+    {% include "applications/_company_datalist.html" %}
+    <div class="grid-2">
+      {{ ui.field(form.channel) }}
+      {% if not application %}{{ ui.field(form.stage, help="«Başvuruldu» seçerseniz başvuru anı arşivi de alınır.") }}{% endif %}
+    </div>
+    <div class="grid-2">
+      {{ ui.field(form.location, attrs={"placeholder": "ör. Ankara ya da uzaktan"}) }}
+      {{ ui.field(form.applied_on, mono=True) }}
+    </div>
+    {{ ui.field(form.source_url, mono=True, attrs={"placeholder": "https://", "inputmode": "url"}) }}
+  {% endcall %}
+
+  {% call ui.card("Sonraki adım") %}
+    <div class="grid-2">
+      {{ ui.field(form.next_action) }}
+      {{ ui.field(form.next_action_on, mono=True) }}
+    </div>
+  {% endcall %}
+
+  {% call ui.card("Gönderilen belgeler", subtitle="Başvuru anı arşivi buradaki CV sürümünü ve ön yazıyı dondurur.") %}
+    <div class="grid-2">
+      {{ ui.field(form.resume_version_id) }}
+      {{ ui.field(form.cover_letter_id) }}
+    </div>
+  {% endcall %}
+
+  {% call ui.card("Ek bilgiler") %}
+    <div class="grid-2">
+      {{ ui.field(form.salary_note) }}
+      {{ ui.field(form.referrer) }}
+    </div>
+    {{ ui.field(form.notes, attrs={"rows": 6}) }}
+  {% endcall %}
+
+  {% call ui.form_actions(sticky=True) %}
+    {{ ui.button("Kaydet", type="submit", variant="primary", attrs={"data-shortcut": "save"}) }}
+    {{ ui.button("Vazgeç", href=cancel_href, variant="ghost") }}
+  {% endcall %}
+</form>
+{% endblock %}

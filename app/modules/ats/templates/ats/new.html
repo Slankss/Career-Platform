@@ -1,0 +1,43 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% block title %}Yeni ATS denetimi{% endblock %}
+{% block breadcrumb %}
+  {{ ui.breadcrumb([{"label": "CV", "href": url_for("cv.index")}, {"label": "ATS denetimi", "href": url_for("ats.index")},
+                    {"label": "Yeni denetim"}]) }}
+{% endblock %}
+{% block content %}
+{% call ui.page_header("Yeni ATS denetimi", subtitle="Sonuç birkaç saniyede hazır olur ve raporlarınıza kaydedilir.") %}{% endcall %}
+{% if not has_sources %}
+  {% call ui.empty_state("Önce bir CV gerekli", "Denetlemek için düzenleyicide bir CV oluşturun ya da elinizdeki dosyayı yükleyin.",
+                         icon="file-text", action_label="CV oluştur", action_href=url_for("cv.new")) %}
+    {{ ui.button("Dosya yükle", href=url_for("cv.uploads"), icon="upload") }}
+  {% endcall %}
+{% else %}
+<div class="grid-2">
+  {% call ui.card("CV ve ilan") %}
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+      {{ ui.field(form.source) }}
+      {% if job %}
+        {{ ui.alert(job.title ~ (" · " ~ job.company_name if job.company_name else ""), tone="info", title="Denetlenecek ilan") }}
+      {% else %}
+        {% if form.job_choice.choices|length > 1 %}{{ ui.field(form.job_choice) }}{% endif %}
+        {{ ui.field(form.job_text) }}
+      {% endif %}
+      {% call ui.form_actions() %}
+        {{ ui.button("Denetle", type="submit", variant="primary", icon="scan-search") }}
+        {{ ui.button("Vazgeç", href=url_for("ats.index"), variant="ghost") }}
+      {% endcall %}
+    </form>
+  {% endcall %}
+  {% call ui.card("Bu denetim neye bakar") %}
+    <ul class="list-rows">
+      <li><div><strong>Otomatik okunabilirlik</strong><p class="text-secondary">Metin çıkıyor mu, sütun, tablo, üstbilgi, görsel ve metin kutusu var mı, iletişim bilgisi ve tarih biçimi tutarlı mı.</p></div></li>
+      <li><div><strong>İçerik</strong><p class="text-secondary">Özet, sayısal sonuç içermeyen ya da çok uzun maddeler, deneyimler arası boşluk, açıklanmamış kısaltmalar.</p></div></li>
+      <li><div><strong>İlanla örtüşme</strong><p class="text-secondary">İlanın aradığı beceriler CV'de geçiyor mu; zorunlu ve tercih sebebi olanlar ayrı sayılır.</p></div></li>
+    </ul>
+    <p class="field-help">Sonuçta toplam puan ya da yüzde yoktur: gerçek başvuru sistemleri birbirinden farklı çalışır ve tek bir sayı yanıltıcı olur.</p>
+  {% endcall %}
+</div>
+{% endif %}
+{% endblock %}

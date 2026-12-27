@@ -1,0 +1,13 @@
+{# Şablon önizlemesi parçası: çevrilmiş konu ve metin, kime göre çevrildiği ve uyarılar. Metin kaçışla yazılır. #}
+{% import "components/ui.html" as ui %}
+<p class="outreach-preview-meta">
+  {% if preview.company %}{{ preview.company.name }}{% if preview.contact %} · <span class="mono">{{ preview.contact.email }}</span>{% endif %} için çevrildi.
+  {% else %}Örnek değerlerle çevrildi. Gerçek bir alıcıyla görmek için şirket seçin.{% endif %}
+</p>
+<p class="outreach-preview-subject"><span class="visually-hidden">Konu: </span>{{ preview.rendered.subject or "(konu boş)" }}</p>
+<pre class="outreach-preview-body">{{ preview.rendered.body or "(metin boş)" }}</pre>
+{% if preview.warnings %}
+<ul class="outreach-warnings" aria-label="Uyarılar">
+  {% for warning in preview.warnings %}<li>{{ ui.icon("triangle-alert", size="sm") }} {{ warning }}</li>{% endfor %}
+</ul>
+{% endif %}

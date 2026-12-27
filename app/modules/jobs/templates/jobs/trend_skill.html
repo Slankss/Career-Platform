@@ -1,0 +1,19 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "jobs/_macros.html" as jm with context %}
+
+{% block title %}{{ skill }} isteyen ilanlar{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/jobs.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "İlanlar", "href": url_for("jobs.index")}, {"label": "Beceri boşluğu trendi", "href": url_for("jobs.trend")}, {"label": skill}]) }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header(skill ~ " isteyen ilanlar", subtitle="Son " ~ weeks ~ " haftada hedeflerinize uyan ve bu beceriyi isteyen ilanlar") }}
+
+{% if page.total %}
+  <p class="jb-active-filters text-muted">{{ page.total|number }} ilan</p>
+  {{ jm.job_table(page, states, matches, source_label, caption=skill ~ " isteyen ilanlar") }}
+  {{ ui.pagination(page) }}
+{% else %}
+  {{ ui.empty_state("Bu beceriyi isteyen uygun ilan yok", "Beceri adı trend listesindeki yazımla aynı olmalı.", icon="search", action_label="Trende dön", action_href=url_for("jobs.trend"), action_icon="arrow-left") }}
+{% endif %}
+{% endblock %}

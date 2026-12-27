@@ -1,0 +1,16 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}{{ run.title }} · İş #{{ run.id }}{% endblock %}
+
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Arka plan işleri", "href": url_for("system.tasks")}, {"label": run.title}]) }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header(run.title, overline="İş #" ~ run.id) }}
+{{ ui.meta_list([
+    {"label": "Tür", "value": run.kind, "mono": True},
+    {"label": "Oluşturulma", "value": run.created_at|dt, "mono": True},
+    {"label": "Bitiş", "value": run.finished_at|dt if run.finished_at else "—", "mono": True},
+  ], inline=True) }}
+{{ ui.task_log(run) }}
+{% endblock %}

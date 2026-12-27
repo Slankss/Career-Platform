@@ -1,0 +1,60 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{# Başka bir kullanıcının yayınladığı şirket: yalnız kurum bilgisi, etkin adresler ve yayınlanmış notlar. #}
+
+{% block title %}{{ company.name }} · Yayınlanan şirket{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/companies.css') }}">{% endblock %}
+
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Topluluk", "href": url_for("community.index")}, {"label": company.name}]) }}{% endblock %}
+
+{% block content %}
+{% call ui.page_header(company.name, subtitle=company.city, overline="Yayınlanan şirket") %}
+  {{ ui.publish_button("company", company) }}
+{% endcall %}
+
+{{ ui.alert("Bu kayıt başka bir kullanıcı tarafından paylaşıldı ve salt-okunurdur. Kendi alanınıza kopyalarsanız kurum bilgisi ve adresler size ait yeni bir şirket olarak eklenir.", tone="info") }}
+
+<div class="grid-2">
+  {% call ui.card("Kurum bilgisi") %}
+    <dl class="meta-list">
+      <div><dt>Web sitesi</dt><dd class="mono">{% if company.website %}<a href="{{ company.website }}" target="_blank" rel="noopener noreferrer">{{ company.website }}</a>{% else %}—{% endif %}</dd></div>
+      <div><dt>Kariyer sayfası</dt><dd class="mono">{% if company.careers_url %}<a href="{{ company.careers_url }}" target="_blank" rel="noopener noreferrer">{{ company.careers_url }}</a>{% else %}—{% endif %}</dd></div>
+      <div><dt>Şehir</dt><dd>{{ company.city or "—" }}</dd></div>
+    </dl>
+    {% if company.description %}<p class="prose co-pre">{{ company.description }}</p>{% endif %}
+    {% if company.tech_stack %}
+    <h3 class="overline">Araçlar ve teknolojiler</h3>
+    <p class="cluster">{% for item in company.tech_stack %}{{ ui.chip(item, mono=True) }}{% endfor %}</p>
+    {% endif %}
+  {% endcall %}
+
+  {% call ui.card("Adresler", subtitle=contacts|length ~ " adres", flush=contacts|length > 0) %}
+    {% if contacts %}
+    <ul class="list-rows">
+      {% for contact in contacts %}
+      <li>
+        <div class="co-row-main">
+          <span class="mono">{{ contact.email }}</span>
+          {% if contact.role %}<span class="co-sub">{{ contact.role }}</span>{% endif %}
+        </div>
+        {{ ui.copy_button(text=contact.email, label="Adresi kopyala") }}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    {{ ui.empty_state("Paylaşılan adres yok", "Bu kayıtta yalnız kurum bilgisi paylaşılmış.", icon="contact", compact=True) }}
+    {% endif %}
+  {% endcall %}
+</div>
+
+{% if notes %}
+<h2 class="overline">Paylaşılan notlar</h2>
+{% for note in notes %}
+{% set note_actions %}{{ ui.publish_button("company_note", note) }}{% endset %}
+{% call ui.card(note.title, actions=note_actions, level=3) %}
+  {% if note.body %}<p class="prose co-pre">{{ note.body }}</p>{% endif %}
+  {% if note.source_url and note.source_url.lower().startswith(("http://", "https://")) %}<p class="co-sub">Kaynak: <a class="mono" href="{{ note.source_url }}" target="_blank" rel="noopener noreferrer">{{ note.source_url }}</a></p>{% endif %}
+{% endcall %}
+{% endfor %}
+{% endif %}
+{% endblock %}

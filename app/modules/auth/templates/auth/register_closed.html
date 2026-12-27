@@ -1,0 +1,19 @@
+{% extends "layouts/auth.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Kayıt yapılamıyor{% endblock %}
+
+{% block content %}
+<section class="auth-card" aria-labelledby="auth-title">
+  <p class="overline" aria-hidden="true">// kayıt kapalı</p>
+  <h1 id="auth-title">Kayıt yapılamıyor</h1>
+  {% if reason == "invite_invalid" %}
+  <p>Davet bağlantısı geçersiz ya da süresi dolmuş. Sizi davet eden kişiden yeni bir bağlantı isteyin.</p>
+  {% elif reason == "invite_required" %}
+  <p>Kayıt yalnızca davet bağlantısıyla yapılır. Bir yöneticiden davet isteyin.</p>
+  {% else %}
+  <p>Yeni kayıt şu anda kapalı.</p>
+  {% endif %}
+  <p class="auth-actions">{{ ui.button("Giriş sayfasına git", href=url_for("auth.login"), variant="primary") }}</p>
+</section>
+{% endblock %}

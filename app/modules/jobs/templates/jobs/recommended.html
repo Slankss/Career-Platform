@@ -1,0 +1,33 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "jobs/_macros.html" as jm with context %}
+
+{% block title %}Size uygun ilanlar{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/jobs.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "İlanlar", "href": url_for("jobs.index")}, {"label": "Size uygun"}]) }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header("Size uygun ilanlar", subtitle="Kariyer profilinize ve temel CV'nize göre sıralanır; her ilanda neyin eşleştiği ve neyin eksik olduğu yazılır.") }}
+
+{% set profile_href = url_for("settings.career_profile") if endpoint_exists("settings.career_profile") else none %}
+
+{% if page is none %}
+  {{ ui.empty_state("Öneri için kariyer profiliniz boş", "Hedef unvanlarınızı ve becerilerinizi girdiğinizde uygun ilanlar burada sıralanır. Hangi meslekten olursanız olun aynı şekilde çalışır.", icon="target", action_label="Kariyer profilini doldur" if profile_href else none, action_href=profile_href, action_icon="arrow-right") }}
+{% else %}
+  <div class="cluster jb-active-filters" aria-label="Öneride kullanılan bilgiler">
+    {% for title in ctx.profile.target_titles[:4] %}{{ ui.chip(title, icon="target", tone="blue") }}{% endfor %}
+    <span class="text-muted">{{ ctx.skills|length|number }} beceri karşılaştırılıyor</span>
+    {% if profile_href %}{{ ui.button("Profili düzenle", href=profile_href, variant="ghost", size="sm", icon="pencil") }}{% endif %}
+  </div>
+  {% if not ctx.has_skills %}
+    {{ ui.alert("Profilinizde ve CV'nizde beceri bulunamadı. İlanlar yalnız unvana göre seçiliyor; beceri eklerseniz eşleşme ayrıntısı görünür.", tone="warning", title="Beceri bilgisi eksik") }}
+  {% endif %}
+  {% if page.total %}
+    {{ jm.pool_note(pool_limited, pool_size) }}
+    {{ jm.job_table(page, states, matches, source_label, caption="Size uygun ilanlar", show_match=True) }}
+    {{ ui.pagination(page) }}
+  {% else %}
+    {{ ui.empty_state("Şu an hedeflerinize uyan açık ilan yok", "Yeni ilanlar geldikçe burada görünür. Bu arada tüm ilanlara göz atabilir ya da bir arama kaydedip bildirim alabilirsiniz.", icon="sparkles", action_label="Tüm ilanlara bak", action_href=url_for("jobs.index"), action_icon="arrow-right") }}
+  {% endif %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,202 @@
+/*
+  Outreach modülünün kendi düzeni. Yalnız tokens.css değişkenleri kullanılır.
+*/
+
+/* Kampanya denetim düğmeleri: yıkıcı eylemler karşı uçta durur. */
+.outreach-controls {
+  align-items: center;
+  margin-bottom: var(--sp-16);
+}
+
+.outreach-controls > form {
+  display: contents;
+}
+
+/* Duraklama nedeni ve satır içi ikincil açıklama. */
+.outreach-reason {
+  margin: var(--sp-4) var(--sp-0) var(--sp-0);
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  overflow-wrap: anywhere;
+}
+
+.outreach-note {
+  color: var(--text-secondary);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  overflow-wrap: anywhere;
+}
+
+.outreach-sub {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  overflow-wrap: anywhere;
+}
+
+/* İki sütunlu form ızgarası; dar ekranda tek sütuna iner. */
+.outreach-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--dialog-w-sm)), 1fr));
+  gap: var(--sp-0) var(--sp-16);
+}
+
+/* Alıcı planı: kaç adrese gidecek, kimler neden dışarıda. */
+.outreach-plan {
+  margin-top: var(--sp-16);
+  padding: var(--sp-12) var(--sp-16);
+  border: var(--bw) dashed var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-2);
+}
+
+.outreach-plan-total {
+  margin: var(--sp-0) var(--sp-0) var(--sp-8);
+}
+
+.outreach-excluded,
+.outreach-sample ol,
+.outreach-list {
+  display: grid;
+  gap: var(--sp-4);
+  margin: var(--sp-0) var(--sp-0) var(--sp-8);
+  padding: var(--sp-0);
+  list-style: none;
+}
+
+.outreach-sample summary {
+  cursor: pointer;
+  color: var(--text-secondary);
+}
+
+.outreach-sample ol {
+  margin-top: var(--sp-8);
+}
+
+/* Günlük kota satırı. */
+.outreach-quota {
+  margin-top: var(--sp-12);
+}
+
+.outreach-quota-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-8);
+  margin: var(--sp-0) var(--sp-0) var(--sp-4);
+  overflow-wrap: anywhere;
+}
+
+/* Şablon düzenleyici: solda metin, sağda canlı önizleme. */
+.outreach-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--sp-16);
+  align-items: start;
+}
+
+.outreach-preview {
+  padding: var(--sp-12) var(--sp-16);
+  border: var(--bw) solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-1);
+}
+
+/* Önizleme altındaki "giriş cümlesi öner" satırı. */
+.outreach-opening {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-8);
+  margin: var(--sp-12) var(--sp-0);
+}
+
+.outreach-preview-subject {
+  margin: var(--sp-0) var(--sp-0) var(--sp-12);
+  padding-bottom: var(--sp-8);
+  border-bottom: var(--bw) solid var(--border-subtle);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.outreach-preview-body {
+  margin: var(--sp-0);
+  font-family: var(--font-sans);
+  font-size: var(--fs-long);
+  line-height: var(--lh-long);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.outreach-preview-meta {
+  margin: var(--sp-0) var(--sp-0) var(--sp-8);
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+}
+
+.outreach-warnings {
+  display: grid;
+  gap: var(--sp-4);
+  margin: var(--sp-12) var(--sp-0) var(--sp-0);
+  padding: var(--sp-0);
+  list-style: none;
+  color: var(--warning);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+}
+
+/* Ek seçimi ve ek listesi satırları. */
+.outreach-attachment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-8);
+  min-width: 0;
+}
+
+.outreach-attachment .mono {
+  overflow-wrap: anywhere;
+}
+
+.outreach-inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--sp-12);
+}
+
+.outreach-inline-form .field {
+  flex: 1 1 var(--filter-min-w);
+  margin-bottom: var(--sp-0);
+}
+
+.outreach-inline-form .form-select,
+.outreach-inline-form .form-control {
+  max-width: 100%;
+}
+
+.outreach-help {
+  color: var(--text-secondary);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+}
+
+.outreach-help ol {
+  margin: var(--sp-8) var(--sp-0) var(--sp-0);
+  padding-left: var(--sp-20);
+}
+
+@media (max-width: 991.98px) {
+  .outreach-editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767.98px) {
+  .outreach-controls .btn {
+    flex: 1 1 auto;
+  }
+}

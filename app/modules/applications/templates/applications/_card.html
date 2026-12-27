@@ -1,0 +1,57 @@
+{# Pano kartı. Değişkenler: application, targets (izinli hedef aşamaları veren işlev), now, board_url (isteğe bağlı).
+   Kart sürüklenebilir; her kartta klavye ve dokunmatik için aynı işi yapan "Taşı" menüsü vardır. #}
+{% import "components/ui.html" as ui %}
+{% set allowed = targets(application.stage) %}
+{% set back = board_url or url_for("applications.index") %}
+{% set move_url = url_for("applications.move", id=application.id) %}
+{% set move_form = "move-form-" ~ application.id %}
+{% set overdue = application.next_action_at and application.next_action_at < now %}
+<li class="board-card" id="card-{{ application.id }}" data-card data-row
+    data-stage="{{ application.stage.value }}"
+    data-allowed="{{ allowed|map(attribute="value")|join(",") }}"
+    data-move-url="{{ move_url }}"
+    data-card-url="{{ url_for("applications.card", id=application.id) }}"
+    data-title="{{ application.title }}">
+  <div class="board-card-head">
+    <span class="board-grip" aria-hidden="true">{{ ui.icon("grip-vertical", size="sm") }}</span>
+    <a class="board-card-title" href="{{ url_for("applications.detail", id=application.id) }}">{{ application.title }}</a>
+    {% call ui.dropdown("Taşı ve diğer eylemler: " ~ application.title, icon="ellipsis", icon_only=True, size="sm", class_="board-card-menu") %}
+      {# Kart başına tek taşıma formu: hedef aşamayı gönderen düğmenin `name="stage"` değeri taşır.
+         (Her hedef için ayrı form ve CSRF alanı pano sayfasını yüzlerce karta gelince megabaytlara çıkarıyordu.) #}
+      <li><h6 class="dropdown-header">Taşı</h6>
+        {% if allowed %}
+        <form id="{{ move_form }}" method="post" action="{{ move_url }}" data-move-form hidden>
+          {{ ui.csrf() }}
+          <input type="hidden" name="next" value="{{ back }}">
+        </form>
+        {% endif %}
+      </li>
+      {% for stage in allowed %}
+      <li><button type="submit" form="{{ move_form }}" name="stage" value="{{ stage.value }}" class="dropdown-item"><span>{{ status_meta("application_stage", stage).label }}</span></button></li>
+      {% endfor %}
+      <li><hr class="dropdown-divider"></li>
+      <li><a class="dropdown-item" href="{{ url_for("applications.edit", id=application.id) }}" data-shortcut-row="e">{{ ui.icon("pencil") }}<span>Düzenle</span></a></li>
+      {% if endpoint_exists("reminders.new") %}
+      <li><a class="dropdown-item" href="{{ url_for("reminders.new", application_id=application.id, next=back) }}">{{ ui.icon("bell") }}<span>Hatırlatma ekle</span></a></li>
+      {% endif %}
+      <li>
+        <form method="post" action="{{ url_for("applications.archive_one", id=application.id) }}">
+          {{ ui.csrf() }}
+          <input type="hidden" name="next" value="{{ back }}">
+          <button type="submit" class="dropdown-item">{{ ui.icon("archive") }}<span>Arşive taşı</span></button>
+        </form>
+      </li>
+    {% endcall %}
+  </div>
+  {% if application.company_label %}<p class="board-card-company">{{ application.company_label }}</p>{% endif %}
+  <p class="board-card-meta">
+    <span class="visually-hidden">Son hareket: </span>{{ ui.time(application.stage_changed_at) }}
+    {% if application.channel.value != "other" %}<span class="board-card-channel">{{ status_meta("channel", application.channel).label }}</span>{% endif %}
+  </p>
+  {% if application.next_action or application.next_action_at %}
+  <p class="board-card-next{% if overdue %} is-overdue{% endif %}">
+    {{ ui.icon("triangle-alert" if overdue else "corner-down-right", size="sm") }}
+    <span>{% if overdue %}<span class="visually-hidden">Gecikti: </span>{% endif %}{{ application.next_action or "Sonraki adım" }}{% if application.next_action_at %} · <span class="mono">{{ application.next_action_at|dt("date") }}</span>{% endif %}</span>
+  </p>
+  {% endif %}
+</li>

@@ -1,0 +1,18 @@
+# Tasarım alan bilgisi havuzu (başlangıç).
+
+@ process | Tasarım süreci | technical | UX tasarımı, UI tasarımı, Kullanıcı araştırması, Kullanılabilirlik testi, Wireframe, Prototipleme, Etkileşim tasarımı, Bilgi mimarisi, Figma
+Portföyünüzden bir işi, problemden sonuca kadar anlatır mısınız? || Could you walk me through one piece from your portfolio, from problem to outcome? || Problem, kısıtlar, sizin rolünüz, denenen seçenekler, karar gerekçesi, ölçülen sonuç.
+Tasarım sürecinize nasıl başlarsınız? || How do you start your design process?
+Kullanıcı araştırmasını nasıl planlar ve bulguları tasarıma nasıl taşırsınız? || How do you plan user research and carry the findings into design?
+Bir kullanılabilirlik testinde ne ölçersiniz? || What do you measure in a usability test?
+Tasarım kararınıza itiraz edildiğinde nasıl savunur ya da değiştirirsiniz? || How do you defend or change a design decision when it is challenged?
+Kısıtlı zamanda araştırma yapamadığınızda nasıl ilerlersiniz? || How do you proceed when there is no time for research?
+[ms] Bir tasarımın başarılı olup olmadığını nasıl anlarsınız? || How do you know whether a design succeeded?
+
+@ craft | Görsel tasarım ve sistemler | technical | Tasarım sistemi, Grafik tasarım, Tipografi, Marka kimliği, İllüstrasyon, Hareketli grafik, Adobe Photoshop, Adobe Illustrator, Adobe InDesign, Sketch
+Tipografi ve hiyerarşiyi bir sayfada nasıl kurarsınız? || How do you establish typography and hierarchy on a page?
+Erişilebilirliği tasarımın neresinde ele alırsınız? || Where in your design work do you address accessibility?
+Bir tasarım sistemine nasıl katkı verdiniz ya da sıfırdan nasıl kurarsınız? || How have you contributed to a design system, or how would you build one from scratch?
+Marka kimliği çalışmasında izlediğiniz adımlar nelerdir? || What steps do you follow in a brand identity project?
+Baskıya ya da uygulamaya teslim ederken nelere dikkat edersiniz? || What do you pay attention to when handing work over for print or build?
+[ms] Uygulayan ekiple (geliştirme, baskı, üretim) nasıl çalışırsınız? || How do you work with the team that implements your design?

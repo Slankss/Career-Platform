@@ -1,0 +1,1007 @@
+{#
+  Ortak arayüz makroları ("Workbench" bileşen kitaplığı). Sayfalar doğrudan HTML yazmak yerine bunları kullanır:
+
+      {% import "components/ui.html" as ui %}
+
+  Her makronun üstünde kullanım örneği vardır; tamamı canlı olarak /system/styleguide sayfasında görülür ve
+  parametre listesi docs/DEVELOPING.md bölüm 6'dadır. Kurallar:
+
+  - Renk seçilmez: durumlar `status_chip` (STATUS_META), tonlar "blue|cyan|green|yellow|orange|red|purple|gray".
+  - Satır içi betik ve olay özniteliği yoktur; davranış `data-*` öznitelikleriyle `static/js/app.js`'e bağlanır.
+  - Gövde alan makrolar `{% call ui.x(...) %}...{% endcall %}` ile çağrılır; ikinci bir bölge (başlık eylemleri,
+    alt bilgi) gerekiyorsa `{% set parca %}...{% endset %}` ile hazırlanıp parametre olarak verilir.
+  - Sözlük (dict) öğelerinde `items`, `values`, `keys`, `get` gibi adlar anahtar olarak kullanılmaz.
+#}
+
+{# ------------------------------------------------------------------------------------------------
+   İkon, düğme
+   ------------------------------------------------------------------------------------------------ #}
+
+{# {{ ui.icon("send") }}  ·  {{ ui.icon("triangle-alert", label="Uyarı", size="lg") }}
+   Sprite ikonu (adlar: docs/DEVELOPING.md 6.4). `label` verilirse ekran okuyucuya okunur, yoksa süs sayılır.
+   size: sm | lg | xl | 2xl. #}
+{% macro icon(name, label=None, class_="", size=None) -%}
+<svg class="icon{% if size %} icon-{{ size }}{% endif %}{% if class_ %} {{ class_ }}{% endif %}" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"{% if label %} role="img" aria-label="{{ label }}"{% else %} aria-hidden="true"{% endif %}><use href="{{ url_for('static', filename='icons/sprite.svg') }}#{{ name }}"></use></svg>
+{%- endmacro %}
+
+{# `icon` adında parametresi olan makrolar (button, stat, chip ...) ikon çizmek için bunu kullanır; parametre makroyu gölgeler. #}
+{% macro _icon(name, class_="", size=None, label=None) -%}{{ icon(name, label=label, class_=class_, size=size) }}{%- endmacro %}
+
+{# {{ ui.button("Kaydet", type="submit", variant="primary") }}
+   {{ ui.button("Şirket ekle", href=url_for("companies.new"), variant="primary", icon="plus", attrs={"data-shortcut": "n"}) }}
+   {{ ui.button("Sil", variant="danger", icon="trash-2", attrs={"data-confirm": "3 kayıt silinecek."}) }}
+   {{ ui.button("Düzenle", icon="pencil", icon_only=True, variant="ghost") }}
+   `href` varsa <a>, yoksa <button>. variant: primary | secondary | ghost | danger. size: sm | lg.
+   `loading=True` genişliği sabit tutan bekleme durumudur (aria-busy); form gönderiminde app.js kendisi uygular.
+   `icon_only=True` etiketi yalnız ekran okuyucuya ve ipucuna verir. Dolu tehlike düğmesi: class_="btn-solid". #}
+{% macro button(label, href=None, variant="secondary", icon=None, type="button", size=None, disabled=False, attrs={}, loading=False, icon_only=False, icon_end=None, class_="") -%}
+{% set classes = "btn btn-" ~ variant ~ (" btn-" ~ size if size else "") ~ (" btn-icon" if icon_only else "") ~ (" is-loading" if loading else "") ~ (" " ~ class_ if class_ else "") %}
+{% set extra = {} %}
+{% if icon_only %}{% set _ = extra.update({"aria-label": label, "title": label}) %}{% endif %}
+{% if loading %}{% set _ = extra.update({"aria-busy": "true"}) %}{% endif %}
+{% set _ = extra.update(attrs) %}
+{% if href and not disabled -%}
+<a class="{{ classes }}" href="{{ href }}"{{ extra|xmlattr }}>{% if icon %}{{ _icon(icon) }}{% endif %}{% if not icon_only %}<span class="btn-label">{{ label }}</span>{% endif %}{% if icon_end %}{{ _icon(icon_end) }}{% endif %}</a>
+{%- else -%}
+<button class="{{ classes }}" type="{{ type }}"{% if disabled or loading %} disabled{% endif %}{{ extra|xmlattr }}>{% if icon %}{{ _icon(icon) }}{% endif %}{% if not icon_only %}<span class="btn-label">{{ label }}</span>{% endif %}{% if icon_end %}{{ _icon(icon_end) }}{% endif %}</button>
+{%- endif %}
+{%- endmacro %}
+
+{# {{ ui.copy_button(text=invite_url) }}  ·  {{ ui.copy_button(target="#smtp-host", label="Adresi kopyala") }}
+   Panoya kopyalar; sonuç bildirimle duyurulur. `text` doğrudan değer, `target` içeriği kopyalanacak öğenin seçicisidir. #}
+{% macro copy_button(text=None, target=None, label="Kopyala", icon_only=True, variant="ghost", size="sm") -%}
+{% set data = {"data-copy": text} if text is not none else {"data-copy-target": target} %}
+{{ button(label, variant=variant, size=size, icon="copy", icon_only=icon_only, attrs=data) }}
+{%- endmacro %}
+
+{# ------------------------------------------------------------------------------------------------
+   Çipler
+   ------------------------------------------------------------------------------------------------ #}
+
+{# {{ ui.status_chip("application_stage", application.stage) }}  ·  {{ ui.status_chip("message", "failed", label="Başarısız: posta kutusu dolu") }}
+   Durum çipi: renk + ikon + Türkçe etiket `core.enums.STATUS_META`'dan gelir (şablon renk seçmez).
+   Biçim ipucu da buradadır: bekleyen durumlar kesik çerçeveli, başlangıç durumları içi boş, olumlu sonuç kalın. #}
+{% macro status_chip(kind, value, label=None, class_="") -%}
+{% set meta = status_meta(kind, value) %}
+{% set key = kind ~ ":" ~ value %}
+{% set shape = "" %}
+{% if key in ("application_stage:saved", "application_stage:withdrawn", "visibility:private", "verify:unknown", "workplace:unknown", "job:closed", "message:disabled", "message:skipped", "tr_eligible:unknown", "campaign:draft", "campaign:stopped") %}{% set shape = " chip-outline" %}
+{% elif key in ("application_stage:no_response", "message:queued", "task:queued", "interview_outcome:pending", "campaign:scheduled", "campaign:paused") %}{% set shape = " chip-dashed" %}
+{% elif key in ("application_stage:offer", "application_stage:accepted", "interview_outcome:passed") %}{% set shape = " chip-strong" %}
+{% endif %}
+<span class="chip chip-{{ meta.color }}{{ shape }}{% if class_ %} {{ class_ }}{% endif %}" data-status="{{ value }}">{% if meta.icon %}{{ icon(meta.icon, size="sm") }}{% endif %}<span>{{ label or meta.label }}</span></span>
+{%- endmacro %}
+
+{# {{ ui.chip("Uzaktan", tone="green", icon="globe") }}  ·  {{ ui.chip("Başvuruldu", href="?stage=applied", count=18, active=True) }}
+   Genel çip. `href` verilirse süzgeç bağlantısıdır (`active` -> aria-current). tone: blue|cyan|green|yellow|orange|red|purple|gray.
+   `mono=True` veri çipidir (kimlik, anahtar sözcük). #}
+{% macro chip(label, tone="gray", icon=None, href=None, count=None, active=False, mono=False, class_="", attrs={}) -%}
+{% set classes = "chip chip-syn-" ~ tone ~ (" chip-mono" if mono else "") ~ (" chip-link" if href else "") ~ (" is-active" if active else "") ~ (" " ~ class_ if class_ else "") %}
+{% if href -%}
+<a class="{{ classes }}" href="{{ href }}"{% if active %} aria-current="true"{% endif %}{{ attrs|xmlattr }}>{% if icon %}{{ _icon(icon, size="sm") }}{% endif %}<span>{{ label }}</span>{% if count is not none %}<span class="chip-count">{{ count|number }}</span>{% endif %}</a>
+{%- else -%}
+<span class="{{ classes }}"{{ attrs|xmlattr }}>{% if icon %}{{ _icon(icon, size="sm") }}{% endif %}<span>{{ label }}</span>{% if count is not none %}<span class="chip-count">{{ count|number }}</span>{% endif %}</span>
+{%- endif %}
+{%- endmacro %}
+
+{# {{ ui.tag("Öncelikli", tone="orange") }}  ·  {{ ui.tag(tag.name, tone=tag.color, href=url_for("companies.index", tag=tag.id)) }}
+   Kullanıcının verdiği etiket: renkli nokta + metin (renk tek başına anlam taşımaz). #}
+{% macro tag(label, tone="gray", href=None) -%}
+{% if href -%}
+<a class="chip chip-tag chip-link chip-syn-{{ tone }}" href="{{ href }}"><span class="chip-dot" aria-hidden="true"></span><span>{{ label }}</span></a>
+{%- else -%}
+<span class="chip chip-tag chip-syn-{{ tone }}"><span class="chip-dot" aria-hidden="true"></span><span>{{ label }}</span></span>
+{%- endif %}
+{%- endmacro %}
+
+{# {{ ui.skill_chip("SIEM") }}  ·  {{ ui.skill_chip("Bordro", state="missing") }}  ·  {{ ui.skill_chip("Triyaj", state="match") }}
+   Beceri / anahtar sözcük çipi (eş aralıklı). state: match (+) | missing (−) | partial (~); durum ekran okuyucuya da okunur. #}
+{% macro skill_chip(name, state=None, href=None, title=None) -%}
+{% set marks = {"match": "+", "missing": "−", "partial": "~"} %}
+{% set labels = {"match": "eşleşti", "missing": "eksik", "partial": "kısmi"} %}
+{% set classes = "skill-chip" ~ (" skill-" ~ state if state else "") %}
+{% set inner %}{% if state %}<span class="skill-mark" aria-hidden="true">{{ marks.get(state, "") }}</span>{% endif %}<span>{{ name }}</span>{% if state %}<span class="visually-hidden"> ({{ labels.get(state, state) }})</span>{% endif %}{% endset %}
+{% if href -%}
+<a class="{{ classes }}" href="{{ href }}"{% if title %} title="{{ title }}"{% endif %}>{{ inner }}</a>
+{%- else -%}
+<span class="{{ classes }}"{% if title %} title="{{ title }}"{% endif %}>{{ inner }}</span>
+{%- endif %}
+{%- endmacro %}
+
+{# {{ ui.chip_group([{"label": "Tümü", "href": "?", "count": 33, "active": True}, {"label": "Mülakat", "href": "?stage=interview", "count": 3}], label="Aşama") }}
+   Süzgeç çipleri / mobil aşama segmenti. Dar ekranda yatay kaydırılır. Öğe: {"label", "href", "count", "active", "icon", "tone"}. #}
+{% macro chip_group(chips, label="Süzgeçler") -%}
+<ul class="chip-group" aria-label="{{ label }}">
+  {% for item in chips %}
+  <li>{{ chip(item.label, tone=item.tone or "gray", icon=item.icon, href=item.href, count=(item.count if item.count is defined else none), active=item.active) }}</li>
+  {% endfor %}
+</ul>
+{%- endmacro %}
+
+{# ------------------------------------------------------------------------------------------------
+   Formlar
+   ------------------------------------------------------------------------------------------------ #}
+
+{# <form method="post">{{ ui.csrf() }} ... </form>   (FlaskForm kullanılıyorsa `form.hidden_tag()` yeterlidir) #}
+{% macro csrf() -%}
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{# {{ ui.field(form.name) }}
+   {{ ui.field(form.email, help="Boş bırakabilirsiniz.", mono=True) }}
+   {{ ui.field(form.notes, attrs={"rows": 6}) }}
+   {{ ui.field(form.notify, switch=True) }}
+   WTForms alanı: etiket (for=) + denetim + yardım + hata. Yardım ve hata `aria-describedby` ile bağlanır, hatalı alanda
+   `aria-invalid` bulunur, zorunlu alan etikette "(zorunlu)" metniyle belirtilir. Desteklenen türler: metin, e-posta,
+   sayı, tarih, select, çoklu select, textarea, onay kutusu, anahtar (`switch=True`), radyo grubu, dosya, parola
+   (göster/gizle düğmesiyle; `reveal=False` kapatır). `mono=True` veri alanları içindir (e-posta, URL, kimlik). #}
+{% macro field(field, help=None, attrs={}, label=None, switch=False, mono=False, reveal=True, hide_label=False, class_="") -%}
+{% set help_text = help or field.description %}
+{% set described = [] %}
+{% if help_text %}{% set _ = described.append(field.id ~ "-help") %}{% endif %}
+{% if field.errors %}{% set _ = described.append(field.id ~ "-error") %}{% endif %}
+{% set control = {} %}
+{% if described %}{% set _ = control.update({"aria-describedby": described|join(" ")}) %}{% endif %}
+{% if field.errors %}{% set _ = control.update({"aria-invalid": "true"}) %}{% endif %}
+{% if field.flags.required %}{% set _ = control.update({"required": True}) %}{% endif %}
+{% set _ = control.update(attrs) %}
+{% set label_text = label or field.label.text %}
+{% set wrap = "field" ~ (" has-error" if field.errors else "") ~ (" " ~ class_ if class_ else "") %}
+{% if field.type in ("HiddenField", "CSRFTokenField") -%}
+{{ field() }}
+{%- elif field.type == "BooleanField" -%}
+<div class="{{ wrap }} field-check form-check{% if switch %} form-switch{% endif %}">
+  {% if switch %}{% set _ = control.update({"role": "switch"}) %}{% endif %}
+  {{ field(class_="form-check-input", **control) }}
+  <label class="form-check-label" for="{{ field.id }}">{{ label_text }}</label>
+  {% if help_text %}<p class="field-help" id="{{ field.id }}-help">{{ help_text }}</p>{% endif %}
+  {% if field.errors %}<p class="field-error" id="{{ field.id }}-error" role="alert">{{ _icon("circle-alert", size="sm") }}<span>{{ field.errors|join(" ") }}</span></p>{% endif %}
+</div>
+{%- elif field.type == "RadioField" -%}
+<fieldset class="{{ wrap }} field-group"{% if described %} aria-describedby="{{ described|join(" ") }}"{% endif %}>
+  <legend class="field-label">{{ label_text }}{% if field.flags.required %} <span class="field-required">(zorunlu)</span>{% endif %}</legend>
+  {% for option in field %}
+  <div class="form-check">{{ option(class_="form-check-input") }}<label class="form-check-label" for="{{ option.id }}">{{ option.label.text }}</label></div>
+  {% endfor %}
+  {% if help_text %}<p class="field-help" id="{{ field.id }}-help">{{ help_text }}</p>{% endif %}
+  {% if field.errors %}<p class="field-error" id="{{ field.id }}-error" role="alert">{{ _icon("circle-alert", size="sm") }}<span>{{ field.errors|join(" ") }}</span></p>{% endif %}
+</fieldset>
+{%- else -%}
+<div class="{{ wrap }}">
+  <label class="field-label{% if hide_label %} visually-hidden{% endif %}" for="{{ field.id }}">{{ label_text }}{% if field.flags.required %} <span class="field-required">(zorunlu)</span>{% endif %}</label>
+  {% set control_class = ("form-select" if field.type in ("SelectField", "SelectMultipleField") else "form-control") ~ (" mono" if mono else "") %}
+  {% if field.type == "PasswordField" and reveal %}
+  <div class="input-group password-field">
+    {{ field(class_=control_class, **control) }}
+    <button type="button" class="btn btn-secondary btn-icon" data-password-toggle aria-controls="{{ field.id }}" aria-pressed="false" aria-label="Parolayı göster" title="Parolayı göster">{{ _icon("eye") }}</button>
+  </div>
+  {% else %}
+  {{ field(class_=control_class, **control) }}
+  {% endif %}
+  {% if help_text %}<p class="field-help" id="{{ field.id }}-help">{{ help_text }}</p>{% endif %}
+  {% if field.errors %}<p class="field-error" id="{{ field.id }}-error" role="alert">{{ _icon("circle-alert", size="sm") }}<span>{{ field.errors|join(" ") }}</span></p>{% endif %}
+</div>
+{%- endif %}
+{%- endmacro %}
+
+{# {% call ui.form_actions() %}
+     {{ ui.button("Kaydet", type="submit", variant="primary") }}
+     {{ ui.button("Vazgeç", href=url_for("companies.index"), variant="ghost") }}
+     {{ ui.spacer() }}
+     {{ ui.button("Sil", variant="danger", icon="trash-2", attrs={"data-confirm": "Şirket ve 4 kişisi silinecek."}) }}
+   {% endcall %}
+   Form eylem satırı: birincil eylem başta; yıkıcı eylem `ui.spacer()` ile karşı uca ayrılır.
+   `sticky=True` uzun formlarda satırı alta yapıştırır. #}
+{% macro form_actions(sticky=False, class_="") -%}
+<div class="form-actions{% if sticky %} form-actions-sticky{% endif %}{% if class_ %} {{ class_ }}{% endif %}">{{ caller() if caller else "" }}</div>
+{%- endmacro %}
+
+{# Esnek satırda sonraki öğeleri karşı uca iter (ör. yıkıcı düğmeyi birincil eylemden ayırmak için). #}
+{% macro spacer() -%}<span class="spacer" aria-hidden="true"></span>{%- endmacro %}
+
+{# ------------------------------------------------------------------------------------------------
+   Sayfa iskeleti: başlık, kart, sayı kutusu, boş durum, uyarı
+   ------------------------------------------------------------------------------------------------ #}
+
+{# {% call ui.page_header("Şirketler", subtitle="Takip ettiğiniz kurumlar", overline="Keşif") %}
+     {{ ui.button("Şirket ekle", href=url_for("companies.new"), variant="primary", icon="plus") }}
+   {% endcall %}
+   Sayfanın <h1> başlığı. Gövde (isteğe bağlı) başlığın sağındaki eylemler ya da çiplerdir. #}
+{% macro page_header(title, subtitle=None, overline=None) -%}
+<header class="page-head">
+  <div class="page-head-text">
+    {% if overline %}<p class="overline">{{ overline }}</p>{% endif %}
+    <h1 class="page-title">{{ title }}</h1>
+    {% if subtitle %}<p class="page-subtitle">{{ subtitle }}</p>{% endif %}
+  </div>
+  {% if caller %}<div class="page-head-actions">{{ caller() }}</div>{% endif %}
+</header>
+{%- endmacro %}
+
+{# {{ ui.breadcrumb([{"label": "Şirketler", "href": url_for("companies.index")}, {"label": company.name}]) }}
+   `breadcrumb` bloğunun içeriği; son öğe geçerli sayfadır. #}
+{% macro breadcrumb(crumbs) -%}
+<ol class="crumbs">
+  {% for crumb in crumbs %}
+  <li>{% if crumb.href and not loop.last %}<a href="{{ crumb.href }}">{{ crumb.label }}</a>{% else %}<span{% if loop.last %} aria-current="page"{% endif %}>{{ crumb.label }}</span>{% endif %}</li>
+  {% endfor %}
+</ol>
+{%- endmacro %}
+
+{# {% call ui.card("Son başvurular", subtitle="Bu hafta") %}...{% endcall %}
+   {% set eylemler %}{{ ui.button("Tümü", href="...", variant="ghost", size="sm") }}{% endset %}
+   {% call ui.card("Sıradaki adımlar", actions=eylemler, flush=True) %}<ul class="list-rows">...</ul>{% endcall %}
+   Bölüm kartı. `actions` başlığın sağına yerleşir; `flush=True` gövde boşluğunu kaldırır (tablo ve liste için);
+   `overline=True` başlığı eş aralıklı üst etiket biçiminde gösterir; `level` başlık düzeyidir (2-4). #}
+{% macro card(title=None, subtitle=None, id=None, class_="", actions=None, flush=False, overline=False, level=2) -%}
+<section class="card{% if flush %} card-flush{% endif %}{% if class_ %} {{ class_ }}{% endif %}"{% if id %} id="{{ id }}"{% endif %}>
+  {% if title %}
+  <header class="card-header">
+    <div class="card-heading">
+      <h{{ level }} class="card-title{% if overline %} overline{% endif %}">{{ title }}</h{{ level }}>
+      {% if subtitle %}<p class="card-subtitle">{{ subtitle }}</p>{% endif %}
+    </div>
+    {% if actions %}<div class="card-actions">{{ actions }}</div>{% endif %}
+  </header>
+  {% endif %}
+  <div class="card-body">{{ caller() if caller else "" }}</div>
+</section>
+{%- endmacro %}
+
+{# {{ ui.stat("Aktif başvuru", 18, hint="3 mülakat planlı", icon="kanban", href=url_for("applications.index")) }}
+   {{ ui.stat("Yanıt oranı", 0.12|percent, hint="geçen aya göre", trend="up", tone="green") }}
+   Gösterge kutusu: üst etiket + eş aralıklı büyük sayı + açıklama. trend: up | down (ikon ve metinle gösterilir). #}
+{% macro stat(label, value, hint=None, icon=None, tone=None, href=None, trend=None) -%}
+<div class="stat{% if tone %} stat-{{ tone }}{% endif %}">
+  <p class="stat-label overline">{% if icon %}{{ _icon(icon, size="sm") }}{% endif %}<span>{{ label }}</span></p>
+  <p class="stat-value">{% if href %}<a href="{{ href }}">{{ value }}</a>{% else %}{{ value }}{% endif %}</p>
+  {% if hint or trend %}<p class="stat-hint">{% if trend == "up" %}{{ _icon("trending-up", label="Artış", size="sm") }} {% elif trend == "down" %}{{ _icon("trending-down", label="Azalış", size="sm") }} {% endif %}{{ hint or "" }}</p>{% endif %}
+</div>
+{%- endmacro %}
+
+{# {{ ui.empty_state("Henüz şirket yok", "İlk şirketinizi ekleyin ya da bir dosyadan içe aktarın.", icon="building-2",
+                      action_label="Şirket ekle", action_href=url_for("companies.new")) }}
+   Boş durum: tek satır eş aralıklı başlık + bir cümle + birincil eylem. Gövde verilirse eylemin yanına eklenir. #}
+{% macro empty_state(title, message=None, icon=None, action_label=None, action_href=None, action_icon="plus", compact=False) -%}
+<div class="empty-state{% if compact %} empty-state-compact{% endif %}">
+  {% if icon %}{{ _icon(icon, size="xl", class_="empty-icon") }}{% endif %}
+  <h2 class="empty-title"><span class="empty-slashes" aria-hidden="true">// </span>{{ title }}</h2>
+  {% if message %}<p class="empty-message">{{ message }}</p>{% endif %}
+  {% if (action_label and action_href) or caller %}
+  <div class="empty-actions">
+    {% if action_label and action_href %}{{ button(action_label, href=action_href, variant="primary", icon=action_icon) }}{% endif %}
+    {{ caller() if caller else "" }}
+  </div>
+  {% endif %}
+</div>
+{%- endmacro %}
+
+{# {{ ui.alert("Posta hesabı doğrulanmadı; gönderim başlatılamaz.", tone="warning", title="Bağlantı eksik") }}
+   {% call ui.alert(tone="info") %}Kayıt yalnız size görünür. <a href="...">Yayınla</a>{% endcall %}
+   Sayfa içi bilgi kutusu. tone: info | success | warning | danger. Yeni beliren hata için role="alert" verin. #}
+{% macro alert(message=None, tone="info", title=None, icon=None, role=None, class_="") -%}
+{% set icons = {"info": "info", "success": "circle-check", "warning": "triangle-alert", "danger": "circle-x"} %}
+<div class="callout callout-{{ tone }}{% if class_ %} {{ class_ }}{% endif %}"{% if role %} role="{{ role }}"{% endif %}>
+  {{ _icon(icon or icons.get(tone, "info"), class_="callout-icon") }}
+  <div class="callout-body">
+    {% if title %}<p class="callout-title">{{ title }}</p>{% endif %}
+    {% if message %}<p>{{ message }}</p>{% endif %}
+    {{ caller() if caller else "" }}
+  </div>
+</div>
+{%- endmacro %}
+
+{# {{ ui.avatar(current_user.label) }}  ·  {{ ui.avatar("Şule Işık", size="lg") }}
+   Baş harfli avatar (Türkçe büyük harf kuralıyla). size: sm | lg. #}
+{% macro avatar(name, size=None, label=None) -%}
+<span class="avatar{% if size %} avatar-{{ size }}{% endif %}" role="img" aria-label="{{ label or name }}" title="{{ label or name }}">{{ name|initials }}</span>
+{%- endmacro %}
+
+{# {{ ui.time(application.applied_at) }}  ·  {{ ui.time(run.created_at, mode="datetime") }}
+   <time> öğesi. mode: relative ("3 gün önce"; kendiliğinden güncellenir, ipucunda tam tarih) | datetime | date | time. #}
+{% macro time(value, mode="relative", class_="") -%}
+{% if value -%}
+<time class="mono{% if class_ %} {{ class_ }}{% endif %}" datetime="{{ value|dt_iso }}"{% if mode == "relative" %} title="{{ value|dt }}" data-reltime{% endif %}>{{ value|reltime if mode == "relative" else value|dt(mode) }}</time>
+{%- else -%}
+<span class="text-muted">—</span>
+{%- endif %}
+{%- endmacro %}
+
+{# {{ ui.kbd("g p") }}  ->  <kbd>g</kbd> <kbd>p</kbd> #}
+{% macro kbd(keys) -%}
+<span class="kbd-seq">{% for key in keys.split() %}<kbd>{{ key }}</kbd>{% if not loop.last %} {% endif %}{% endfor %}</span>
+{%- endmacro %}
+
+{# {{ ui.skeleton(lines=4) }}   Yükleme iskeleti; kapsayıcıya `aria-busy="true"` verin. #}
+{% macro skeleton(lines=3) -%}
+<div class="skeleton" aria-hidden="true">{% for _ in range(lines) %}<span class="skeleton-line"></span>{% endfor %}</div>
+{%- endmacro %}
+
+{# ------------------------------------------------------------------------------------------------
+   Sekmeler, tablo, sayfalama, süzgeç, toplu eylem
+   ------------------------------------------------------------------------------------------------ #}
+
+{# {{ ui.tabs([{"key": "overview", "label": "Özet", "href": url_for("jobs.detail", id=job.id)},
+               {"key": "ats", "label": "ATS denetimi", "href": url_for("ats.new", job_id=job.id), "count": 3, "dirty": True}],
+              active="overview", label="İlan bölümleri") }}
+   Editör sekmesi görünümünde gezinme; sekmeler gerçek bağlantıdır (geri tuşu ve paylaşılabilir adres çalışır).
+   Öğe: {"key", "label", "href", "count", "icon", "dirty"}; `dirty` kaydedilmemiş değişikliği nokta + metinle gösterir.
+   Sayfanın `tabs` bloğuna konursa yol satırının altında sabit durur. #}
+{% macro tabs(tab_items, active=None, label="Sekmeler") -%}
+<nav class="tabs" aria-label="{{ label }}">
+  <ul>
+    {% for item in tab_items %}
+    <li><a href="{{ item.href }}"{% if item.key == active %} aria-current="page"{% endif %}>{% if item.icon %}{{ _icon(item.icon, size="sm") }}{% endif %}<span>{{ item.label }}</span>{% if item.count is defined and item.count is not none %} <span class="tab-count">{{ item.count|number }}</span>{% endif %}{% if item.dirty %}<span class="tab-dirty" aria-hidden="true"></span><span class="visually-hidden"> (kaydedilmemiş değişiklik var)</span>{% endif %}</a></li>
+    {% endfor %}
+  </ul>
+</nav>
+{%- endmacro %}
+
+{# <form method="post" action="..." data-select-scope>{{ ui.csrf() }}
+   {% call ui.data_table([{"label": "Şirket"}, {"label": "Şehir", "low": True}, {"label": "Kişi", "numeric": True}, "Durum", {"label": "Eylemler", "hidden": True}],
+                         caption="Şirketler", selectable=True) %}
+     {% for company in page %}
+     <tr>
+       {{ ui.row_select(company.id, company.name) }}
+       <td class="cell-primary"><a href="...">{{ company.name }}</a></td>
+       <td class="col-low">{{ company.city or "—" }}</td>
+       <td class="num">{{ company.contact_count|number }}</td>
+       <td>{{ ui.status_chip("visibility", company.visibility) }}</td>
+       <td class="cell-actions">{{ ui.dropdown("Eylemler", [...], icon="ellipsis", icon_only=True) }}</td>
+     </tr>
+     {% endfor %}
+   {% endcall %}
+   {% call ui.bulk_bar() %}{{ ui.button("Sil", type="submit", variant="danger", attrs={"data-confirm": "{count} şirket silinecek."}) }}{% endcall %}
+   </form>
+   Veri tablosu. `columns`: metin ya da {"label", "class", "numeric", "low", "hidden", "sort_href", "sort_dir", "width"}.
+   - `numeric`: sağa hizalı, eş aralıklı rakam. `low`: 992 px altında gizlenir (hücreye de `col-low` verin).
+   - `hidden`: başlık yalnız ekran okuyucuya okunur (eylem sütunu). `sort_href` + `sort_dir` (asc|desc|None): sıralama bağlantısı + aria-sort.
+   - 768 px altında her satır karta dönüşür (`cards=False` kapatır; sınıf: `table-cards`). Kartta hücre etiketi sütun başlığından
+     gelir (app.js `data-label` ekler). Hücre sınıfları: `cell-primary` (kart başlığı), `cell-actions` (sağ üst), `cell-wide`
+     (tam genişlik), `col-low`, `num`, `mono`.
+   - `selectable=True` başa "tümünü seç" kutusu ekler; satırlarda `ui.row_select` kullanın, kapsayıcıya `data-select-scope` verin. #}
+{% macro data_table(columns, caption=None, id=None, class_="", cards=True, selectable=False, sticky=False) -%}
+<div class="table-wrap{% if sticky %} table-sticky{% endif %}">
+  <table class="data-table{% if cards %} table-cards{% endif %}{% if class_ %} {{ class_ }}{% endif %}"{% if id %} id="{{ id }}"{% endif %}>
+    {% if caption %}<caption class="visually-hidden">{{ caption }}</caption>{% endif %}
+    <thead>
+      <tr>
+        {% if selectable %}<th scope="col" class="col-select"><label class="select-hit"><input type="checkbox" class="form-check-input" data-select-all aria-label="Bu sayfadaki tümünü seç"></label></th>{% endif %}
+        {% for column in columns %}
+        {% if column is mapping %}
+        {% set th_class = (column.get("class", "") ~ (" num" if column.get("numeric") else "") ~ (" col-low" if column.get("low") else ""))|trim %}
+        <th scope="col"{% if th_class %} class="{{ th_class }}"{% endif %}{% if column.get("sort_dir") %} aria-sort="{{ "ascending" if column.get("sort_dir") == "asc" else "descending" }}"{% endif %}{% if column.get("width") %} style="width: {{ column.get("width") }}"{% endif %}>
+          {%- if column.get("sort_href") -%}
+          <a class="th-sort" href="{{ column.get("sort_href") }}"><span>{{ column.label }}</span>{{ _icon("arrow-up" if column.get("sort_dir") == "asc" else ("arrow-down" if column.get("sort_dir") == "desc" else "chevrons-up-down"), size="sm") }}</a>
+          {%- elif column.get("hidden") -%}
+          <span class="visually-hidden">{{ column.label }}</span>
+          {%- else -%}
+          {{ column.label }}
+          {%- endif -%}
+        </th>
+        {% else %}
+        <th scope="col">{{ column }}</th>
+        {% endif %}
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>{{ caller() if caller else "" }}</tbody>
+  </table>
+</div>
+{%- endmacro %}
+
+{# {{ ui.row_select(company.id, company.name) }}   Seçim hücresi (data_table selectable=True ile). Alan adı varsayılan "ids". #}
+{% macro row_select(value, label, name="ids", checked=False) -%}
+<td class="col-select"><label class="select-hit"><input type="checkbox" class="form-check-input" name="{{ name }}" value="{{ value }}" data-select-item aria-label="Seç: {{ label }}"{% if checked %} checked{% endif %}></label></td>
+{%- endmacro %}
+
+{% macro _page_url(endpoint, params, number) -%}
+{% set values = {} %}
+{% set _ = values.update(request.view_args or {}) %}
+{% set _ = values.update(params) %}
+{% set _ = values.update({"page": number}) %}
+{{ url_for(endpoint, **values) }}
+{%- endmacro %}
+
+{# {{ ui.pagination(page) }}
+   `core.pagination.Page` için sayfa bağlantıları; istekteki diğer sorgu parametreleri korunur. Tek sayfada hiçbir şey çizmez. #}
+{% macro pagination(page, endpoint=None, params=None) -%}
+{% set target = endpoint or request.endpoint %}
+{% set query = params if params is not none else page.args %}
+{% if page.pages > 1 %}
+<nav class="pagination-nav" aria-label="Sayfalar">
+  <p class="pagination-summary">{{ page.first|number }}–{{ page.last|number }} / {{ page.total|number }}</p>
+  <ul class="pager">
+    <li>{% if page.has_prev %}<a class="pager-step" href="{{ _page_url(target, query, page.prev_num) }}" rel="prev">{{ _icon("chevron-left", size="sm") }}<span>Önceki</span></a>{% else %}<span class="pager-step" aria-disabled="true">{{ _icon("chevron-left", size="sm") }}<span>Önceki</span></span>{% endif %}</li>
+    {% for number in page.iter_pages() %}
+    {% if number is none %}
+    <li class="pager-gap" aria-hidden="true">…</li>
+    {% elif number == page.page %}
+    <li class="pager-number"><span aria-current="page">{{ number }}</span></li>
+    {% else %}
+    <li class="pager-number"><a href="{{ _page_url(target, query, number) }}" aria-label="Sayfa {{ number }}">{{ number }}</a></li>
+    {% endif %}
+    {% endfor %}
+    <li>{% if page.has_next %}<a class="pager-step" href="{{ _page_url(target, query, page.next_num) }}" rel="next"><span>Sonraki</span>{{ _icon("chevron-right", size="sm") }}</a>{% else %}<span class="pager-step" aria-disabled="true"><span>Sonraki</span>{{ _icon("chevron-right", size="sm") }}</span>{% endif %}</li>
+  </ul>
+</nav>
+{% endif %}
+{%- endmacro %}
+
+{# {% call ui.filter_bar(q=q, placeholder="Şirket ara", chips=stage_chips,
+                         syntax_hint="konum:izmir çalışma:uzaktan -staj") %}
+     <select name="city" class="form-select" aria-label="Şehir" data-autosubmit>...</select>
+   {% endcall %}
+   Arama + süzgeç çubuğu (GET formu; CSRF taşımaz). `/` kısayolu arama kutusuna odaklanır.
+   `chips`: `ui.chip_group` öğeleri (bağlantı çipleri). `syntax_hint`: sorgu sözdizimi örneği (eş aralıklı ipucu).
+   Gövde ek denetimlerdir; `data-autosubmit` taşıyan denetim değişince form kendiliğinden gönderilir.
+   Gövdede görünür denetim varsa (gizli alanlar sayılmaz) dar ekranda (768 px altı) "Filtreler" düğmesinin arkasına
+   katlanır; arama kutusu hep görünür. Düğme etkin süzgeç sayısını gösterir, etkin süzgeç varken bölüm açık gelir.
+   Geniş ekranda düğme yoktur, denetimler her zaman satırdadır. Aç/kapa `data-toggle-target` davranışıdır (app.js).
+   `active`: etkin süzgeç sayısı. Verilmezse gövdedeki görünür denetimlerin adlarından, istekte dolu gelenler sayılır
+   (`active_ignore` adları, varsayılan sıralama alanları, sayılmaz). #}
+{% macro filter_bar(action=None, q=None, placeholder="Ara", label="Ara", chips=None, syntax_hint=None, name="q", id="filter-q", submit_label="Uygula", active=None, active_ignore=("sort", "dir")) -%}
+{% set body = caller() if caller else "" %}
+{% set controls = [] %}
+{% set parts = body.split(' name="') %}
+{% for part in parts[1:] %}
+  {% set control = part.split('"')[0] %}
+  {% if not parts[loop.index0].endswith('type="hidden"') and control not in controls %}{% set _ = controls.append(control) %}{% endif %}
+{% endfor %}
+{% set state = namespace(active=0) %}
+{% if active is not none %}
+  {% set state.active = active|int %}
+{% else %}
+  {% for control in controls if control not in active_ignore and (request.args.get(control) or "")|trim %}{% set state.active = state.active + 1 %}{% endfor %}
+{% endif %}
+<form class="filter-bar" method="get" action="{{ action or request.path }}" role="search">
+  <div class="filter-row{% if controls %} has-more{% endif %}">
+    <div class="filter-search">
+      {{ _icon("search", class_="filter-search-icon") }}
+      <label class="visually-hidden" for="{{ id }}">{{ label }}</label>
+      <input type="search" id="{{ id }}" name="{{ name }}" value="{{ q or "" }}" placeholder="{{ placeholder }}" class="form-control{% if syntax_hint %} mono{% endif %}" data-filter-input autocomplete="off"{% if syntax_hint %} aria-describedby="{{ id }}-hint"{% endif %}>
+      <kbd class="filter-key" aria-hidden="true">/</kbd>
+    </div>
+    {% if controls %}
+    <button type="button" class="btn btn-secondary filter-more-toggle" data-toggle-target="#{{ id }}-more" aria-controls="{{ id }}-more" aria-expanded="{{ "true" if state.active else "false" }}">{{ _icon("sliders-horizontal") }}<span>Filtreler</span>{% if state.active %}<span class="filter-more-count">{{ state.active }}<span class="visually-hidden"> etkin</span></span>{% endif %}</button>
+    <div class="filter-more" id="{{ id }}-more"{% if not state.active %} hidden{% endif %}>{{ body }}</div>
+    {% else %}
+    {{ body }}
+    {% endif %}
+    <button type="submit" class="btn btn-secondary">{{ submit_label }}</button>
+  </div>
+  {% if syntax_hint %}<p class="filter-hint" id="{{ id }}-hint"><span class="visually-hidden">Sorgu örneği: </span><code>{{ syntax_hint }}</code></p>{% endif %}
+  {% if chips %}{{ chip_group(chips, label="Hazır süzgeçler") }}{% endif %}
+</form>
+{%- endmacro %}
+
+{# {% call ui.bulk_bar(noun="şirket") %}
+     {{ ui.button("Etiketle", type="submit", attrs={"formaction": url_for("companies.bulk_tag")}) }}
+     {{ ui.button("Sil", type="submit", variant="danger", attrs={"formaction": url_for("companies.bulk_delete"), "data-confirm": "{count} şirket silinecek.", "data-confirm-danger": ""}) }}
+   {% endcall %}
+   Toplu eylem çubuğu: seçim varken görünür, alta yapışır, seçim sayısını canlı bölgede okur.
+   `data-select-scope` kapsayıcısının içinde olmalıdır. Onay iletisindeki `{count}` seçili kayıt sayısıyla değişir. #}
+{% macro bulk_bar(noun="kayıt") -%}
+<div class="bulk-bar" data-bulk-bar hidden>
+  <p class="bulk-count" aria-live="polite" aria-atomic="true"><span class="mono" data-select-count>0</span> {{ noun }} seçildi</p>
+  <div class="bulk-actions">{{ caller() if caller else "" }}</div>
+  <button type="button" class="btn btn-ghost btn-sm" data-select-clear>Seçimi temizle</button>
+</div>
+{%- endmacro %}
+
+{# {{ ui.dropdown("Eylemler", [
+        {"label": "Düzenle", "href": url_for("companies.edit", id=c.id), "icon": "pencil"},
+        {"label": "Aşamayı değiştir", "href": "...", "icon": "kanban"},
+        {"divider": True},
+        {"label": "Sil", "post": url_for("companies.delete", id=c.id), "icon": "trash-2", "danger": True,
+         "confirm": "Şirket ve 4 kişisi silinecek."},
+      ], icon="ellipsis", icon_only=True) }}
+   Açılır menü (Bootstrap dropdown; ok tuşlarıyla gezilir). Öğe: {"label", "href", "icon", "post", "confirm", "danger",
+   "disabled", "attrs"} | {"divider": True} | {"header": "Başlık"}. `post` verilirse CSRF'li form gönderilir.
+   Gövde verilirse menü içeriği olarak o kullanılır (<li> öğeleri). align: end | start.
+   Menü `position: fixed` ile yerleşir (Popper "fixed" stratejisi): yatay kayan pano, tablo sarmalayıcısı gibi
+   `overflow` taşıyan kapların içinde de kırpılmaz. Altta yer yoksa yukarı açılır; iki yöne de sığmıyorsa görünüm
+   alanının içine kaydırılır (`preventOverflow.altAxis`), ekrandan uzunsa kendi içinde kayar (app.css).
+   Bootstrap `popperConfig`i sığ birleştirdiği için varsayılan `offset` burada yeniden yazılır. #}
+{% macro dropdown(label, menu_items=None, icon=None, variant="ghost", size=None, align="end", icon_only=False, class_="") -%}
+<div class="dropdown{% if class_ %} {{ class_ }}{% endif %}">
+  <button type="button" class="btn btn-{{ variant }}{% if size %} btn-{{ size }}{% endif %}{% if icon_only %} btn-icon{% endif %}" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy": "fixed", "modifiers": [{"name": "preventOverflow", "options": {"altAxis": true, "padding": 8}}, {"name": "offset", "options": {"offset": [0, 2]}}]}' aria-expanded="false"{% if icon_only %} aria-label="{{ label }}" title="{{ label }}"{% endif %}>{% if icon %}{{ _icon(icon) }}{% endif %}{% if not icon_only %}<span class="btn-label">{{ label }}</span>{{ _icon("chevron-down", size="sm") }}{% endif %}</button>
+  <ul class="dropdown-menu{% if align == "end" %} dropdown-menu-end{% endif %}">
+    {% for item in menu_items or [] %}
+    {% if item.divider %}
+    <li><hr class="dropdown-divider"></li>
+    {% elif item.header %}
+    <li><h6 class="dropdown-header">{{ item.header }}</h6></li>
+    {% elif item.post %}
+    <li>
+      <form method="post" action="{{ item.post }}">
+        {{ csrf() }}
+        <button type="submit" class="dropdown-item{% if item.danger %} dropdown-item-danger{% endif %}"{% if item.disabled %} disabled{% endif %}{% if item.confirm %} data-confirm="{{ item.confirm }}"{% if item.danger %} data-confirm-danger{% endif %}{% endif %}{{ (item.attrs or {})|xmlattr }}>{% if item.icon %}{{ _icon(item.icon) }}{% endif %}<span>{{ item.label }}</span></button>
+      </form>
+    </li>
+    {% else %}
+    <li><a class="dropdown-item{% if item.danger %} dropdown-item-danger{% endif %}{% if item.disabled %} disabled{% endif %}" href="{{ item.href }}"{% if item.disabled %} aria-disabled="true" tabindex="-1"{% endif %}{{ (item.attrs or {})|xmlattr }}>{% if item.icon %}{{ _icon(item.icon) }}{% endif %}<span>{{ item.label }}</span></a></li>
+    {% endif %}
+    {% endfor %}
+    {{ caller() if caller else "" }}
+  </ul>
+</div>
+{%- endmacro %}
+
+{# ------------------------------------------------------------------------------------------------
+   Katmanlar: modal, çekmece, alt sayfa, onay, bildirim
+   ------------------------------------------------------------------------------------------------ #}
+
+{# {{ ui.button("Yeni not", attrs={"data-dialog-open": "yeni-not"}) }}
+   {% call ui.modal("yeni-not", "Yeni not") %}
+     <form method="post" action="...">{{ form.hidden_tag() }}{{ ui.field(form.body) }}
+       {% call ui.form_actions() %}{{ ui.button("Kaydet", type="submit", variant="primary") }}
+         {{ ui.button("Vazgeç", variant="ghost", attrs={"data-dialog-close": ""}) }}{% endcall %}
+     </form>
+   {% endcall %}
+   Modal (<dialog>): odak içeride kalır, Esc ve arka plana tıklama kapatır, kapanınca odak tetikleyiciye döner.
+   Açan: `data-dialog-open="id"`; kapatan: `data-dialog-close`. size: sm | lg. `footer`: {% set %} ile hazırlanmış alt bölüm. #}
+{% macro modal(id, title, size=None, footer=None) -%}
+<dialog class="dialog{% if size %} dialog-{{ size }}{% endif %}" id="{{ id }}" aria-labelledby="{{ id }}-title" data-dialog>
+  <div class="dialog-header">
+    <h2 class="dialog-title" id="{{ id }}-title">{{ title }}</h2>
+    <button type="button" class="btn btn-ghost btn-icon btn-sm" data-dialog-close aria-label="Kapat" title="Kapat">{{ _icon("x") }}</button>
+  </div>
+  <div class="dialog-body">{{ caller() if caller else "" }}</div>
+  {% if footer %}<div class="dialog-footer">{{ footer }}</div>{% endif %}
+</dialog>
+{%- endmacro %}
+
+{# {% call ui.drawer("basvuru-ozeti", "Başvuru özeti") %}...{% endcall %}
+   Çekmece: sağdan açılan panel (mobilde tam ekran alt sayfa). Modal ile aynı öznitelikler ve klavye davranışı. #}
+{% macro drawer(id, title, footer=None) -%}
+<dialog class="dialog drawer" id="{{ id }}" aria-labelledby="{{ id }}-title" data-dialog>
+  <div class="dialog-header">
+    <h2 class="dialog-title" id="{{ id }}-title">{{ title }}</h2>
+    <button type="button" class="btn btn-ghost btn-icon btn-sm" data-dialog-close aria-label="Kapat" title="Kapat">{{ _icon("x") }}</button>
+  </div>
+  <div class="dialog-body">{{ caller() if caller else "" }}</div>
+  {% if footer %}<div class="dialog-footer">{{ footer }}</div>{% endif %}
+</dialog>
+{%- endmacro %}
+
+{# {% call ui.sheet("asama-sec", "Aşamayı değiştir") %}...{% endcall %}
+   Alt sayfa: ekranın altından açılır (mobil menüler, aşama seçimi). Geniş ekranda ortalanmış dar modal olur. #}
+{% macro sheet(id, title) -%}
+<dialog class="dialog sheet" id="{{ id }}" aria-labelledby="{{ id }}-title" data-dialog>
+  <div class="dialog-header">
+    <h2 class="dialog-title" id="{{ id }}-title">{{ title }}</h2>
+    <button type="button" class="btn btn-ghost btn-icon btn-sm" data-dialog-close aria-label="Kapat" title="Kapat">{{ _icon("x") }}</button>
+  </div>
+  <div class="dialog-body">{{ caller() if caller else "" }}</div>
+</dialog>
+{%- endmacro %}
+
+{# <button type="submit" class="btn btn-danger" {{ ui.confirm("3 kişi kalıcı olarak silinecek.", title="Kişileri sil", danger=True, label="Sil") }}>Sil</button>
+   Onay öznitelikleri üretir (form, gönder düğmesi, bağlantı ya da HTMX öğesi için). Onay penceresi erişilebilir bir
+   modaldır; ileti ne olacağını sayıyla söyler. `{count}` toplu seçimde seçili kayıt sayısıyla değişir. #}
+{% macro confirm(message, title=None, danger=False, label=None) -%}
+data-confirm="{{ message }}"{% if title %} data-confirm-title="{{ title }}"{% endif %}{% if label %} data-confirm-label="{{ label }}"{% endif %}{% if danger %} data-confirm-danger{% endif %}
+{%- endmacro %}
+
+{# {{ ui.toast("Kaydedildi.", tone="success") }}
+   Bildirim satırı (sunucu parçalarında; sayfa içinde `flash()` ya da JS `toast()` kullanın). tone: info|success|warning|danger.
+   Hata `role="alert"` taşır ve kendiliğinden kapanmaz. `action_label` + `action_href`: "Geri al" gibi tek eylem. #}
+{% macro toast(message, tone="info", action_label=None, action_href=None) -%}
+{% set icons = {"info": "info", "success": "circle-check", "warning": "triangle-alert", "danger": "circle-x"} %}
+<div class="toast-item toast-{{ tone }}" role="{{ "alert" if tone == "danger" else "status" }}" data-toast data-tone="{{ tone }}">
+  {{ _icon(icons.get(tone, "info"), class_="toast-icon") }}
+  <p class="toast-message">{{ message }}</p>
+  {% if action_label and action_href %}<a class="toast-action" href="{{ action_href }}">{{ action_label }}</a>{% endif %}
+  <button type="button" class="btn btn-ghost btn-icon btn-sm" data-toast-close aria-label="Bildirimi kapat" title="Bildirimi kapat">{{ _icon("x") }}</button>
+</div>
+{%- endmacro %}
+
+{# {{ ui.toast_region() }}   Bildirim alanı ve `flash()` iletileri; base.html bir kez çizer. #}
+{% macro toast_region() -%}
+<div id="toast-region" class="toast-region" role="region" aria-label="Bildirimler" aria-live="polite" aria-atomic="false">
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+  {{ toast(message, tone=category if category in ("success", "warning", "danger") else "info") }}
+  {% endfor %}
+</div>
+{%- endmacro %}
+
+{# ------------------------------------------------------------------------------------------------
+   Workbench bileşenleri: günlük, fark, denetim, hat, zaman çizelgesi
+   ------------------------------------------------------------------------------------------------ #}
+
+{# {{ ui.task_log(run) }}
+   `TaskRun` terminal tarzı günlüğü. Çalışırken iki saniyede bir HTMX ile kendini yeniler, bitince durur (`poll=False` kapatır).
+   Düğmeler: Duraklat (akışı ve yenilemeyi durdurur), Yalnız hatalar, Kopyala, İptal et. Satırlar ekran okuyucuya tek tek
+   okunmaz; durum özeti app.js tarafından ayrı bir canlı bölgede en sık 10 saniyede bir duyurulur. Girdi kabul etmez.
+   Odaklanabilir her öğenin koşuya bağlı sabit bir `id`'si vardır: HTMX yenilemeden sonra odağı `id` ile geri verir;
+   `id` olmazsa klavye odağı iki saniyede bir kaybolur. #}
+{% macro task_log(run, poll=True) -%}
+{% set lines = run.log or [] %}
+{% set errors = lines|selectattr("level", "equalto", "error")|list|length %}
+{% set warnings = lines|selectattr("level", "equalto", "warn")|list|length %}
+{% set state = status_meta("task", run.status).label %}
+{% set summary %}{{ state }}{% if run.progress_total %}: {{ run.progress_total|number }} adımdan {{ run.progress_current|number }} tamamlandı{% endif %}{% if errors %}, {{ errors|number }} hata{% endif %}{% if warnings %}, {{ warnings|number }} uyarı{% endif %}{% endset %}
+<section class="task-log" id="task-log-{{ run.id }}" aria-label="{{ run.title }} günlüğü" data-task-log data-run-status="{{ run.status }}" data-summary="{{ run.title }}: {{ summary }}"
+  {%- if poll and run.is_active %} hx-get="{{ url_for('system.task_log', run_id=run.id) }}" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+  <header class="task-log-header">
+    <h3 class="task-log-title">{{ run.title }}</h3>
+    {{ status_chip("task", run.status) }}
+    {% if run.progress_total %}
+    <progress class="meter" max="{{ run.progress_total }}" value="{{ run.progress_current }}" aria-label="İlerleme" aria-valuetext="%{{ run.percent }}">{{ run.percent }}%</progress>
+    <span class="task-log-progress mono">{{ run.progress_current|number }} / {{ run.progress_total|number }}</span>
+    {% endif %}
+    <div class="task-log-tools">
+      {% if poll and run.is_active %}<button type="button" class="btn btn-ghost btn-sm" id="task-log-{{ run.id }}-pause" data-log-pause aria-pressed="false">{{ _icon("pause", size="sm") }}<span class="btn-label">Duraklat</span></button>{% endif %}
+      <button type="button" class="btn btn-ghost btn-sm" id="task-log-{{ run.id }}-errors" data-log-errors aria-pressed="false">{{ _icon("list-filter", size="sm") }}<span class="btn-label">Yalnız hatalar</span></button>
+      <button type="button" class="btn btn-ghost btn-sm" id="task-log-{{ run.id }}-copy" data-log-copy>{{ _icon("copy", size="sm") }}<span class="btn-label">Kopyala</span></button>
+      {% if run.is_active %}
+      <form method="post" action="{{ url_for('system.task_cancel', run_id=run.id) }}" hx-post="{{ url_for('system.task_cancel', run_id=run.id) }}" hx-target="#task-log-{{ run.id }}" hx-swap="outerHTML">
+        {{ csrf() }}
+        <button type="submit" class="btn btn-danger btn-sm" id="task-log-{{ run.id }}-cancel"{% if run.cancel_requested %} disabled{% endif %}>{{ _icon("square", size="sm") }}<span class="btn-label">{{ "İptal isteniyor" if run.cancel_requested else "İptal et" }}</span></button>
+      </form>
+      {% endif %}
+    </div>
+  </header>
+  <p class="task-log-summary">{{ summary }}</p>
+  <ol class="task-log-lines" id="task-log-{{ run.id }}-lines" role="log" aria-live="off" aria-label="{{ run.title }} günlük satırları" tabindex="0">
+    {% for line in lines %}
+    <li class="log-line log-{{ line.level }}" data-level="{{ line.level }}"><time class="log-time">{{ line.t|log_time }}</time><span class="log-level">{{ status_meta("log_level", line.level).label }}</span><span class="log-message">{{ line.msg }}</span></li>
+    {% else %}
+    <li class="log-line log-empty">Henüz günlük satırı yok.</li>
+    {% endfor %}
+  </ol>
+  {% if run.error %}<p class="task-log-error">{{ _icon("circle-x", size="sm") }}<span>{{ run.error }}</span></p>{% endif %}
+</section>
+{%- endmacro %}
+
+{# {{ ui.diff_list([
+        {"kind": "match", "text": "Olay müdahalesi"},
+        {"kind": "partial", "text": "SIEM", "detail": "CV'de: Splunk"},
+        {"kind": "missing", "text": "ISO 27001", "action": {"label": "CV'ye ekle", "href": url_for("cv.edit", id=r.id)}},
+      ], label="İlan ile CV karşılaştırması") }}
+   Fark listesi: sol olukta glif (+ − ~) ve ekran okuyucu metni; renk tek başına anlam taşımaz.
+   kind (eşleşme): match | missing | partial      kind (sürüm farkı): add | remove | change | same
+   Öğe: {"kind", "text", "detail", "action": {"label", "href" | "post", "icon"}}. `summary=True` altta sayaç satırı gösterir. #}
+{% macro diff_list(diff_items, summary=True, label="Fark listesi") -%}
+{% set marks = {"match": "+", "add": "+", "missing": "−", "remove": "−", "partial": "~", "change": "~", "same": " "} %}
+{% set labels = {"match": "Eşleşti", "missing": "Eksik", "partial": "Kısmi", "add": "Eklendi", "remove": "Çıkarıldı", "change": "Değişti", "same": "Aynı"} %}
+{% set groups = {"match": "add", "add": "add", "missing": "remove", "remove": "remove", "partial": "change", "change": "change", "same": "same"} %}
+{% set tally = {"add": 0, "remove": 0, "change": 0} %}
+<div class="diff">
+  <ul class="diff-list" aria-label="{{ label }}">
+    {% for item in diff_items %}
+    {% set group = groups.get(item.kind, "same") %}
+    {% if group in tally %}{% set _ = tally.update({group: tally[group] + 1}) %}{% endif %}
+    <li class="diff-line diff-{{ item.kind }} diff-group-{{ group }}">
+      <span class="diff-mark" aria-hidden="true">{{ marks.get(item.kind, " ") }}</span><span class="visually-hidden">{{ labels.get(item.kind, "") }}:</span>
+      <span class="diff-body"><span class="diff-text">{{ item.text }}</span>{% if item.detail %} <span class="diff-detail">{{ item.detail }}</span>{% endif %}</span>
+      {% if item.action %}
+      <span class="diff-action">
+        {% if item.action.post %}
+        <form method="post" action="{{ item.action.post }}">{{ csrf() }}{{ button(item.action.label, type="submit", variant="ghost", size="sm", icon=item.action.icon) }}</form>
+        {% else %}
+        {{ button(item.action.label, href=item.action.href, variant="ghost", size="sm", icon=item.action.icon) }}
+        {% endif %}
+      </span>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% if summary and diff_items %}
+  {% set first_kind = diff_items[0].kind %}
+  <p class="diff-summary">
+    {% if first_kind in ("match", "missing", "partial") %}
+    <span class="diff-count diff-group-add">+{{ tally.add }} eşleşen</span> <span class="diff-count diff-group-change">~{{ tally.change }} kısmi</span> <span class="diff-count diff-group-remove">−{{ tally.remove }} eksik</span>
+    {% else %}
+    <span class="diff-count diff-group-add">+{{ tally.add }} eklenen</span> <span class="diff-count diff-group-change">~{{ tally.change }} değişen</span> <span class="diff-count diff-group-remove">−{{ tally.remove }} çıkarılan</span>
+    {% endif %}
+  </p>
+  {% endif %}
+</div>
+{%- endmacro %}
+
+{# {{ ui.lint_list([
+        {"level": "error", "ref": "ATS-003", "message": "İletişim bilgisi üst bilgide", "detail": "Bazı sistemler üst bilgiyi okumaz.",
+         "fix": {"label": "Düzelt", "href": url_for("cv.edit", id=r.id)}},
+        {"level": "warn", "ref": "ATS-012", "message": "3 madde ölçülebilir sonuç içermiyor"},
+        {"level": "ok", "message": "Tarih biçimi tutarlı"},
+      ]) }}
+   Denetim bulguları: sol olukta önem ikonu + metni, kural kimliği (eş aralıklı), tek cümle açıklama, isteğe bağlı düzeltme eylemi.
+   level: error | warn | info | ok. Öğe: {"level", "message", "detail", "ref", "fix": {"label", "href" | "post"}}. #}
+{% macro lint_list(lint_items, label="Bulgular") -%}
+{% set labels = {"error": "Hata", "warn": "Uyarı", "info": "Bilgi", "ok": "Tamam"} %}
+{% set icons = {"error": "circle-x", "warn": "triangle-alert", "info": "info", "ok": "circle-check"} %}
+<ul class="lint-list" aria-label="{{ label }}">
+  {% for item in lint_items %}
+  <li class="lint-item lint-{{ item.level }}">
+    <span class="lint-gutter">{{ _icon(icons.get(item.level, "info"), size="sm") }}<span class="lint-level">{{ labels.get(item.level, item.level) }}</span></span>
+    <div class="lint-body">
+      <p class="lint-head">{% if item.ref %}<span class="lint-ref">{{ item.ref }}</span>{% endif %}<span class="lint-message">{{ item.message }}</span></p>
+      {% if item.detail %}<p class="lint-detail">{{ item.detail }}</p>{% endif %}
+    </div>
+    {% if item.fix %}
+    <span class="lint-fix">
+      {% if item.fix.post %}
+      <form method="post" action="{{ item.fix.post }}">{{ csrf() }}{{ button(item.fix.label, type="submit", variant="secondary", size="sm") }}</form>
+      {% else %}
+      {{ button(item.fix.label, href=item.fix.href, variant="secondary", size="sm") }}
+      {% endif %}
+    </span>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{%- endmacro %}
+
+{# {{ ui.pipeline(["saved", "applied", "interview", "offer"], current=application.stage) }}
+   {{ ui.pipeline(stages, current="interview", outcome="failed") }}       takılan / olumsuz sonuçlanan adım
+   {{ ui.pipeline(stages, counts={"saved": 12, "applied": 18}) }}         pano: aşama başına sayı
+   {{ ui.pipeline(stages, current=application.stage, compact=True) }}      liste satırı için mini sürüm
+   Aşama hattı: geçilen adım dolu + onay işareti, geçerli adım halkalı, bekleyen boş; durum metinle de okunur.
+   outcome: stalled (sarı; yanıt bekleniyor) | failed (kırmızı; olumsuz sonuç). `kind` STATUS_META türüdür. #}
+{% macro pipeline(stages, current=None, counts=None, kind="application_stage", compact=False, outcome=None, label="Aşamalar") -%}
+{% set order = stages|map("string")|list %}
+{% set current_key = current|string if current is not none else "" %}
+{% set current_index = order.index(current_key) if current_key in order else -1 %}
+<ol class="pipeline{% if compact %} pipeline-compact{% endif %}" aria-label="{{ label }}">
+  {% for stage in order %}
+  {% set meta = status_meta(kind, stage) %}
+  {% if current_index < 0 %}{% set state = "idle" %}{% elif loop.index0 < current_index %}{% set state = "done" %}{% elif loop.index0 == current_index %}{% set state = outcome or "current" %}{% else %}{% set state = "pending" %}{% endif %}
+  {% set state_text = {"done": "tamamlandı", "current": "şu anki aşama", "pending": "bekliyor", "stalled": "şu anki aşama, yanıt bekleniyor", "failed": "bu aşamada olumsuz sonuçlandı", "idle": ""}[state] %}
+  <li class="pipeline-step is-{{ state }} pipeline-{{ meta.color }}"{% if loop.index0 == current_index %} aria-current="step"{% endif %} data-stage="{{ stage }}"{% if compact %} title="{{ meta.label }}{% if state_text %}: {{ state_text }}{% endif %}"{% endif %}>
+    <span class="pipeline-node" aria-hidden="true">{% if state == "done" %}{{ _icon("check", size="sm") }}{% elif state == "failed" %}{{ _icon("x", size="sm") }}{% elif state == "stalled" %}{{ _icon("hourglass", size="sm") }}{% endif %}</span>
+    <span class="pipeline-label{% if compact %} visually-hidden{% endif %}">{{ meta.label }}</span>
+    {% if state_text %}<span class="visually-hidden"> ({{ state_text }})</span>{% endif %}
+    {% if counts is not none %}<span class="pipeline-count">{{ counts.get(stage, 0)|number }}</span>{% endif %}
+  </li>
+  {% endfor %}
+</ol>
+{%- endmacro %}
+
+{# {{ ui.timeline([
+        {"at": event.occurred_at, "title": "Mülakat planlandı", "body": "Görüntülü görüşme, 45 dakika", "icon": "calendar",
+         "tone": "purple", "source": "Elle", "url": url_for("applications.detail", id=a.id)},
+      ]) }}
+   Zaman çizelgesi: dikey çizgi üzerinde düğümler; her düğümde göreli zaman ve kaynak.
+   Öğe: {"at", "title", "body", "icon", "tone", "url", "source"}. tone: blue|cyan|green|yellow|orange|red|purple|gray. #}
+{% macro timeline(events, label="Zaman çizelgesi") -%}
+<ol class="timeline" aria-label="{{ label }}">
+  {% for item in events %}
+  <li class="timeline-item{% if item.tone %} timeline-{{ item.tone }}{% endif %}">
+    <span class="timeline-node" aria-hidden="true">{% if item.icon %}{{ _icon(item.icon, size="sm") }}{% endif %}</span>
+    <div class="timeline-body">
+      <p class="timeline-title">{% if item.url %}<a href="{{ item.url }}">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}</p>
+      {% if item.at or item.source %}
+      <p class="timeline-meta">{% if item.at %}<time class="timeline-time" datetime="{{ item.at|dt_iso }}" title="{{ item.at|dt }}" data-reltime>{{ item.at|reltime }}</time>{% endif %}{% if item.source %}<span class="timeline-source">{{ item.source }}</span>{% endif %}</p>
+      {% endif %}
+      {% if item.body %}<p class="timeline-text">{{ item.body }}</p>{% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ol>
+{%- endmacro %}
+
+{# {{ ui.progress(37, 50, label="Bugünkü gönderim", text="37 / 50") }}  ·  {{ ui.progress(match_ratio * 100, label="Eşleşme", tone="green") }}
+   İlerleme çubuğu (<progress>; değer, alt ve üst sınır yardımcı teknolojiye öğenin kendisinden gider, `aria-valuetext` metni okur).
+   `text` verilmezse yüzde gösterilir. tone: blue (varsayılan) | green | yellow | red. size: sm. #}
+{% macro progress(value, max=100, label="İlerleme", text=None, tone=None, size=None, show_value=True) -%}
+{% set shown = text if text is not none else (value|percent(max) if max else "—") %}
+<div class="progress-row{% if size %} progress-{{ size }}{% endif %}">
+  <progress class="meter{% if tone %} meter-{{ tone }}{% endif %}" max="{{ max }}" value="{{ value }}" aria-label="{{ label }}" aria-valuetext="{{ shown }}">{{ shown }}</progress>
+  {% if show_value %}<span class="meter-value mono">{{ shown }}</span>{% endif %}
+</div>
+{%- endmacro %}
+
+{# ------------------------------------------------------------------------------------------------
+   Veri gösterimi: anahtar-değer, kod bloğu, grafikler
+   ------------------------------------------------------------------------------------------------ #}
+
+{# {{ ui.key_value([
+        {"key": "SMTP_SUNUCU", "value": account.smtp_host, "hint": "Giden posta sunucusu"},
+        {"key": "PAROLA", "value": masked, "secret": True, "hint": "Şifreli saklanır"},
+        {"key": "GÜNLÜK_SINIR", "value": 40, "hint": "Günde en çok gönderim", "href": url_for("settings.mail"), "action_label": "Değiştir"},
+      ], label="Posta bağlantısı") }}
+   `.env` tarzı ayar satırları: ANAHTAR  değer  açıklama. Gizli değer maskeli verilir (`crypto.mask_secret`); makro gerçek sırrı
+   asla almaz. Öğe: {"key", "value", "hint", "secret", "href", "action_label", "status": (tür, değer)}. Boş değer "ayarlanmadı". #}
+{% macro key_value(rows, label="Ayarlar") -%}
+<dl class="kv" aria-label="{{ label }}">
+  {% for row in rows %}
+  <div class="kv-row">
+    <dt class="kv-key">{{ row.key }}</dt>
+    <dd class="kv-value">
+      {% if row.value is not defined or row.value is none or row.value == "" %}<span class="kv-empty">ayarlanmadı</span>
+      {% elif row.secret %}{{ _icon("lock", size="sm") }}<span class="visually-hidden">Gizli değer: </span><span class="kv-secret">{{ row.value }}</span>
+      {% else %}<span>{{ row.value }}</span>
+      {% endif %}
+      {% if row.status %}{{ status_chip(row.status[0], row.status[1]) }}{% endif %}
+    </dd>
+    <dd class="kv-hint">{{ row.hint or "" }}</dd>
+    {% if row.href %}<dd class="kv-action">{{ button(row.action_label or "Değiştir", href=row.href, variant="ghost", size="sm") }}</dd>{% endif %}
+  </div>
+  {% endfor %}
+</dl>
+{%- endmacro %}
+
+{# {{ ui.meta_list([("Tür", run.kind), ("Oluşturulma", run.created_at|dt)]) }}
+   {{ ui.meta_list([{"label": "E-posta", "value": contact.email, "mono": True, "href": "mailto:" ~ contact.email}]) }}
+   Etiket-değer listesi (detay sayfası üst bilgisi). Öğe: (etiket, değer) ikilisi ya da {"label", "value", "mono", "href"}. #}
+{% macro meta_list(pairs, inline=False) -%}
+<dl class="meta-list{% if inline %} meta-list-inline{% endif %}">
+  {% for pair in pairs %}
+  {% if pair is mapping %}
+  <div><dt>{{ pair.label }}</dt><dd{% if pair.mono %} class="mono"{% endif %}>{% if pair.href %}<a href="{{ pair.href }}">{{ pair.value }}</a>{% else %}{{ pair.value if pair.value is not none and pair.value != "" else "—" }}{% endif %}</dd></div>
+  {% else %}
+  <div><dt>{{ pair[0] }}</dt><dd>{{ pair[1] if pair[1] is not none and pair[1] != "" else "—" }}</dd></div>
+  {% endif %}
+  {% endfor %}
+</dl>
+{%- endmacro %}
+
+{% macro _template_text(text) -%}
+{% for part in (text or "").split("{{") %}{% if loop.first %}{{ part }}{% else %}{% set bits = part.split("}}", 1) %}{% if bits|length == 2 %}<span class="tpl-var">{{ "{{" }}{{ bits[0] }}{{ "}}" }}</span>{{ bits[1] }}{% else %}{{ "{{" }}{{ part }}{% endif %}{% endif %}{% endfor %}
+{%- endmacro %}
+
+{# {{ ui.code_block(template.body) }}                                          okuma kipi: sans, 70ch, değişkenler vurgulu
+   {{ ui.code_block(template.body, mode="source", title="Şablon gövdesi") }}   kaynak kipi: eş aralıklı, satır numaralı
+   {{ ui.code_block(form.body.data, mode="edit", name="body", id="body", label="Şablon gövdesi",
+                    variables=[("sirket", "Şirket adı"), ("ad", "Kişinin adı")]) }}
+   Şablon metni. `{{degisken}}` biçimindeki yer tutucular her kipte vurgulanır.
+   mode: read (varsayılan; uzun metin okuma) | source | edit (<textarea>; `variables` düğmeleri imlecin olduğu yere ekler).
+   Satır numaraları süs sayılır (ekran okuyucuya okunmaz). `copy=True` kopyalama düğmesi ekler. #}
+{% macro code_block(text, mode="read", title=None, name=None, id=None, label=None, rows=12, variables=None, copy=True, attrs={}) -%}
+{% set block_id = id or ("code-" ~ range(100000, 999999)|random) %}
+<div class="code-block code-{{ mode }}">
+  {% if title or copy or (mode == "edit" and variables) %}
+  <div class="code-head">
+    {% if title %}<span class="code-title overline">{{ title }}</span>{% endif %}
+    {% if mode == "edit" and variables %}
+    <span class="code-vars" role="group" aria-label="Değişken ekle">
+      {% for key, text_label in variables %}
+      <button type="button" class="btn btn-ghost btn-sm" data-insert-text="{{ "{{" }}{{ key }}{{ "}}" }}" data-insert-target="#{{ block_id }}" title="{{ text_label }} ekle"><span class="tpl-var">{{ "{{" }}{{ key }}{{ "}}" }}</span><span class="visually-hidden"> ({{ text_label }}) ekle</span></button>
+      {% endfor %}
+    </span>
+    {% endif %}
+    {% if copy %}<span class="code-tools">{{ copy_button(target="#" ~ block_id) }}</span>{% endif %}
+  </div>
+  {% endif %}
+  {% if mode == "edit" %}
+  {% if label %}<label class="field-label" for="{{ block_id }}">{{ label }}</label>{% endif %}
+  <div class="code-edit" data-code-edit>
+    <pre class="code-mirror" aria-hidden="true"></pre>
+    <textarea class="form-control code-input" id="{{ block_id }}" name="{{ name or block_id }}" rows="{{ rows }}" spellcheck="false"{% if not label %} aria-label="{{ title or "Şablon metni" }}"{% endif %}{{ attrs|xmlattr }}>{{ text or "" }}</textarea>
+  </div>
+  {% elif mode == "source" %}
+  <pre class="code-source" id="{{ block_id }}" tabindex="0">{% for line in (text or "").split("\n") %}<span class="code-line">{{ _template_text(line) }}{{ "\n" }}</span>{% endfor %}</pre>
+  {% else %}
+  <div class="code-prose prose" id="{{ block_id }}">{{ _template_text(text) }}</div>
+  {% endif %}
+</div>
+{%- endmacro %}
+
+{# {{ ui.heatmap(days, label="Son 12 haftanın etkinliği", unit="etkinlik") }}
+   Katkı ısı haritası. `days`: tarihe göre sıralı {"date": date, "count": int} listesi (boş günler dahil).
+   Düzey renkle birlikte ipucu metni ve özet cümlesiyle verilir; ayrıntı için altta haftalık tablo açılır.
+   Tablonun sayı sütunu başlığı `unit`'in Türkçe kuralla büyütülmüş halidir ("ilan" -> "İlan"); `header` ile değiştirilir. #}
+{% macro heatmap(days, label="Etkinlik", unit="etkinlik", header=None) -%}
+{% set counts = days|map(attribute="count")|list %}
+{% set peak = counts|max if counts else 0 %}
+{% set total = counts|sum if counts else 0 %}
+{% set offset = days[0]["date"].weekday() if days else 0 %}
+{% set active = counts|select|list|length %}
+<figure class="heatmap">
+  <figcaption class="heatmap-caption"><span class="overline">{{ label }}</span> <span class="heatmap-total mono">{{ total|number }} {{ unit }} · {{ active|number }} etkin gün</span></figcaption>
+  <div class="heatmap-scroll">
+    <div class="heatmap-grid" role="img" aria-label="{{ label }}: {{ days|length }} günde toplam {{ total|number }} {{ unit }}, {{ active|number }} etkin gün{% if peak %}, bir günde en çok {{ peak|number }}{% endif %}.">
+      {% for _ in range(offset) %}<span class="heat-cell heat-pad"></span>{% endfor %}
+      {% for day in days %}
+      {% set value = day["count"] or 0 %}
+      {% set level = 0 if not value or not peak else ((value * 4 / peak)|round(0, "ceil")|int) %}
+      <span class="heat-cell heat-{{ level }}" title="{{ day["date"]|dt("date") }}: {{ value|number }} {{ unit }}"></span>
+      {% endfor %}
+    </div>
+  </div>
+  <p class="heatmap-legend" aria-hidden="true"><span>Az</span>{% for level in range(5) %}<span class="heat-cell heat-{{ level }}"></span>{% endfor %}<span>Çok</span></p>
+  <details class="chart-data">
+    <summary>Veri tablosu</summary>
+    <table class="data-table chart-table">
+      <caption class="visually-hidden">{{ label }}: etkin günler</caption>
+      <thead><tr><th scope="col">Tarih</th><th scope="col" class="num">{{ header or unit|tr_capitalize }}</th></tr></thead>
+      <tbody>
+        {% for day in days if day["count"] %}
+        <tr><td class="mono">{{ day["date"]|dt("date") }}</td><td class="num">{{ day["count"]|number }}</td></tr>
+        {% else %}
+        <tr><td colspan="2">Bu aralıkta kayıt yok.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </details>
+</figure>
+{%- endmacro %}
+
+{# {{ ui.bar_list([{"label": "İlan", "value": 18, "tone": "blue", "href": "..."}, {"label": "Doğrudan e-posta", "value": 9, "tone": "cyan"}],
+                  caption="Kanala göre başvurular", label_header="Kanal", value_header="Başvuru") }}
+   Yatay çubuk listesi. Gerçek bir tablodur (etiket + sayı); çubuk süstür, seri rengi metin rengi olarak kullanılmaz.
+   Öğe: {"label", "value", "display", "tone", "href"}; `display` gösterilecek metindir (yoksa sayı biçimlenir). #}
+{% macro bar_list(rows, caption, label_header="Ad", value_header="Sayı", show_caption=False) -%}
+{% set peak = rows|map(attribute="value")|max if rows else 0 %}
+<table class="bar-list">
+  <caption{% if not show_caption %} class="visually-hidden"{% endif %}>{{ caption }}</caption>
+  <thead class="visually-hidden"><tr><th scope="col">{{ label_header }}</th><th scope="col">{{ value_header }}</th></tr></thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      <th scope="row" class="bar-label">{% if row.href %}<a href="{{ row.href }}">{{ row.label }}</a>{% else %}{{ row.label }}{% endif %}</th>
+      <td class="bar-value">
+        <div class="bar-cell">
+          <span class="bar-track" aria-hidden="true"><span class="bar-fill bar-syn-{{ row.tone or "blue" }}" style="--value: {{ ((row.value or 0) * 100 / peak)|round(1) if peak else 0 }}%"></span></span>
+          <span class="bar-number mono">{{ row.display if row.display is defined and row.display is not none else row.value|number }}</span>
+        </div>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{%- endmacro %}
+
+{# {{ ui.funnel([{"label": "Kaydedildi", "value": 40}, {"label": "Başvuruldu", "value": 24, "tone": "blue"},
+                {"label": "Mülakat", "value": 6, "tone": "purple"}, {"label": "Teklif", "value": 1, "tone": "green"}],
+               caption="Başvuru hattı dönüşümü") }}
+   Huni: her aşamanın sayısı ve bir önceki aşamadan geçiş oranı. Gerçek bir tablodur; çubuklar süstür.
+   Öğe: {"label", "value", "tone"}. #}
+{% macro funnel(stages, caption, show_caption=False) -%}
+{% set peak = stages[0].value if stages else 0 %}
+{% set state = namespace(previous=None) %}
+<table class="funnel">
+  <caption{% if not show_caption %} class="visually-hidden"{% endif %}>{{ caption }}</caption>
+  <thead class="visually-hidden"><tr><th scope="col">Aşama</th><th scope="col">Sayı</th><th scope="col">Önceki aşamadan geçiş</th></tr></thead>
+  <tbody>
+    {% for stage in stages %}
+    <tr>
+      <th scope="row" class="funnel-label">{{ stage.label }}</th>
+      <td class="funnel-bar"><div class="bar-cell"><span class="bar-track" aria-hidden="true"><span class="bar-fill bar-syn-{{ stage.tone or "gray" }}" style="--value: {{ ((stage.value or 0) * 100 / peak)|round(1) if peak else 0 }}%"></span></span><span class="bar-number mono">{{ stage.value|number }}</span></div></td>
+      <td class="funnel-rate mono">{% if state.previous is none %}<span class="visually-hidden">ilk aşama</span>{% else %}{{ stage.value|percent(state.previous) }}{% endif %}</td>
+    </tr>
+    {% set state.previous = stage.value %}
+    {% endfor %}
+  </tbody>
+</table>
+{%- endmacro %}
+
+{# ------------------------------------------------------------------------------------------------
+   Yayınlama
+   ------------------------------------------------------------------------------------------------ #}
+
+{# {{ ui.publish_button("company", company) }}
+   Sahibine "Yayınla" / "Yayından kaldır" (yayın durumu çipiyle), başkasının yayınlanmış kaydında "Kendi alanıma kopyala".
+   `community.publish|unpublish|clone` uçlarına POST eder; HTMX varsa yalnız bu parça yenilenir.
+   `confirm_message`: "Yayınla" onayında gösterilecek türe özgü ileti; neyin paylaşılacağını sayıyla söyler
+   (ör. "Şirket ve 4 e-posta adresi tüm kullanıcılara görünecek. Notlarınız paylaşılmaz."). Verilmezse genel ileti.
+   İleti ve `next`, gizli alan olarak da gönderilir; parçayı yeniden çizen uç bunları makroya geri verebilir. #}
+{% macro publish_button(kind, obj, next=None, confirm_message=None) -%}
+{% set publish_message = confirm_message or "Kayıt tüm kullanıcılara salt-okunur olarak görünecek. Özel notlarınız ve iletişim geçmişiniz paylaşılmaz." %}
+{% set owner_id = obj.user_id if obj.user_id is defined else obj.owner_user_id %}
+{% set is_owner = current_user.is_authenticated and owner_id == current_user.id %}
+<span class="publish-control" id="publish-{{ kind }}-{{ obj.id }}">
+  {% if is_owner %}
+  {% set action = "community.unpublish" if obj.is_published else "community.publish" %}
+  <form method="post" action="{{ url_for(action, kind=kind, id=obj.id) }}" hx-post="{{ url_for(action, kind=kind, id=obj.id) }}" hx-target="#publish-{{ kind }}-{{ obj.id }}" hx-swap="outerHTML">
+    {{ csrf() }}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    {% if confirm_message %}<input type="hidden" name="confirm_message" value="{{ confirm_message }}">{% endif %}
+    {{ status_chip("visibility", "published" if obj.is_published else "private") }}
+    {% if obj.is_published %}
+    <button type="submit" class="btn btn-secondary btn-sm" {{ confirm("Kayıt yayından kaldırılacak; diğer kullanıcılar artık göremeyecek.", title="Yayından kaldır", label="Yayından kaldır") }}>{{ _icon("lock", size="sm") }}<span class="btn-label">Yayından kaldır</span></button>
+    {% else %}
+    <button type="submit" class="btn btn-secondary btn-sm" {{ confirm(publish_message, title="Yayınla", label="Yayınla") }}>{{ _icon("share-2", size="sm") }}<span class="btn-label">Yayınla</span></button>
+    {% endif %}
+  </form>
+  {% elif obj.is_published %}
+  <form method="post" action="{{ url_for('community.clone', kind=kind, id=obj.id) }}">
+    {{ csrf() }}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <button type="submit" class="btn btn-primary btn-sm">{{ _icon("copy", size="sm") }}<span class="btn-label">Kendi alanıma kopyala</span></button>
+  </form>
+  {% endif %}
+</span>
+{%- endmacro %}

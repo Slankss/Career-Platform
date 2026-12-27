@@ -1,0 +1,24 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}{{ run.title }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/jobs.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "İlanlar", "href": url_for("jobs.index")}, {"label": run.title}]) }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header(run.title, subtitle="İş arka planda çalışır; bu sayfadan ayrılabilirsiniz. Bitince bildirim alırsınız.") }}
+
+{{ ui.task_log(run) }}
+
+{% if run.kind == "jobs.import_url" and run.status == "failed" %}
+  {% call ui.alert(tone="warning", title="Adres okunamadı") %}
+    <p>İlan metnini kopyalayıp yapıştırarak ekleyebilirsiniz; bu yol her sitede çalışır.</p>
+    {{ ui.button("Metni yapıştır", href=url_for("jobs.new"), icon="clipboard", size="sm") }}
+  {% endcall %}
+{% endif %}
+
+<p class="cluster jb-links">
+  {{ ui.button("Devam et", href=next_url, variant="primary" if not run.is_active else "secondary", icon_end="arrow-right") }}
+  {% if run.is_active %}{{ ui.button("Durumu yenile", href=request.full_path, variant="ghost", icon="refresh-cw") }}{% endif %}
+</p>
+{% endblock %}

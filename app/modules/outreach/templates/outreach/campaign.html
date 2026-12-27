@@ -1,0 +1,123 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "outreach/_macros.html" as parts %}
+{% block title %}{{ campaign.name }}{% endblock %}
+{% block head %}{{ parts.assets() }}{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Outreach", "href": url_for("outreach.index")}, {"label": campaign.name}]) }}{% endblock %}
+{% block content %}
+{% set status = campaign.status %}
+{% set can_start = status == "draft" and stats.queued and not problems %}
+{% set can_send_now = status in ("draft", "scheduled", "running", "paused") and stats.queued and not problems %}
+{% set batch_now = [campaign.batch_size, stats.queued]|min %}
+{% if quota %}{% set batch_now = [batch_now, quota.remaining]|min %}{% endif %}
+
+{% call ui.page_header(campaign.name, overline="Kampanya") %}
+  {{ ui.status_chip("campaign", status) }}
+{% endcall %}
+
+{% if campaign.stop_reason and status in ("paused", "stopped") %}
+  {{ ui.alert(campaign.stop_reason, tone="warning", title="Kampanya neden durdu?") }}
+{% endif %}
+{% if problems and status in ("draft", "paused", "scheduled", "running") %}
+  {% call ui.alert(tone="danger", title="Gönderim başlatılamaz") %}
+    <ul>{% for problem in problems %}<li>{{ problem }}</li>{% endfor %}</ul>
+  {% endcall %}
+{% endif %}
+{% if stats.review %}
+  {% call ui.alert(tone="danger", title="Karar bekleyen ileti var") %}
+    <p>{{ stats.review|number }} iletinin gidip gitmediği bilinmiyor; yeniden gönderilmedi.
+      <a href="{{ url_for('outreach.campaign', id=campaign.id, state='review') }}#iletiler">İletileri göster</a></p>
+  {% endcall %}
+{% endif %}
+
+<div class="cluster outreach-controls">
+  {% if status == "draft" %}
+  <form method="post" action="{{ url_for('outreach.campaign_start', id=campaign.id) }}">
+    {{ ui.csrf() }}
+    {% if campaign.start_at %}
+    {{ ui.button("Zamanla", type="submit", variant="primary", icon="calendar-clock", disabled=not can_start, attrs={"data-confirm": stats.queued ~ " ileti sıraya alındı. Kampanya belirlediğiniz başlangıç zamanında başlayacak; her " ~ campaign.interval_minutes ~ " dakikada " ~ campaign.batch_size ~ " ileti gönderilecek.", "data-confirm-title": "Kampanyayı zamanla", "data-confirm-label": "Zamanla"}) }}
+    {% else %}
+    {{ ui.button("Başlat", type="submit", variant="primary", icon="play", disabled=not can_start, attrs={"data-confirm": stats.queued ~ " ileti gönderilecek: her " ~ campaign.interval_minutes ~ " dakikada " ~ campaign.batch_size ~ " ileti. İlk tur bir dakika içinde başlar.", "data-confirm-title": "Kampanyayı başlat", "data-confirm-label": "Başlat"}) }}
+    {% endif %}
+  </form>
+  {% endif %}
+  {% if status in ("running", "scheduled") %}
+  <form method="post" action="{{ url_for('outreach.campaign_pause', id=campaign.id) }}">
+    {{ ui.csrf() }}
+    {{ ui.button("Duraklat", type="submit", icon="pause") }}
+  </form>
+  {% endif %}
+  {% if status == "paused" %}
+  <form method="post" action="{{ url_for('outreach.campaign_resume', id=campaign.id) }}">
+    {{ ui.csrf() }}
+    {{ ui.button("Sürdür", type="submit", variant="primary", icon="play", disabled=(not stats.queued or problems|length > 0), attrs={"data-confirm": "Sırada bekleyen " ~ stats.queued ~ " iletinin gönderimi sürecek: her " ~ campaign.interval_minutes ~ " dakikada " ~ campaign.batch_size ~ " ileti.", "data-confirm-title": "Kampanyayı sürdür", "data-confirm-label": "Sürdür"}) }}
+  </form>
+  {% endif %}
+  {% if status in ("draft", "scheduled", "running", "paused") %}
+  <form method="post" action="{{ url_for('outreach.campaign_send_now', id=campaign.id) }}">
+    {{ ui.csrf() }}
+    {{ ui.button("Şimdi bir tur gönder", type="submit", icon="send", disabled=(not can_send_now or batch_now == 0), attrs={"data-confirm": "Sıradaki " ~ batch_now ~ " ileti hemen gönderilecek. Bu işlem geri alınamaz.", "data-confirm-title": "Şimdi gönder", "data-confirm-label": batch_now ~ " iletiyi gönder"}) }}
+  </form>
+  {% endif %}
+  {% if status in ("draft", "paused", "scheduled") %}
+  {{ ui.button("Ayarlar", href=url_for("outreach.campaign_edit", id=campaign.id), icon="settings") }}
+  {% endif %}
+  {{ ui.spacer() }}
+  {% if status in ("scheduled", "running", "paused") %}
+  <form method="post" action="{{ url_for('outreach.campaign_stop', id=campaign.id) }}">
+    {{ ui.csrf() }}
+    {{ ui.button("Durdur", type="submit", variant="danger", icon="square", attrs={"data-confirm": "Kampanya kalıcı olarak durdurulacak ve bekleyen " ~ stats.queued ~ " ileti iptal edilecek. O anda gönderilmekte olan ileti tamamlanır. Gönderilmiş " ~ stats.sent ~ " ileti etkilenmez.", "data-confirm-title": "Kampanyayı durdur", "data-confirm-label": "Durdur", "data-confirm-danger": ""}) }}
+  </form>
+  {% endif %}
+  {% if status not in ("running", "scheduled") %}
+  <form method="post" action="{{ url_for('outreach.campaign_delete', id=campaign.id) }}">
+    {{ ui.csrf() }}
+    {{ ui.button("Sil", type="submit", variant="danger", icon="trash-2", attrs={"data-confirm": "Kampanya silinecek; bekleyen " ~ stats.queued ~ " ileti iptal edilir. Gönderilmiş " ~ stats.sent ~ " iletinin kaydı gönderim geçmişinde kalır.", "data-confirm-title": "Kampanyayı sil", "data-confirm-label": "Sil", "data-confirm-danger": ""}) }}
+  </form>
+  {% endif %}
+</div>
+
+<div class="grid-cards">
+  {{ ui.stat("Bekliyor", stats.queued|number, icon="clock", hint=("yaklaşık " ~ parts.duration(eta_minutes) if eta_minutes else none)) }}
+  {{ ui.stat("Gönderildi", stats.sent|number, icon="check", hint=stats.total ~ " alıcı içinden") }}
+  {{ ui.stat("Yanıt geldi", stats.replied|number, icon="reply", tone="green") }}
+  {{ ui.stat("Başarısız", stats.failed|number, icon="triangle-alert", tone=("orange" if stats.failed else none)) }}
+  {{ ui.stat("Atlandı ya da iptal", (stats.skipped + stats.cancelled)|number, icon="skip-forward") }}
+</div>
+
+<div class="grid-2">
+  {% call ui.card("Ayarlar") %}
+    {{ ui.meta_list([
+      {"label": "Posta hesabı", "value": (campaign.mail_account.email if campaign.mail_account else "Hesap seçilmedi"), "mono": True},
+      ("Şablon", (campaign.template.name if campaign.template else "Varsayılan şablon")),
+      ("Hız", "Her " ~ campaign.interval_minutes ~ " dakikada " ~ campaign.batch_size ~ " ileti"),
+      ("Başlangıç", (campaign.start_at|dt if campaign.start_at else "Başlatıldığı anda")),
+      ("Sonraki tur", (campaign.next_run_at|dt if campaign.next_run_at and status in ("running", "scheduled") else "—")),
+      ("Son tur", (campaign.last_run_at|dt if campaign.last_run_at else "—")),
+      ("Daha önce yazılanlar", ("Yine de gönderilir" if campaign.allow_recontact else "Atlanır")),
+    ]) }}
+    {% if quota %}{{ parts.quota_row(quota) }}{% endif %}
+  {% endcall %}
+  <div>
+    {% if run %}{{ ui.task_log(run) }}{% endif %}
+    {% include "outreach/_activity.html" %}
+  </div>
+</div>
+
+<section id="iletiler" aria-labelledby="iletiler-baslik">
+  <h2 class="card-title" id="iletiler-baslik">İletiler</h2>
+  {% call ui.filter_bar(action=url_for("outreach.campaign", id=campaign.id), q=q, placeholder="Adres, şirket ya da konu ara", label="İletilerde ara") %}
+    {% if state %}<input type="hidden" name="state" value="{{ state }}">{% endif %}
+  {% endcall %}
+  {{ parts.state_chips(filters, counts, state, "outreach.campaign", {"id": campaign.id}) }}
+  {% if page.items %}
+    {{ parts.message_table(page, request.full_path.rstrip("?"), show_campaign=False, caption=campaign.name ~ " iletileri") }}
+  {% elif q or state %}
+    {{ ui.empty_state("Süzgece uyan ileti yok", "Arama sözcüğünü ya da durum süzgecini değiştirin.", icon="search", compact=True,
+                      action_label="Süzgeci temizle", action_href=url_for("outreach.campaign", id=campaign.id), action_icon="x") }}
+  {% else %}
+    {{ ui.empty_state("Bu kampanyada alıcı yok", "Seçtiğiniz şirketlerin gönderilebilir adresi kalmamış olabilir. Yeni bir kampanya oluşturarak alıcıları yeniden seçin.", icon="users", compact=True,
+                      action_label="Yeni kampanya", action_href=url_for("outreach.new_campaign")) }}
+  {% endif %}
+</section>
+{% endblock %}

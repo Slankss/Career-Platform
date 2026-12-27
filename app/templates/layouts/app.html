@@ -1,0 +1,239 @@
+{#
+  Uygulama kabuğu ("Workbench"). Her sayfa bunu genişletir.
+
+  Bloklar:
+    title       <title> ve mobil üst çubuktaki sayfa adı (yalnız metin)
+    breadcrumb  yol satırı: {{ ui.breadcrumb([...]) }} ya da <span aria-current="page">Ad</span>
+    actions     yol satırının sağındaki sayfa eylemleri (düğmeler)
+    tabs        yol satırının altında sabit duran sekme şeridi: {{ ui.tabs(...) }} (isteğe bağlı)
+    sidebar     bağlam kenar çubuğu; varsayılan olarak modülün NAV.links listesi. Boş bırakılırsa kenar çubuğu çizilmez.
+    content     sayfa içeriği (<main id="main"> içinde)
+    scripts     sayfaya özel <script type="module" src="..."> etiketleri
+
+  Dar ekranda (768 px altı) etkinlik çubuğu alt sekme çubuğuna, kenar çubuğu yatay kaydırılan satıra,
+  durum çubuğu üst çubuktaki "Durum" düğmesine dönüşür.
+#}
+{% extends "base.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block body %}
+{% set sidebar_html %}{% block sidebar %}
+{% set links = nav.sidebar_links(current_module, is_admin) %}
+{% set shown = namespace(count=0) %}
+{% for link in links %}{% if nav_url(link) %}{% set shown.count = shown.count + 1 %}{% endif %}{% endfor %}
+{% if shown.count %}
+<h2 class="sidebar-title overline">{{ active_nav.label if active_nav else "Bölüm" }}</h2>
+<ul class="sidebar-links">
+  {% for link in links %}
+  {% set link_url = nav_url(link) %}
+  {% if link_url %}
+  <li>
+    <a href="{{ link_url }}"{% if request.endpoint == link.endpoint or request.endpoint in link.match %} aria-current="page"{% endif %}>
+      {% if link.icon %}{{ ui.icon(link.icon) }}{% endif %}<span>{{ link.label }}</span>
+    </a>
+  </li>
+  {% endif %}
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}{% endset %}
+{% set actions_html %}{% block actions %}{% endblock %}{% endset %}
+{% set tabs_html %}{% block tabs %}{% endblock %}{% endset %}
+{% set has_sidebar = sidebar_html|trim|length > 0 %}
+{% set sidebar_collapsed = request.cookies.get("kw_sidebar") == "collapsed" %}
+{% set shortcuts_on = ui_shortcuts() != "off" %}
+
+<div class="shell{% if not has_sidebar %} shell-no-sidebar{% endif %}" data-shortcuts="{{ "on" if shortcuts_on else "off" }}">
+  <nav class="activity-bar" aria-label="Ana gezinme">
+    <a class="brand" href="{{ url_for('dashboard.index') }}" aria-label="{{ app_name }}: Pano" title="{{ app_name }}"><span class="brand-mark" aria-hidden="true">kw<span class="brand-cursor">_</span></span></a>
+    <div class="activity-scroll">
+      {% for group_key, group_label, entries in nav.nav_groups(is_admin) if group_key != "bottom" %}
+      <ul class="activity-group activity-group-{{ group_key }}" aria-label="{{ group_label }}">
+        {% for entry in entries %}
+        {% set entry_url = nav_url(entry) %}
+        {% if entry_url %}
+        <li>
+          <a href="{{ entry_url }}"{% if active_nav and active_nav.key == entry.key %} aria-current="page"{% endif %}{% if entry.shortcut %} data-shortcut="{{ entry.shortcut }}"{% endif %} title="{{ entry.label }}{% if entry.shortcut %} ({{ entry.shortcut }}){% endif %}">
+            {{ ui.icon(entry.icon, size="lg") }}<span class="activity-label">{{ entry.label }}</span>
+          </a>
+        </li>
+        {% endif %}
+        {% endfor %}
+      </ul>
+      {% endfor %}
+    </div>
+    <div class="activity-bottom">
+      <button type="button" class="activity-tool" data-palette-open aria-haspopup="dialog" title="Komut paleti (Ctrl K)">
+        {{ ui.icon("command", size="lg") }}<span class="activity-tool-label">Komutlar</span>
+      </button>
+      {% for group_key, group_label, entries in nav.nav_groups(is_admin) if group_key == "bottom" %}
+      <ul class="activity-group activity-group-{{ group_key }}" aria-label="{{ group_label }}">
+        {% for entry in entries %}
+        {% set entry_url = nav_url(entry) %}
+        {% if entry_url %}
+        <li>
+          <a href="{{ entry_url }}"{% if active_nav and active_nav.key == entry.key %} aria-current="page"{% endif %}{% if entry.shortcut %} data-shortcut="{{ entry.shortcut }}"{% endif %} title="{{ entry.label }}">
+            {{ ui.icon(entry.icon, size="lg") }}<span class="activity-label">{{ entry.label }}</span>
+          </a>
+        </li>
+        {% endif %}
+        {% endfor %}
+      </ul>
+      {% endfor %}
+      <div class="dropdown dropup activity-user">
+        <button type="button" class="activity-tool" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy": "fixed"}' aria-expanded="false" aria-label="Hesap menüsü: {{ current_user.label }}" title="Hesap menüsü">
+          <span class="avatar avatar-sm" aria-hidden="true">{{ current_user.label|initials }}</span>
+        </button>
+        <ul class="dropdown-menu">
+          <li class="dropdown-identity"><span class="identity-name">{{ current_user.label }}</span><span class="identity-mail mono">{{ current_user.email }}</span></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><button type="button" class="dropdown-item" data-dialog-open="shortcuts-dialog">{{ ui.icon("keyboard") }}<span>Klavye kısayolları</span><kbd>?</kbd></button></li>
+          <li><button type="button" class="dropdown-item" data-toggle-pref="theme">{{ ui.icon("sun-moon") }}<span>Temayı değiştir</span></button></li>
+          {% if endpoint_exists("system.styleguide") and developer_pages_visible() %}<li><a class="dropdown-item" href="{{ url_for('system.styleguide') }}">{{ ui.icon("palette") }}<span>Bileşen kılavuzu</span></a></li>{% endif %}
+          <li><hr class="dropdown-divider"></li>
+          <li>
+            <form method="post" action="{{ url_for('auth.logout') }}">
+              {{ ui.csrf() }}
+              <button type="submit" class="dropdown-item">{{ ui.icon("log-out") }}<span>Çıkış yap</span></button>
+            </form>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  {% if has_sidebar %}
+  <aside class="context-sidebar" id="context-sidebar" aria-label="Bölüm gezinmesi">
+    {{ sidebar_html }}
+  </aside>
+  {% endif %}
+
+  <div class="main-column">
+    <header class="mobile-topbar">
+      <p class="mobile-title">{{ self.title() }}</p>
+      <button type="button" class="btn btn-ghost btn-icon" data-dialog-open="status-sheet" aria-haspopup="dialog" aria-label="Durum ve çalışan işler" title="Durum">{{ ui.icon("activity", size="lg") }}<span class="status-badge" data-status-badge hidden></span></button>
+      <button type="button" class="btn btn-ghost btn-icon" data-palette-open aria-haspopup="dialog" aria-label="Ara ve komutlar" title="Ara">{{ ui.icon("search", size="lg") }}</button>
+    </header>
+
+    <header class="crumb-bar{% if actions_html|trim %} has-actions{% endif %}">
+      {% if has_sidebar %}
+      <button type="button" class="btn btn-ghost btn-icon btn-sm sidebar-toggle" data-sidebar-toggle aria-controls="context-sidebar" aria-expanded="{{ "false" if sidebar_collapsed else "true" }}" aria-label="Kenar çubuğunu aç ya da kapat" title="Kenar çubuğu">{{ ui.icon("panel-left") }}</button>
+      {% endif %}
+      <nav class="breadcrumb-row" aria-label="Yol">{% block breadcrumb %}{% endblock %}</nav>
+      {% if actions_html|trim %}<div class="page-actions">{{ actions_html }}</div>{% endif %}
+      <button type="button" class="palette-button" data-palette-open aria-haspopup="dialog">
+        {{ ui.icon("search") }}<span class="palette-button-label">Ara ya da komut çalıştır</span><kbd data-mod-key>Ctrl K</kbd>
+      </button>
+    </header>
+
+    {% if tabs_html|trim %}<div class="tab-strip">{{ tabs_html }}</div>{% endif %}
+
+    <main id="main" tabindex="-1" class="main-scroll">
+      <div class="content">
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+  </div>
+
+  <footer class="status-bar" id="status-bar" aria-label="Durum çubuğu">
+    <div class="status-live" id="status-live" hx-get="{{ url_for('system.status') }}" hx-trigger="load, status:refresh" hx-swap="innerHTML" data-status-poll="30"></div>
+    <div class="status-tools">
+      <button type="button" class="status-button" data-dialog-open="shortcuts-dialog" aria-haspopup="dialog">{{ ui.icon("keyboard", size="sm") }}<span>kısayollar</span></button>
+      <button type="button" class="status-button" data-toggle-pref="theme" aria-label="Tema: {{ "açık" if ui_theme == "light" else "koyu" }}. Değiştir">{{ ui.icon("sun" if ui_theme == "light" else "moon", size="sm") }}<span data-pref-label="theme">{{ "açık" if ui_theme == "light" else "koyu" }}</span></button>
+      <button type="button" class="status-button density-button" data-toggle-pref="density" aria-label="Yoğunluk: {{ "sıkı" if ui_density == "compact" else "rahat" }}. Değiştir">{{ ui.icon("rows-3" if ui_density == "compact" else "rows-2", size="sm") }}<span data-pref-label="density">{{ "sıkı" if ui_density == "compact" else "rahat" }}</span></button>
+    </div>
+  </footer>
+
+  <nav class="mobile-tabs" aria-label="Alt gezinme">
+    <ul>
+      {% for entry in nav.mobile_tabs(is_admin) %}
+      {% set entry_url = nav_url(entry) %}
+      {% if entry_url %}
+      <li><a href="{{ entry_url }}"{% if active_nav and active_nav.key == entry.key %} aria-current="page"{% endif %}>{{ ui.icon(entry.icon, size="lg") }}<span>{{ entry.label }}</span></a></li>
+      {% endif %}
+      {% endfor %}
+      <li><button type="button" data-dialog-open="more-sheet" aria-haspopup="dialog">{{ ui.icon("menu", size="lg") }}<span>Daha fazla</span></button></li>
+    </ul>
+  </nav>
+</div>
+
+{# --- Mobil "Daha fazla" alt sayfası ---------------------------------------------------------- #}
+{% call ui.sheet("more-sheet", "Daha fazla") %}
+<ul class="sheet-list">
+  {% for entry in nav.mobile_more(is_admin) %}
+  {% set entry_url = nav_url(entry) %}
+  {% if entry_url %}
+  <li><a href="{{ entry_url }}"{% if active_nav and active_nav.key == entry.key %} aria-current="page"{% endif %}>{{ ui.icon(entry.icon, size="lg") }}<span>{{ entry.label }}</span></a></li>
+  {% endif %}
+  {% endfor %}
+  <li><button type="button" data-toggle-pref="theme">{{ ui.icon("sun-moon", size="lg") }}<span>Temayı değiştir</span></button></li>
+  <li>
+    <form method="post" action="{{ url_for('auth.logout') }}">
+      {{ ui.csrf() }}
+      <button type="submit">{{ ui.icon("log-out", size="lg") }}<span>Çıkış yap</span></button>
+    </form>
+  </li>
+</ul>
+<p class="sheet-identity">{{ current_user.label }} · <span class="mono">{{ current_user.email }}</span></p>
+{% endcall %}
+
+{# --- Mobil durum alt sayfası (durum çubuğunun karşılığı); açılınca içeriğini yükler ---------- #}
+{% call ui.sheet("status-sheet", "Durum") %}
+<div class="status-sheet-body" hx-get="{{ url_for('system.status') }}" hx-trigger="intersect" hx-swap="innerHTML">
+  {{ ui.skeleton(lines=3) }}
+</div>
+{% endcall %}
+
+{# --- Komut paleti (Ctrl/Cmd+K) ---------------------------------------------------------------- #}
+<dialog class="palette" id="command-palette" aria-label="Komut paleti" data-search-url="{{ url_for('system.search') }}">
+  <div class="palette-input-row">
+    {{ ui.icon("search", size="lg") }}
+    <input type="text" id="palette-input" class="palette-input" role="combobox" aria-expanded="false" aria-controls="palette-list" aria-autocomplete="list" aria-label="Ara ya da komut yaz" placeholder="Ara ya da komut yaz" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="100">
+    <button type="button" class="btn btn-ghost btn-sm" data-palette-close><kbd>Esc</kbd><span class="visually-hidden"> Kapat</span></button>
+  </div>
+  <p class="visually-hidden" id="palette-status" role="status" aria-live="polite"></p>
+  <ul class="palette-list" id="palette-list" role="listbox" aria-label="Sonuçlar"></ul>
+  <footer class="palette-footer" aria-hidden="true">
+    <span><kbd>↑</kbd><kbd>↓</kbd> gez</span>
+    <span><kbd>Enter</kbd> aç</span>
+    <span><kbd>&gt;</kbd> komut</span>
+    <span><kbd>@</kbd> şirket</span>
+    <span><kbd>#</kbd> başvuru, ilan</span>
+    <span><kbd>?</kbd> yardım</span>
+  </footer>
+</dialog>
+
+{# --- Klavye kısayolları yardımı (?) ----------------------------------------------------------- #}
+{% call ui.modal("shortcuts-dialog", "Klavye kısayolları") %}
+<div class="shortcut-columns">
+  <section>
+    <h3 class="overline">Genel</h3>
+    <dl class="shortcut-list">
+      <div><dt>{{ ui.kbd("Ctrl K") }}</dt><dd>Komut paleti (Mac: Cmd K)</dd></div>
+      <div><dt>{{ ui.kbd("/") }}</dt><dd>Sayfadaki arama alanına odaklan</dd></div>
+      <div><dt>{{ ui.kbd("n") }}</dt><dd>Bağlama göre yeni kayıt</dd></div>
+      <div><dt>{{ ui.kbd("j") }} {{ ui.kbd("k") }}</dt><dd>Listede aşağı, yukarı</dd></div>
+      <div><dt>{{ ui.kbd("Enter") }}</dt><dd>Seçili satırı aç</dd></div>
+      <div><dt>{{ ui.kbd("x") }}</dt><dd>Satırı seç</dd></div>
+      <div><dt>{{ ui.kbd("e") }}</dt><dd>Düzenle</dd></div>
+      <div><dt>{{ ui.kbd("Ctrl S") }}</dt><dd>Düzenleme ekranında kaydet</dd></div>
+      <div><dt>{{ ui.kbd("?") }}</dt><dd>Bu yardımı aç</dd></div>
+      <div><dt>{{ ui.kbd("Esc") }}</dt><dd>Açık katmanı kapat</dd></div>
+    </dl>
+  </section>
+  <section>
+    <h3 class="overline">Git</h3>
+    <dl class="shortcut-list">
+      {% for entry in nav.nav_entries(is_admin) if entry.shortcut and nav_url(entry) %}
+      <div><dt>{{ ui.kbd(entry.shortcut) }}</dt><dd>{{ entry.label }}</dd></div>
+      {% endfor %}
+    </dl>
+  </section>
+</div>
+<div class="form-check form-switch shortcut-switch">
+  <input class="form-check-input" type="checkbox" role="switch" id="shortcuts-enabled" data-shortcuts-toggle{% if shortcuts_on %} checked{% endif %} aria-describedby="shortcuts-enabled-help">
+  <label class="form-check-label" for="shortcuts-enabled">Tek tuşlu kısayollar açık</label>
+  <p class="field-help" id="shortcuts-enabled-help">Kapatırsanız yalnız Ctrl/Cmd ile başlayan kısayollar ve Esc çalışır. Kısayollar bir alana yazarken zaten devre dışıdır.</p>
+</div>
+{% endcall %}
+{% endblock %}

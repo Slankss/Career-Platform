@@ -1,0 +1,30 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% set company_url = url_for("companies.detail", id=note.company_id, tab="notes") %}
+
+{% block title %}{{ note.title }} · Notu düzenle{% endblock %}
+
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Şirketler", "href": url_for("companies.index")}, {"label": note.company.name, "href": company_url}, {"label": "Notu düzenle"}]) }}{% endblock %}
+
+{% block content %}
+{% call ui.page_header("Notu düzenle", subtitle=note.company.name) %}
+  {{ ui.status_chip("visibility", note.visibility.value) }}
+{% endcall %}
+
+{% if note.is_published %}
+{{ ui.alert("Bu not yayında: kaydettiğiniz değişiklikleri tüm kullanıcılar görür.", tone="warning") }}
+{% endif %}
+
+{% call ui.card() %}
+<form method="post" novalidate>
+  {{ form.hidden_tag() }}
+  {{ ui.field(form.title) }}
+  {{ ui.field(form.body, attrs={"rows": 10}) }}
+  {{ ui.field(form.source_url, mono=True, attrs={"inputmode": "url", "autocapitalize": "none", "spellcheck": "false"}) }}
+  {% call ui.form_actions() %}
+    {{ ui.button("Kaydet", type="submit", variant="primary", icon="save", attrs={"data-shortcut": "save"}) }}
+    {{ ui.button("Vazgeç", href=company_url, variant="ghost") }}
+  {% endcall %}
+</form>
+{% endcall %}
+{% endblock %}

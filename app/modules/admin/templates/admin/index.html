@@ -1,0 +1,70 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Kullanıcılar · Yönetim{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Yönetim", "href": url_for("admin.index")}, {"label": "Kullanıcılar"}]) }}{% endblock %}
+{% block actions %}{{ ui.button("Davet oluştur", href=url_for("admin.invites"), variant="primary", icon="mail-plus", attrs={"data-shortcut": "n"}) }}{% endblock %}
+
+{% block content %}
+{% set here = request.full_path.rstrip("?") %}
+{% call ui.page_header("Kullanıcılar", subtitle="Hesap durumu ve yönetici yetkisi. Kullanıcıların kendi kayıtları (şirket, başvuru, CV, posta) yöneticiye gösterilmez.") %}{% endcall %}
+
+<div class="grid-cards">
+  {{ ui.stat("Kullanıcı", counts.total|number, icon="users") }}
+  {{ ui.stat("Etkin", counts.active|number, icon="user-check") }}
+  {{ ui.stat("Etkin yönetici", counts.admins|number, icon="shield", hint="En az 1 kalmalı") }}
+</div>
+
+{% call ui.filter_bar(q=q, placeholder="E-posta ya da ad ara", label="Kullanıcı ara") %}{% endcall %}
+
+{% if page.items %}
+  {% call ui.data_table([{"label": "Kullanıcı"}, "Durum", "Yetki", {"label": "Son giriş", "low": True}, {"label": "Kayıt", "low": True}, {"label": "Eylemler", "hidden": True}], caption="Kullanıcılar") %}
+    {% for user in page.items %}
+    {% set menu = [] %}
+    {% if user.is_active %}
+      {% set _ = menu.append({"label": "Oturumlarını kapat", "icon": "log-out", "post": url_for("admin.user_sessions", id=user.id, next=here),
+                              "confirm": user.email ~ " hesabının tüm açık oturumları kapatılacak. Parolası değişmez."}) %}
+      {% set _ = menu.append({"label": "Parola sıfırlama bağlantısı", "icon": "key-round", "post": url_for("admin.user_reset_link", id=user.id),
+                              "confirm": user.email ~ " için 1 sıfırlama bağlantısı üretilecek. Bağlantıyı kullanıcıya siz iletirsiniz."}) %}
+    {% endif %}
+    {% if user.is_admin %}
+      {% set _ = menu.append({"label": "Yönetici yetkisini kaldır", "icon": "shield-alert", "post": url_for("admin.user_admin", id=user.id, value=0, next=here),
+                              "confirm": user.email ~ " artık yönetim sayfalarını açamayacak."}) %}
+    {% else %}
+      {% set _ = menu.append({"label": "Yönetici yap", "icon": "shield-check", "post": url_for("admin.user_admin", id=user.id, value=1, next=here),
+                              "confirm": user.email ~ " kullanıcıları, davetleri ve sistem anahtarlarını yönetebilecek."}) %}
+    {% endif %}
+    {# Kendi hesabını kapatmak sunucuda reddedilir; her zaman başarısız olacak eylem sunulmaz. #}
+    {% if user.id == current_user.id %}
+    {% elif user.is_active %}
+      {% set _ = menu.append({"divider": True}) %}
+      {% set _ = menu.append({"label": "Hesabı kapat", "icon": "user-x", "danger": True, "post": url_for("admin.user_active", id=user.id, value=0, next=here),
+                              "confirm": "1 hesap kapatılacak: " ~ user.email ~ ". Kullanıcı giriş yapamaz; verileri silinmez ve hesap yeniden açılabilir."}) %}
+    {% else %}
+      {% set _ = menu.append({"divider": True}) %}
+      {% set _ = menu.append({"label": "Hesabı aç", "icon": "user-check", "post": url_for("admin.user_active", id=user.id, value=1, next=here),
+                              "confirm": user.email ~ " yeniden giriş yapabilecek."}) %}
+    {% endif %}
+    <tr>
+      <td class="cell-primary">
+        <span class="mono">{{ user.email }}</span>
+        {% if user.display_name %}<br><span class="text-secondary">{{ user.display_name }}</span>{% endif %}
+        {% if user.id == current_user.id %} {{ ui.chip("Siz", tone="blue") }}{% endif %}
+      </td>
+      <td>{% if user.is_active %}{{ ui.chip("Etkin", tone="green", icon="circle-check") }}{% else %}{{ ui.chip("Kapalı", tone="gray", icon="ban") }}{% endif %}</td>
+      <td>{% if user.is_admin %}{{ ui.chip("Yönetici", tone="purple", icon="shield") }}{% else %}{{ ui.chip("Kullanıcı", tone="gray", icon="user") }}{% endif %}</td>
+      <td class="col-low">{% if user.last_login_at %}{{ ui.time(user.last_login_at) }}{% else %}<span class="text-muted">hiç</span>{% endif %}</td>
+      <td class="col-low mono">{{ user.created_at|dt("date") }}</td>
+      <td class="cell-actions">{{ ui.dropdown(user.email ~ " için eylemler", menu, icon="ellipsis", icon_only=True) }}</td>
+    </tr>
+    {% endfor %}
+  {% endcall %}
+  {{ ui.pagination(page) }}
+{% elif q %}
+  {{ ui.empty_state("Aramaya uyan kullanıcı yok", "E-posta adresinin bir bölümünü yazmayı deneyin.", icon="search",
+                    action_label="Aramayı temizle", action_href=url_for("admin.index"), action_icon="x") }}
+{% else %}
+  {{ ui.empty_state("Henüz kullanıcı yok", "Bir davet oluşturup bağlantısını iletin.", icon="users",
+                    action_label="Davet oluştur", action_href=url_for("admin.invites"), action_icon="mail-plus") }}
+{% endif %}
+{% endblock %}

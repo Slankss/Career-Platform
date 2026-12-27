@@ -1,0 +1,52 @@
+{% import "components/ui.html" as ui %}
+{# Yapay zekâ önerisi: görev sürerken günlük, bitince onay bekleyen metin. Öneri kendiliğinden kaydedilmez. #}
+{% set waiting = run and run.is_active %}
+{% set proposal = letter.proposal or {} %}
+<div id="letter-proposal" class="stack"
+  {%- if waiting %} hx-get="{{ url_for('cover_letters.proposal', id=letter.id, run=run.id) }}" hx-trigger="every 3s" hx-swap="outerHTML"{% endif %}>
+  {% if run and (waiting or run.status == "failed" or run.status == "cancelled") %}
+  {{ ui.task_log(run, poll=False) }}
+  {% endif %}
+
+  {% if proposal.body and not waiting %}
+  <section class="card letter-proposal" aria-labelledby="letter-proposal-title">
+    <header class="card-header">
+      <div class="card-heading">
+        <h2 class="card-title" id="letter-proposal-title">Yapay zekâ önerisi</h2>
+        <p class="card-subtitle">{{ action_labels.get(proposal.action, "Öneri") }} · {{ proposal.body.split()|length|number }} sözcük{% if proposal.model %} · <span class="mono">{{ proposal.model }}</span>{% endif %}</p>
+      </div>
+    </header>
+    <div class="card-body stack">
+      {% if proposal_claims %}
+      {% call ui.alert(tone="warning", title="CV'nizde bulunmayan iddia") %}
+        <p>Öneride CV'nizde karşılığı olmayan {{ proposal_claims|length|number }} ifade var. Uygulamadan önce bunları denetleyin; doğru değilse öneriyi uygulamayın ya da uyguladıktan sonra metinden çıkarın.</p>
+      {% endcall %}
+      {% set claim_items = [] %}
+      {% for claim in proposal_claims %}{% set _ = claim_items.append({"level": "warn", "ref": claim.label, "message": claim.text}) %}{% endfor %}
+      {{ ui.lint_list(claim_items, label="Önerideki CV'nizde bulunmayan iddialar") }}
+      {% else %}
+      {{ ui.alert("Öneride CV'nizde bulunmayan bir işveren, unvan, beceri, sertifika ya da sayı saptanmadı. Yine de metni okuyun.", tone="success") }}
+      {% endif %}
+      {% if proposal.job_text_truncated %}<p class="letter-side-note">İlan metni çok uzun olduğu için yalnız baş kısmı kullanıldı.</p>{% endif %}
+
+      {{ ui.code_block(proposal.body, id="letter-proposal-text") }}
+
+      <div class="cluster">
+        <form method="post" action="{{ url_for('cover_letters.proposal_apply', id=letter.id) }}">
+          {{ ui.csrf() }}
+          {% if proposal_claims %}
+          <button type="submit" class="btn btn-primary" {{ ui.confirm("Öneride CV'nizde bulunmayan " ~ proposal_claims|length ~ " iddia var. Öneri ön yazının yerine yazılacak; şimdiki metin sürüm geçmişinde saklanır.", title="Öneriyi uygula", label="Yine de uygula") }}>{{ ui.icon("check") }}<span class="btn-label">Öneriyi uygula</span></button>
+          {% else %}
+          <button type="submit" class="btn btn-primary" {{ ui.confirm("Öneri ön yazının yerine yazılacak; şimdiki " ~ letter.body.split()|length ~ " sözcüklük metin sürüm geçmişinde saklanır.", title="Öneriyi uygula", label="Uygula") }}>{{ ui.icon("check") }}<span class="btn-label">Öneriyi uygula</span></button>
+          {% endif %}
+        </form>
+        <form method="post" action="{{ url_for('cover_letters.proposal_discard', id=letter.id) }}">
+          {{ ui.csrf() }}
+          {{ ui.button("Öneriyi sil", type="submit", variant="ghost", icon="x") }}
+        </form>
+      </div>
+      <p class="letter-side-note">Öneri hiçbir yere gönderilmez ve siz uygulamadan ön yazınız değişmez.</p>
+    </div>
+  </section>
+  {% endif %}
+</div>

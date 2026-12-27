@@ -1,0 +1,91 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% block title %}Başvuru hattı{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/applications.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Başvurular"}]) }}{% endblock %}
+{% block actions %}
+  {% set more = [
+    {"label": "Liste görünümü", "href": url_for("applications.list_view", q=q or None), "icon": "list"},
+    {"label": "CSV olarak indir", "href": url_for("applications.export_csv", q=q or None), "icon": "download"},
+    {"label": "Analiz", "href": url_for("applications.analytics"), "icon": "chart-column"},
+  ] %}
+  {% if finished_count %}
+    {% set _ = more.append({"divider": True}) %}
+    {% set _ = more.append({"label": "Sonuçlananları arşive taşı", "post": url_for("applications.archive_finished"), "icon": "archive",
+                            "confirm": finished_count ~ " sonuçlanmış başvuru (kabul, ret, çekildim, yanıt yok) panodan kaldırılıp arşive taşınacak. Kayıtlar silinmez; listede ve aramada görünmeye devam eder."}) %}
+  {% endif %}
+  {{ ui.dropdown("Diğer", more, icon="ellipsis", icon_only=True) }}
+  {{ ui.button("Yeni başvuru", href=url_for("applications.new"), variant="primary", icon="plus", attrs={"data-shortcut": "n"}) }}
+{% endblock %}
+{% block content %}
+{{ ui.page_header("Başvuru hattı", subtitle="Başvurularınız aşama aşama: kartı ilerledikçe ilgili sütuna taşıyın.") }}
+{% set ns = namespace(selected=selected) %}
+{% if not ns.selected %}
+  {% for column in columns %}{% if column.total and not ns.selected %}{% set ns.selected = column.stage.value %}{% endif %}{% endfor %}
+{% endif %}
+{% if not ns.selected %}{% set ns.selected = columns[0].stage.value %}{% endif %}
+
+{% call ui.filter_bar(q=q, placeholder="Unvan ya da şirket ara", label="Başvurularda ara",
+                      syntax_hint="kanal:ilan şirket:kuzey sonra:2026-01-01 adım:var -staj") %}{% endcall %}
+{% if filters.problems %}
+  {{ ui.alert("Anlaşılamayan süzgeç: " ~ filters.problems|join(", ") ~ ". Bu parçalar yok sayıldı.", tone="warning") }}
+{% endif %}
+
+{% if not total and not filters.is_active %}
+  {% call ui.empty_state("Henüz başvuru yok", "İlgilendiğiniz bir pozisyonu kaydedin; başvurduğunuzda, görüşmeye çağrıldığınızda kartı ilgili aşamaya taşıyın.",
+                         icon="kanban", action_label="Yeni başvuru", action_href=url_for("applications.new")) %}
+    {% if endpoint_exists("jobs.index") %}{{ ui.button("İlanlara göz at", href=url_for("jobs.index"), icon="search") }}{% endif %}
+  {% endcall %}
+{% endif %}
+
+<form class="board-quick" method="post" action="{{ url_for('applications.quick_add') }}" aria-label="Hızlı ekle">
+  {{ quick_form.hidden_tag() }}
+  {{ ui.field(quick_form.title, hide_label=True, class_="board-quick-field",
+              attrs={"placeholder": "Unvan (ör. Muhasebe uzmanı)", "autocomplete": "off"}) }}
+  {{ ui.field(quick_form.company_name, hide_label=True, class_="board-quick-field",
+              attrs={"placeholder": "Şirket ya da kurum", "autocomplete": "off", "list": "sirket-adlari"}) }}
+  {{ ui.button("Hızlı ekle", type="submit", icon="plus") }}
+</form>
+{% include "applications/_company_datalist.html" %}
+
+{% if total or filters.is_active %}
+<nav class="board-segment" aria-label="Aşama seç">
+  <ul class="chip-group">
+    {% for column in columns %}
+    <li>{{ ui.chip(column.label, href=url_for("applications.index", q=q or None, column=column.stage.value),
+                   count=column.total, active=(column.stage.value == ns.selected)) }}</li>
+    {% endfor %}
+  </ul>
+</nav>
+
+{% if not total %}
+  {{ ui.empty_state("Süzgece uyan başvuru yok", "Arama sözcüklerini azaltın ya da süzgeci temizleyin.", icon="search",
+                    action_label="Süzgeci temizle", action_href=url_for("applications.index"), action_icon="x", compact=True) }}
+{% endif %}
+
+<div class="board" data-board data-board-url="{{ board_url }}">
+  {% for column in columns %}
+  <section class="board-column{% if column.stage.value == ns.selected %} is-selected{% endif %}" aria-labelledby="col-{{ column.stage.value }}" data-column="{{ column.stage.value }}">
+    <header class="board-column-head">
+      <h2 class="board-column-title" id="col-{{ column.stage.value }}">{{ ui.status_chip("application_stage", column.stage) }}</h2>
+      <span class="board-count mono" data-count title="Bu aşamadaki başvuru sayısı">{{ column.total }}</span>
+    </header>
+    <ul class="board-list" data-board-list data-stage="{{ column.stage.value }}" data-stage-label="{{ column.label }}" aria-labelledby="col-{{ column.stage.value }}">
+      {% for application in column.applications %}
+        {% include "applications/_card.html" %}
+      {% endfor %}
+    </ul>
+    <p class="board-empty">Bu aşamada başvuru yok.</p>
+    {% if column.hidden_count %}
+    <p class="board-more"><a href="{{ url_for('applications.list_view', q=q or None, stage=column.stage.value) }}">{{ column.hidden_count|number }} başvuru daha</a></p>
+    {% endif %}
+  </section>
+  {% endfor %}
+</div>
+<p class="board-hint text-muted">Kartı sürükleyerek ya da kartın <span aria-hidden="true">⋯</span> menüsündeki “Taşı” seçenekleriyle aşamasını değiştirebilirsiniz.</p>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/sortable/Sortable.min.js') }}" defer></script>
+<script type="module" src="{{ url_for('static', filename='js/modules/applications.js') }}"></script>
+{% endblock %}

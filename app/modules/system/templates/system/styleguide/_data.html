@@ -1,0 +1,111 @@
+{% import "components/ui.html" as ui %}
+{% import "system/styleguide/_macros.html" as sg %}
+
+{% call sg.section("tablo", "Tablo ve toplu seçim", "768 px altında her satır karta dönüşür (table-cards). Pencereyi daraltarak ya da telefonda deneyin. j / k satırlar arasında gezer, x seçer, Enter açar.") %}
+{% call sg.example("Veri tablosu", stack=True, code='<form method="post" action="..." data-select-scope>{{ ui.csrf() }}\n{% call ui.data_table([{"label": "Unvan"}, {"label": "Şehir", "low": True}, "Aşama", {"label": "Eylemler", "hidden": True}], caption="Başvurular", selectable=True) %}\n  <tr>{{ ui.row_select(a.id, a.title) }}<td class="cell-primary">...</td><td class="col-low">...</td><td>...</td><td class="cell-actions">...</td></tr>\n{% endcall %}\n{% call ui.bulk_bar(noun="başvuru") %}...{% endcall %}\n</form>\n{{ ui.pagination(page) }}') %}
+<form method="get" action="{{ url_for('system.styleguide') }}" data-select-scope data-no-loading>
+  <input type="hidden" name="tab" value="data">
+  {% call ui.data_table([
+      {"label": "Unvan", "sort_href": "#tablo", "sort_dir": "asc"},
+      {"label": "Kurum"},
+      {"label": "Şehir", "low": True},
+      {"label": "Aşama"},
+      {"label": "İlerleme", "low": True},
+      {"label": "Başvuru", "sort_href": "#tablo"},
+      {"label": "Eylemler", "hidden": True},
+    ], caption="Örnek başvurular", selectable=True) %}
+    {% for row in page %}
+    <tr>
+      {{ ui.row_select(row.id, row.title) }}
+      <td class="cell-primary"><a href="#tablo">{{ row.title }}</a></td>
+      <td>{{ row.company }}</td>
+      <td class="col-low">{{ row.city }}</td>
+      <td>{{ ui.status_chip("application_stage", row.stage) }}</td>
+      <td class="col-low">{{ ui.pipeline(["saved", "applied", "screening", "interview", "offer"], current=row.stage, compact=True, outcome=("failed" if row.stage == "rejected" else none)) }}</td>
+      <td>{{ ui.time(row.applied_at) }}</td>
+      <td class="cell-actions">{{ ui.dropdown("Eylemler: " ~ row.title, [
+          {"label": "Aç", "href": "#tablo", "icon": "external-link"},
+          {"label": "Düzenle", "href": "#tablo", "icon": "pencil", "attrs": {"data-shortcut-row": "e"}},
+          {"divider": True},
+          {"label": "Sil", "href": "#tablo", "icon": "trash-2", "danger": True, "attrs": {"data-confirm": row.title ~ " başvurusu silinecek.", "data-confirm-danger": ""}},
+        ], icon="ellipsis", icon_only=True) }}</td>
+    </tr>
+    {% endfor %}
+  {% endcall %}
+  {% call ui.bulk_bar(noun="başvuru") %}
+    {{ ui.button("Aşamayı değiştir", icon="kanban", attrs={"data-dialog-open": "sg-modal"}) }}
+    {{ ui.button("Etiketle", icon="tag", attrs={"data-dialog-open": "sg-modal"}) }}
+    {{ ui.button("Sil", type="submit", variant="danger", icon="trash-2", attrs={"data-confirm": "{count} başvuru kalıcı olarak silinecek.", "data-confirm-title": "Başvuruları sil", "data-confirm-danger": "", "data-confirm-label": "Sil"}) }}
+  {% endcall %}
+</form>
+{{ ui.pagination(page) }}
+{% endcall %}
+{% call sg.example("Hücre sınıfları", stack=True) %}
+{{ ui.key_value([
+  {"key": "cell-primary", "value": "ana hücre", "hint": "Kartta başlık olur; bağlantısı j / k ile odaklanır."},
+  {"key": "cell-actions", "value": "eylem hücresi", "hint": "Kartta sağ üst köşeye yerleşir."},
+  {"key": "cell-wide", "value": "geniş hücre", "hint": "Kartta etiketsiz, tam genişlik (uzun metin)."},
+  {"key": "col-low", "value": "ikincil sütun", "hint": "992 px altında ve kartta gizlenir; sütun tanımında low=True ile birlikte verin."},
+  {"key": "num", "value": "sayı", "hint": "Sağa hizalı, eş genişlikli rakam."},
+  {"key": "mono", "value": "veri", "hint": "Kimlik, e-posta, tarih."},
+], label="Tablo hücre sınıfları") }}
+{% endcall %}
+{% endcall %}
+
+{% call sg.section("suzgec", "Süzgeç çubuğu", "GET formudur; / tuşu arama kutusuna odaklanır. data-autosubmit taşıyan denetim değişince form kendiliğinden gönderilir.") %}
+{% call sg.example("Arama, hazır süzgeçler ve sorgu ipucu", stack=True, code='{% call ui.filter_bar(q=q, placeholder="İlan ara", chips=stage_chips, syntax_hint="şehir:izmir çalışma:uzaktan -staj") %}\n  <select name="city" class="form-select" aria-label="Şehir" data-autosubmit>...</select>\n{% endcall %}') %}
+{% call ui.filter_bar(action=url_for("system.styleguide"), q=request.args.get("q"), placeholder="İlan ara", syntax_hint="şehir:izmir çalışma:uzaktan -staj", chips=[
+    {"label": "Tümü", "href": url_for("system.styleguide", tab="data") ~ "#suzgec", "count": 142, "active": True},
+    {"label": "Uzaktan", "href": url_for("system.styleguide", tab="data") ~ "#suzgec", "count": 38, "icon": "globe"},
+    {"label": "Bu hafta", "href": url_for("system.styleguide", tab="data") ~ "#suzgec", "count": 21},
+  ]) %}
+  <input type="hidden" name="tab" value="data">
+  <select name="city" class="form-select" aria-label="Şehir" data-autosubmit>
+    <option value="">Tüm şehirler</option>
+    {% for city in ("Ankara", "İstanbul", "İzmir", "Bursa") %}<option value="{{ city }}"{% if request.args.get("city") == city %} selected{% endif %}>{{ city }}</option>{% endfor %}
+  </select>
+{% endcall %}
+{% endcall %}
+{% endcall %}
+
+{% call sg.section("form", "Form alanları", "Her alan etiketiyle (for=) bağlıdır; yardım ve hata aria-describedby ile okunur. Zorunlu alan etikette yazıyla belirtilir.") %}
+{% call sg.example("ui.field: desteklenen türler", stack=True, code='{{ ui.field(form.email, mono=True) }}\n{{ ui.field(form.notes, attrs={"rows": 4}) }}\n{{ ui.field(form.notify, switch=True) }}\n{% call ui.form_actions() %}{{ ui.button("Kaydet", type="submit", variant="primary") }}{{ ui.spacer() }}{{ ui.button("Sil", variant="danger") }}{% endcall %}') %}
+<form method="get" action="{{ url_for('system.styleguide') }}" novalidate data-no-loading class="sg-form">
+  <input type="hidden" name="tab" value="data">
+  <div class="grid-2">
+    <div>
+      {{ ui.field(form.full_name) }}
+      {{ ui.field(form.email, mono=True) }}
+      {{ ui.field(form.password) }}
+      {{ ui.field(form.sector) }}
+      {{ ui.field(form.cities, attrs={"size": 4}) }}
+    </div>
+    <div>
+      {{ ui.field(form.start_date, mono=True) }}
+      {{ ui.field(form.salary, mono=True) }}
+      {{ ui.field(form.notes, attrs={"rows": 4}) }}
+      {{ ui.field(form.workplace) }}
+      {{ ui.field(form.notify, switch=True) }}
+      {{ ui.field(form.remember) }}
+      {{ ui.field(form.attachment) }}
+    </div>
+  </div>
+  {% call ui.form_actions() %}
+    {{ ui.button("Kaydet", variant="primary", attrs={"data-shortcut": "save", "data-sg-toast": "success"}) }}
+    {{ ui.button("Vazgeç", href="#form", variant="ghost") }}
+    {{ ui.spacer() }}
+    {{ ui.button("Sil", variant="danger", icon="trash-2", attrs={"data-sg-confirm": ""}) }}
+  {% endcall %}
+</form>
+{% endcall %}
+{% call sg.example("Göster / gizle", code='<input type="checkbox" class="form-check-input" id="x" data-toggle-target="#ayrinti">\n<div id="ayrinti" hidden>...</div>', stack=True) %}
+<div class="form-check">
+  <input type="checkbox" class="form-check-input" id="sg-toggle" data-toggle-target="#sg-toggle-panel">
+  <label class="form-check-label" for="sg-toggle">Takip hatırlatması kur</label>
+</div>
+<div id="sg-toggle-panel" hidden>
+  <label class="field-label" for="sg-toggle-days">Kaç gün sonra</label>
+  <input type="number" class="form-control mono" id="sg-toggle-days" value="7" min="1" max="60">
+</div>
+{% endcall %}
+{% endcall %}

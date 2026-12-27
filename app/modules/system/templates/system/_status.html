@@ -1,0 +1,32 @@
+{#
+  Durum çubuğu içeriği (`system.status`); layouts/app.html içindeki #status-live öğesine ve mobil durum sayfasına yerleşir.
+  `data-summary` değiştiğinde app.js özeti ekran okuyucuya bir kez duyurur.
+#}
+{% import "components/ui.html" as ui %}
+{% set summary = namespace(parts=[]) %}
+{% for item in items %}{% set summary.parts = summary.parts + [item.label ~ (" " ~ item.value if item.value is not none else "")] %}{% endfor %}
+{% for run in runs %}{% set summary.parts = summary.parts + [run.title ~ " " ~ status_meta("task", run.status).label] %}{% endfor %}
+<ul class="status-items" data-status-summary="{{ summary.parts|join(", ") }}" data-running="{{ runs|length }}">
+  {% for item in items %}
+  <li class="status-item status-{{ item.tone }}" data-status-key="{{ item.key }}"{% if item.title %} title="{{ item.title }}"{% endif %}>
+    {% if item.url %}<a href="{{ item.url }}">{% endif %}
+    {% if item.icon %}{{ ui.icon(item.icon, size="sm") }}{% else %}<span class="status-dot" aria-hidden="true"></span>{% endif %}
+    <span class="status-label">{{ item.label }}</span>{% if item.value is not none %} <span class="status-value">{{ item.value }}</span>{% endif %}
+    {% if item.url %}</a>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+<ul class="status-tasks" aria-label="Çalışan işler">
+  {% for run in runs %}
+  <li class="status-task status-{{ status_meta("task", run.status).color }}">
+    <a href="{{ url_for('system.task_detail', run_id=run.id) }}">
+      {{ ui.icon(status_meta("task", run.status).icon, size="sm", class_="icon-spin" if run.status == "running" else "") }}
+      <span class="status-label">{{ run.title }}</span>
+      <span class="visually-hidden">{{ status_meta("task", run.status).label }}</span>
+      {% if run.percent is not none %}<span class="status-value">%{{ run.percent }}</span>{% endif %}
+    </a>
+  </li>
+  {% else %}
+  <li class="status-task status-idle"><a href="{{ url_for('system.tasks') }}">{{ ui.icon("terminal", size="sm") }}<span>Çalışan iş yok</span></a></li>
+  {% endfor %}
+</ul>

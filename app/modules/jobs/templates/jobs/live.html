@@ -1,0 +1,81 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Canlı arama{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/jobs.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "İlanlar", "href": url_for("jobs.index")}, {"label": "Canlı arama"}]) }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header("Canlı arama", subtitle="Sorgunuz dış ilan arama servislerine o anda gönderilir. Sonuçlar kataloğa eklenmez; beğendiğiniz ilanı tek tek kaydedersiniz.") }}
+
+{% if not ready %}
+  {% call ui.empty_state("Kullanılabilir canlı arama kaynağı yok", "Bu kaynaklar servis anahtarı ister. Anahtarı yönetici ekler; o zamana kadar katalogda arayabilir ya da ilanı kendiniz ekleyebilirsiniz.", icon="radar", action_label="Katalogda ara", action_href=url_for("jobs.index"), action_icon="search") %}
+    {{ ui.button("Kaynakların durumu", href=url_for("jobs.sources"), icon="rss") }}
+  {% endcall %}
+{% else %}
+{% call ui.card("Arama") %}
+<form method="post" action="{{ url_for('jobs.live_search') }}" novalidate class="jb-form">
+  {{ form.hidden_tag() }}
+  <div class="jb-form-row">
+    {{ ui.field(form.keywords, attrs={"placeholder": "Örnek: muhasebe uzmanı"}) }}
+    {{ ui.field(form.location, attrs={"placeholder": "Örnek: İzmir"}) }}
+    {{ ui.field(form.country, mono=True, attrs={"placeholder": "TR"}) }}
+  </div>
+  {{ ui.field(form.remote_only, switch=True) }}
+  {{ ui.field(form.sources, help="Seçmezseniz kullanılabilir tüm kaynaklarda aranır.") }}
+  {% call ui.form_actions() %}
+    {{ ui.button("Ara", type="submit", variant="primary", icon="radar") }}
+  {% endcall %}
+</form>
+{% endcall %}
+{% endif %}
+
+{% set waiting = available|rejectattr("ready")|list %}
+{% if waiting and ready %}
+<p class="field-help jb-note">Şu an kullanılamayan kaynaklar: {% for source in waiting %}{{ source.provider.label }} ({{ source.message }}){{ ", " if not loop.last }}{% endfor %}</p>
+{% endif %}
+
+{% if run %}
+  {% if run.is_active %}
+    {{ ui.task_log(run) }}
+    <p class="cluster jb-links">{{ ui.button("Sonuçları göster", href=url_for("jobs.live_index", run=run.id), icon="refresh-cw") }}</p>
+  {% elif run.status == "failed" or run.status == "cancelled" %}
+    {{ ui.alert(run.error or "Arama tamamlanamadı.", tone="danger", title="Arama başarısız") }}
+  {% else %}
+    {% for message in errors %}{{ ui.alert(message, tone="warning", title="Bir kaynak yanıt vermedi") }}{% endfor %}
+    {% if results %}
+    <h2 class="jb-heading">{{ results|length|number }} sonuç</h2>
+    {% call ui.data_table([{"label": "İlan"}, {"label": "Konum", "low": True}, {"label": "Kaynak"}, {"label": "Eylemler", "hidden": True}], caption="Canlı arama sonuçları") %}
+      {% for item in results %}
+      {% set stored_id = stored.get((item.source, item.source_job_id)) %}
+      <tr>
+        <td class="cell-primary">
+          {% if stored_id %}<a href="{{ url_for('jobs.detail', id=stored_id) }}">{{ item.title }}</a>{% else %}<span>{{ item.title }}</span>{% endif %}
+          <span class="jb-sub">{{ item.company_name or "Kurum belirtilmemiş" }}</span>
+          {% if item.description_text %}<span class="jb-sub jb-snippet">{{ item.description_text|truncate(220) }}</span>{% endif %}
+        </td>
+        <td class="col-low">{{ item.location_raw or "—" }}</td>
+        <td><span class="mono">{{ item.attribution or source_label(item.source) }}</span></td>
+        <td class="cell-actions">
+          <span class="cluster">
+            {% if item.url %}{{ ui.button("Kaynağında aç", href=item.url, variant="ghost", size="sm", icon="external-link", attrs={"rel": "noopener noreferrer", "target": "_blank"}) }}{% endif %}
+            {% if stored_id %}
+              {{ ui.chip("Kaydedildi", tone="green", icon="check") }}
+            {% else %}
+            <form method="post" action="{{ url_for('jobs.live_save', run_id=run.id) }}">
+              {{ ui.csrf() }}
+              <input type="hidden" name="index" value="{{ loop.index0 }}">
+              {{ ui.button("Kaydet", type="submit", size="sm", icon="bookmark") }}
+            </form>
+            {% endif %}
+          </span>
+        </td>
+      </tr>
+      {% endfor %}
+    {% endcall %}
+    {% else %}
+      {{ ui.empty_state("Bu aramaya uyan ilan bulunamadı", "Daha genel bir sözcük deneyin ya da konumu boş bırakın.", icon="search", compact=True) }}
+    {% endif %}
+  {% endif %}
+{% endif %}
+{% endblock %}

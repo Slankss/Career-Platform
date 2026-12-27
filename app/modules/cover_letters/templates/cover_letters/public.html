@@ -1,0 +1,24 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% import "cover_letters/_macros.html" as parts %}
+
+{% set noun = "Ön yazı şablonu" if letter.is_template else "Ön yazı" %}
+
+{% block title %}{{ letter.title }}{% endblock %}
+{% block head %}{{ parts.assets() }}{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Ön yazı", "href": url_for("cover_letters.index")}, {"label": "Yayınlanan " ~ noun|tr_lower}, {"label": letter.title}]) }}{% endblock %}
+
+{% block content %}
+{% call ui.page_header(letter.title, overline="Yayınlanan " ~ noun|tr_lower) %}
+  {{ ui.chip(style.language, tone="gray", icon="languages") }}
+  {{ ui.chip(style.tone, tone="gray") }}
+  {{ ui.publish_button("cover_letter", letter) }}
+{% endcall %}
+
+{{ ui.alert("Bu metni başka bir kullanıcı yayınladı; salt-okunur görüyorsunuz. Kendi alanınıza kopyaladığınızda yalnız metin gelir; kopyayı kendi deneyiminize göre yeniden yazın.", tone="info") }}
+
+<div class="letter-public">
+  {{ ui.code_block(letter.body, title=noun) }}
+  <p class="letter-side-note">{{ letter.body.split()|length|number }} sözcük · son değişiklik {{ ui.time(letter.updated_at) }}</p>
+</div>
+{% endblock %}

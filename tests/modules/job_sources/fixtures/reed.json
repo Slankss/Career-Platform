@@ -1,0 +1,33 @@
+{
+  "results": [
+    {
+      "jobId": 56000111,
+      "employerId": 4001,
+      "employerName": "Example Schools Trust",
+      "jobTitle": "Primary School Teacher",
+      "locationName": "Manchester",
+      "minimumSalary": 31000,
+      "maximumSalary": 38000,
+      "currency": "GBP",
+      "expirationDate": "25/01/2027",
+      "date": "14/12/2026",
+      "jobDescription": "A permanent teaching post for a Key Stage 2 class ...",
+      "applications": 4,
+      "jobUrl": "https://www.reed.co.uk/jobs/primary-school-teacher/56000111"
+    },
+    {
+      "jobId": 56000112,
+      "employerName": "Example Care Homes",
+      "jobTitle": "Care Assistant",
+      "locationName": "Leeds",
+      "minimumSalary": null,
+      "maximumSalary": null,
+      "currency": null,
+      "expirationDate": "not a date",
+      "date": "15/12/2026",
+      "jobDescription": "Support residents with daily routines ...",
+      "jobUrl": "https://www.reed.co.uk/jobs/care-assistant/56000112"
+    }
+  ],
+  "totalResults": 2
+}

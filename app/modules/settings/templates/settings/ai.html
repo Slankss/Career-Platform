@@ -1,0 +1,115 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Yapay zekâ · Ayarlar{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Ayarlar", "href": url_for("settings.index")}, {"label": "Yapay zekâ"}]) }}{% endblock %}
+
+{% block content %}
+{% call ui.page_header("Yapay zekâ", subtitle="İsteğe bağlı yardımcı: ön yazı taslağı, CV önerileri ve mülakat soruları gibi işlerde kullanılır.") %}{% endcall %}
+
+{% call ui.alert(tone="info", title="Anahtar sizindir, kullanmak zorunda değilsiniz", icon="info") %}
+  Buraya kendi sağlayıcı hesabınızın API anahtarını girersiniz; kullanım ücreti doğrudan o hesaba yansır ve anahtar başka hiçbir kullanıcıyla paylaşılmaz.
+  Anahtar girmezseniz hiçbir şey eksilmez: tüm özellikler kural tabanlı yöntemlerle çalışmayı sürdürür.
+  Yapay zekâya yalnız sizin başlattığınız işlerde, o işin metni (örneğin ilan ve CV'niz) gönderilir.
+{% endcall %}
+
+{% if settings.unreadable %}
+  {{ ui.alert("Kayıtlı ayar çözülemedi (uygulama anahtarı değişmiş olabilir). Sağlayıcıyı ve API anahtarını yeniden girin.", tone="danger", title="Ayar okunamıyor", role="alert") }}
+{% endif %}
+
+{% set budget_text = ("$" ~ settings.monthly_budget_usd|number(2)) if settings.monthly_budget_usd is not none else "" %}
+{% call ui.card("Şu anki ayarlar", subtitle="Kayıtlı değerler; anahtar maskelidir") %}
+  {{ ui.key_value([
+      {"key": "SAĞLAYICI", "value": settings.provider_label, "hint": "İstekleri karşılayan hizmet"},
+      {"key": "API_ANAHTARI", "value": settings.key_mask, "secret": settings.key_mask != "", "hint": "Şifreli saklanır; yalnız son dört karakteri görünür"},
+      {"key": "UÇ_ADRESİ", "value": settings.base_url, "hint": "Boşsa sağlayıcının kendi adresi"},
+      {"key": "HIZLI_MODEL", "value": settings.model_fast, "hint": "Kısa ve sık işler"},
+      {"key": "GÜÇLÜ_MODEL", "value": settings.model_smart, "hint": "Uzun ve ayrıntılı işler"},
+      {"key": "AYLIK_BÜTÇE", "value": budget_text, "hint": "Dolunca o ay istek gönderilmez; boşsa sınırsız"},
+  ], label="Yapay zekâ ayarları") }}
+{% endcall %}
+
+{% call ui.card("Bu ayki kullanım", subtitle="Ayın başından bugüne (UTC)", id="kullanim") %}
+  <div class="grid-cards">
+    {{ ui.stat("Harcama", "$" ~ usage.spend_usd|number(2), hint=("Bütçe: $" ~ usage.budget_usd|number(2)) if usage.budget_usd is not none else "Bütçe sınırı yok", icon="coins") }}
+    {{ ui.stat("İstek", usage.calls|number, icon="activity") }}
+    {{ ui.stat("Gönderilen birim", usage.input_tokens|number, hint="girdi", icon="arrow-up") }}
+    {{ ui.stat("Alınan birim", usage.output_tokens|number, hint="çıktı", icon="arrow-down") }}
+  </div>
+  {% if usage.budget_usd %}
+    {{ ui.progress(usage.spend_usd, usage.budget_usd, label="Aylık bütçe kullanımı", text="$" ~ usage.spend_usd|number(2) ~ " / $" ~ usage.budget_usd|number(2),
+                   tone="red" if usage.spend_usd >= usage.budget_usd else ("yellow" if usage.spend_usd >= usage.budget_usd * 0.8 else "green")) }}
+  {% endif %}
+  {% if usage.by_feature %}
+    {% call ui.data_table([{"label": "Özellik"}, {"label": "İstek", "numeric": True}, {"label": "Maliyet", "numeric": True}], caption="Özelliğe göre bu ayki kullanım", cards=False) %}
+      {% for name, count, cost in usage.by_feature %}
+      <tr><td class="mono">{{ name }}</td><td class="num">{{ count|number }}</td><td class="num">${{ cost|number(4) }}</td></tr>
+      {% endfor %}
+    {% endcall %}
+  {% else %}
+    <p class="text-secondary">Bu ay henüz istek gönderilmedi.</p>
+  {% endif %}
+  {% if usage.recent %}
+    <h3>Son istekler</h3>
+    {% call ui.data_table([{"label": "Zaman"}, {"label": "Özellik"}, {"label": "Model", "low": True}, "Durum", {"label": "Maliyet", "numeric": True}], caption="Son istekler") %}
+      {% for call in usage.recent %}
+      <tr>
+        <td>{{ ui.time(call.created_at) }}</td>
+        <td class="cell-primary mono">{{ call.feature }}</td>
+        <td class="col-low mono">{{ call.model or "—" }}</td>
+        <td>{{ ui.status_chip("llm_call", call.status) }}</td>
+        <td class="num">${{ call.cost_usd|number(4) }}</td>
+      </tr>
+      {% endfor %}
+    {% endcall %}
+  {% endif %}
+{% endcall %}
+
+{# `#ayarlar` kalıcı bir çapadır: başka modüller "yapay zekâyı aç" bağlantısını buraya verir
+   (`url_for("settings.ai", _anchor="ayarlar")`). #}
+{% call ui.card("Ayarları düzenle", id="ayarlar") %}
+  <form method="post" action="{{ url_for('settings.ai') }}" autocomplete="off" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="grid-2">
+      {{ ui.field(form.provider) }}
+      {{ ui.field(form.api_key, mono=True, help=("Kayıtlı anahtar: " ~ settings.key_mask ~ ". Değiştirmeyecekseniz boş bırakın.") if settings.key_mask else none) }}
+    </div>
+    {{ ui.field(form.base_url, mono=True, attrs={"placeholder": "https://"}) }}
+    <div class="grid-2">
+      {{ ui.field(form.model_fast, mono=True) }}
+      {{ ui.field(form.model_smart, mono=True) }}
+    </div>
+    <div class="grid-2">
+      {{ ui.field(form.monthly_budget_usd, mono=True, attrs={"min": 0, "step": "0.01", "inputmode": "decimal"}) }}
+    </div>
+    {% call ui.form_actions() %}
+      {{ ui.button("Kaydet", type="submit", variant="primary", icon="save", attrs={"data-shortcut": "save"}) }}
+      {% if settings.configured or settings.unreadable %}
+        {{ ui.spacer() }}
+        {{ ui.button("Ayarları sil", type="submit", variant="danger", icon="trash-2",
+                     attrs={"formaction": url_for("settings.ai_delete"), "formnovalidate": "",
+                            "data-confirm": "Kayıtlı 1 API anahtarı ve model ayarları silinecek. Yapay zekâ kullanan adımlar kural tabanlı yönteme döner.",
+                            "data-confirm-title": "Yapay zekâ ayarlarını sil", "data-confirm-label": "Sil", "data-confirm-danger": ""}) }}
+      {% endif %}
+    {% endcall %}
+  </form>
+{% endcall %}
+
+{% set test_actions %}
+<form method="post" action="{{ url_for('settings.ai_test') }}">
+  {{ ui.csrf() }}
+  {{ ui.button("Bağlantıyı sına", type="submit", icon="plug-zap", disabled=not settings.configured,
+               attrs={"data-confirm": "Sağlayıcıya 1 kısa sınama isteği gönderilecek; çok küçük bir kullanım ücreti oluşabilir.",
+                      "data-confirm-title": "Bağlantıyı sına", "data-confirm-label": "Gönder"}) }}
+</form>
+{% endset %}
+{% call ui.card("Bağlantı sınaması", subtitle="Kayıtlı ayarlarla tek bir kısa istek gönderir.", actions=test_actions, id="baglanti-sinamasi") %}
+  {% if run %}
+    {{ ui.task_log(run) }}
+  {% elif settings.configured %}
+    <p class="text-secondary">Henüz sınama yapılmadı.</p>
+  {% else %}
+    <p class="text-secondary">Önce bir sağlayıcı ve API anahtarı kaydedin.</p>
+  {% endif %}
+{% endcall %}
+{% endblock %}

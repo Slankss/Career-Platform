@@ -1,0 +1,30 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Düzenle: {{ job.title }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/jobs.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "İlanlar", "href": url_for("jobs.index")}, {"label": job.title, "href": url_for("jobs.detail", id=job.id)}, {"label": "Düzenle"}]) }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header("İlanı düzenle", subtitle="Kendi eklediğiniz ilanın bilgilerini düzeltin. Beceriler ilan metninden yeniden çıkarılır.") }}
+
+{% call ui.card() %}
+<form method="post" action="{{ url_for('jobs.edit', id=job.id) }}" novalidate class="jb-form">
+  {{ form.hidden_tag() }}
+  {{ ui.field(form.title) }}
+  {{ ui.field(form.company_name) }}
+  {{ ui.field(form.location) }}
+  {{ ui.field(form.url, mono=True) }}
+  <div class="jb-form-row">
+    {{ ui.field(form.workplace_type) }}
+    {{ ui.field(form.employment_type) }}
+    {{ ui.field(form.seniority) }}
+  </div>
+  {{ ui.field(form.description, attrs={"rows": 16}) }}
+  {% call ui.form_actions(sticky=True) %}
+    {{ ui.button("Kaydet", type="submit", variant="primary", attrs={"data-shortcut": "save"}) }}
+    {{ ui.button("Vazgeç", href=url_for("jobs.detail", id=job.id), variant="ghost") }}
+  {% endcall %}
+</form>
+{% endcall %}
+{% endblock %}
