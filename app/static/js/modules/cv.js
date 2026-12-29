@@ -34,6 +34,17 @@ function bindAutosave(form) {
   if (form.dataset.bound) return;
   form.dataset.bound = "1";
   const status = () => document.getElementById("cv-save-status");
+  // Otomatik kayıt gecikmelidir: yazıp hemen Önizle'ye geçince son değişiklik önce kaydedilir.
+  let edited = false;
+  form.addEventListener("input", () => { edited = true; });
+  form.addEventListener("change", () => { edited = true; });
+  const saveAndPreview = form.querySelector("[data-cv-save-preview]");
+  const previewTab = document.querySelector("[data-cv-tabs] a:not([aria-current])");
+  previewTab?.addEventListener("click", (event) => {
+    if (!edited || !saveAndPreview || event.button || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    form.requestSubmit(saveAndPreview);
+  });
   form.addEventListener("htmx:beforeRequest", () => {
     const target = status();
     if (target) target.setAttribute("aria-busy", "true");

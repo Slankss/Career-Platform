@@ -131,6 +131,49 @@ class TestPages:
         assert "<script>alert(1)" not in html
         assert "Özet metni" in html
 
+    def test_edit_and_preview_share_tabs(self, client, user, login, mine):
+        login(client, user)
+        for page, active in (("edit", "Düzenle"), ("preview", "Önizle")):
+            body = html.unescape(client.get(f"/cv/{mine.id}/{page}").get_data(as_text=True))
+            tabs = body.split("data-cv-tabs", 1)[1].split("</nav>", 1)[0]
+            assert f'href="/cv/{mine.id}/edit"' in tabs
+            assert f'href="/cv/{mine.id}/preview"' in tabs
+            assert tabs.count('aria-current="page"') == 1
+            assert active in tabs.split('aria-current="page"', 1)[1].split("</a>", 1)[0]
+            assert "Önizle ve indir" not in body
+
+    @needs_typst
+    def test_preview_shows_rendered_pages(self, client, user, login, mine):
+        login(client, user)
+        body = client.get(f"/cv/{mine.id}/preview").get_data(as_text=True)
+        assert 'class="cv-page" src="data:image/svg+xml;base64,' in body
+
+    def test_preview_falls_back_to_text(self, client, user, login, monkeypatch):
+        from app.core.errors import DomainError
+        from app.modules.cv import pdf
+
+        def broken(_data):
+            raise DomainError("olmadı")
+
+        monkeypatch.setattr(pdf, "render_preview_pages", broken)
+        resume = factories.make_resume(user, data={"basics": {"name": "Ada", "summary": "Özet metni"}})
+        login(client, user)
+        response = client.get(f"/cv/{resume.id}/preview")
+        assert response.status_code == 200
+        body = response.get_data(as_text=True)
+        assert "Sayfa görünümü oluşturulamadı" in body
+        assert "Özet metni" in body
+
+    def test_goto_preview_saves_section_first(self, client, user, login, mine):
+        login(client, user)
+        response = client.post(
+            f"/cv/{mine.id}/section/summary", data={"summary": "Son yazdığım", "goto": "preview"}
+        )
+        assert response.status_code == 302
+        assert response.headers["Location"].endswith(f"/cv/{mine.id}/preview")
+        db.session.refresh(mine)
+        assert mine.data["basics"]["summary"] == "Son yazdığım"
+
     def test_versions_and_uploads_pages(self, client, user, login, mine):
         version = factories.make_resume_version(mine, label="Mart sürümü")
         factories.make_resume_upload(user, filename="eski-cv.pdf", parsed={"status": "done"})
@@ -431,6 +474,20 @@ class TestEditor:
 
 
 class TestCopiesAndExports:
+    @pytest.mark.parametrize("path", ["/cv/", "/cv/{id}/edit", "/cv/{id}/preview"])
+    def test_delete_is_visible_and_locked_when_used(self, client, user, login, mine, path):
+        login(client, user)
+        url = path.format(id=mine.id)
+        body = client.get(url).get_data(as_text=True)
+        assert body.count(f'action="/cv/{mine.id}/delete"') == 1
+        assert "data-confirm-danger" in body
+
+        version = factories.make_resume_version(mine)
+        factories.make_application(user, resume_version_id=version.id)
+        body = html.unescape(client.get(url).get_data(as_text=True))
+        assert f'action="/cv/{mine.id}/delete"' not in body
+        assert "1 başvuruda kullanıldığı için silinemez" in body
+
     def test_duplicate_tailor_diff_and_delete(self, client, user, login, mine):
         job = factories.make_job(title="Güvenlik Analisti", company_name="Deneme Sigorta")
         login(client, user)

@@ -1,5 +1,6 @@
 {% extends "layouts/app.html" %}
 {% import "components/ui.html" as ui %}
+{% import "cv/_macros.html" as cv %}
 {% block title %}CV{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/cv.css') }}">{% endblock %}
 {% block breadcrumb %}{{ ui.breadcrumb([{"label": "CV"}]) }}{% endblock %}
@@ -31,7 +32,7 @@
       <td class="cell-actions">
         {% set menu = [
           {"label": "Düzenle", "href": url_for("cv.edit", id=resume.id), "icon": "pencil"},
-          {"label": "Önizle ve indir", "href": url_for("cv.preview", id=resume.id), "icon": "eye"},
+          {"label": "Önizle", "href": url_for("cv.preview", id=resume.id), "icon": "eye"},
           {"label": "İlana özel kopya oluştur", "href": url_for("cv.tailor", id=resume.id), "icon": "git-branch"},
           {"label": "Çoğalt", "post": url_for("cv.duplicate", id=resume.id), "icon": "copy"},
         ] %}
@@ -41,7 +42,10 @@
         {% if not resume.is_base and not resume.parent_id %}
           {% set _ = menu.append({"label": "Temel CV yap", "post": url_for("cv.make_base", id=resume.id), "icon": "star"}) %}
         {% endif %}
-        {{ ui.dropdown(resume.name ~ " için eylemler", menu, icon="ellipsis", icon_only=True) }}
+        <div class="cv-row-actions">
+          {{ cv.delete_button(resume, delete_counts[resume.id], icon_only=True) }}
+          {{ ui.dropdown(resume.name ~ " için eylemler", menu, icon="ellipsis", icon_only=True) }}
+        </div>
       </td>
     </tr>
     {% endfor %}

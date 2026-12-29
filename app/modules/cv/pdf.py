@@ -8,6 +8,7 @@ dosyalar okunamaz. Şablon, vurgu rengi ve yazı tipi yalnız aşağıdaki güve
 
 from __future__ import annotations
 
+import base64
 import json
 import logging
 from dataclasses import dataclass
@@ -143,26 +144,43 @@ def payload_for(data: dict[str, Any]) -> dict[str, Any]:
     return payload
 
 
-def render_pdf_bytes(data: dict[str, Any]) -> bytes:
-    """CV verisinden PDF baytları. Derleme hatası kullanıcıya genel bir iletiyle bildirilir."""
+def _compile(data: dict[str, Any], output_format: str) -> Any:
+    """Şablonu derler; hata kullanıcıya genel bir iletiyle bildirilir."""
     import typst
 
     model = schema.load(data)
     template = template_for(model.meta.template)
     font = font_for(model.meta.font)
     try:
-        result = typst.compile(
+        return typst.compile(
             str(template.path),
             root=str(TYPST_DIR),
             font_paths=[str(FONT_DIR)] if FONT_DIR.is_dir() else [],
             ignore_system_fonts=font.embedded_only,
             sys_inputs={"data": json.dumps(payload_for(data), ensure_ascii=False)},
-            format="pdf",
+            format=output_format,
         )
     except Exception as exc:
         # Hata metni kullanıcı verisinden parça içerebilir; günlüğe yalnız türü yazılır.
-        log.error("CV PDF derlemesi başarısız (%s, şablon=%s)", type(exc).__name__, template.key)
+        log.error(
+            "CV derlemesi başarısız (%s, şablon=%s, biçim=%s)",
+            type(exc).__name__,
+            template.key,
+            output_format,
+        )
         raise DomainError("PDF oluşturulamadı. Lütfen yeniden deneyin.", code="cv_pdf_failed") from None
+
+
+def render_pdf_bytes(data: dict[str, Any]) -> bytes:
+    """CV verisinden PDF baytları."""
+    result = _compile(data, "pdf")
     if not isinstance(result, bytes) or not result.startswith(b"%PDF-"):
         raise DomainError("PDF oluşturulamadı. Lütfen yeniden deneyin.", code="cv_pdf_failed")
     return result
+
+
+def render_preview_pages(data: dict[str, Any]) -> list[str]:
+    """PDF ile aynı şablondan üretilen sayfalar; `<img src>` için SVG veri adresleri."""
+    result = _compile(data, "svg")
+    pages = result if isinstance(result, list) else [result]
+    return ["data:image/svg+xml;base64," + base64.b64encode(page).decode("ascii") for page in pages]

@@ -7,6 +7,12 @@
   margin-bottom: var(--sp-16);
 }
 
+.cv-row-actions {
+  display: flex;
+  gap: var(--sp-4);
+  justify-content: flex-end;
+}
+
 .cv-row-chips {
   margin-top: var(--sp-4);
 }
@@ -276,6 +282,32 @@
   .cv-preview {
     grid-template-columns: minmax(0, 1fr) var(--drawer-w);
   }
+}
+
+/* PDF sayfaları: beyaz kâğıt zemini görüntünün içindedir, temaya bağlı değildir. */
+.cv-pages {
+  display: grid;
+  gap: var(--sp-16);
+  justify-items: center;
+}
+
+.cv-page {
+  display: block;
+  width: 100%;
+  max-width: var(--content-max);
+  height: auto;
+  border: var(--bw) solid var(--border-default);
+  box-shadow: var(--shadow-card);
+}
+
+.cv-text-preview {
+  margin-top: var(--sp-16);
+}
+
+.cv-text-preview summary {
+  margin-bottom: var(--sp-8);
+  color: var(--text-secondary);
+  cursor: pointer;
 }
 
 .cv-paper {

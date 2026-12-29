@@ -20,21 +20,13 @@
   {% if not resume.is_base and not resume.parent_id %}
     {% set _ = more.append({"label": "Temel CV yap", "post": url_for("cv.make_base", id=resume.id), "icon": "star"}) %}
   {% endif %}
-  {% set _ = more.append({"divider": True}) %}
-  {% if delete_counts.applications %}
-    {% set _ = more.append({"label": delete_counts.applications ~ " başvuruda kullanıldığı için silinemez", "icon": "lock", "disabled": True,
-         "href": url_for("cv.versions", resume_id=resume.id)}) %}
-  {% else %}
-    {% set _ = more.append({"label": "CV'yi sil", "post": url_for("cv.delete", id=resume.id), "icon": "trash-2", "danger": True,
-         "confirm": "«" ~ resume.name ~ "» kalıcı olarak silinecek. " ~ delete_counts.versions ~ " sürümü ve PDF dosyaları da silinir; "
-                    ~ delete_counts.tailored ~ " uyarlanmış kopya ve " ~ delete_counts.reports ~ " ATS raporu kalır, yalnız bu CV ile bağları kopar. Bu işlem geri alınamaz."}) %}
-  {% endif %}
+  {{ cv.delete_button(resume, delete_counts) }}
   {{ ui.dropdown("Diğer eylemler", more, icon="ellipsis", icon_only=True) }}
-  {{ ui.button("Önizle ve indir", href=url_for("cv.preview", id=resume.id), variant="primary", icon="eye") }}
 {% endblock %}
 {% block content %}
 {% set save_url = url_for("cv.save_section", id=resume.id, key=panel.key) %}
-{% call ui.page_header(resume.name, overline="CV düzenleyici") %}{% endcall %}
+{% call ui.page_header(resume.name, overline="CV") %}{% endcall %}
+{{ cv.resume_tabs(resume, "edit") }}
 
 <div class="cluster cv-chips">
   {% if resume.is_base %}{{ ui.chip("Temel CV", tone="green", icon="star") }}{% endif %}
@@ -90,6 +82,8 @@
     <form id="cv-section-form" method="post" action="{{ save_url }}" novalidate data-cv-autosave
           hx-post="{{ save_url }}" hx-trigger="input delay:800ms, change delay:200ms" hx-swap="none" hx-sync="this:replace">
       {{ ui.csrf() }}
+      {# Önizle sekmesi, kaydedilmemiş yazı varsa formu bu düğmeyle gönderir (cv.js). #}
+      <button type="submit" name="goto" value="preview" hidden data-cv-save-preview tabindex="-1">Kaydet ve önizle</button>
       {% set status %}<div id="cv-save-status" class="cv-save-status" aria-live="polite">{{ cv.save_status() }}</div>{% endset %}
       {% call ui.card(panel.label, subtitle=panel.hint or None, actions=status) %}
         {% if panel.hidden %}
@@ -133,7 +127,6 @@
       {% endcall %}
       {% call ui.form_actions(sticky=True) %}
         {{ ui.button("Kaydet", type="submit", variant="primary", icon="save", attrs={"data-shortcut": "save"}) }}
-        {{ ui.button("Önizle ve indir", href=url_for("cv.preview", id=resume.id), variant="ghost", icon="eye") }}
       {% endcall %}
     </form>
   </div>

@@ -7,15 +7,26 @@
   {{ ui.breadcrumb([{"label": "CV", "href": url_for("cv.index")},
                     {"label": resume.name, "href": url_for("cv.edit", id=resume.id)}, {"label": "Önizleme"}]) }}
 {% endblock %}
-{% block actions %}
-  {{ ui.button("Düzenle", href=url_for("cv.edit", id=resume.id), icon="pencil", attrs={"data-shortcut": "e"}) }}
-{% endblock %}
+{% block actions %}{{ cv.delete_button(resume, delete_counts) }}{% endblock %}
 {% block content %}
-{% call ui.page_header(resume.name, subtitle="İçeriği denetleyin, görünümü seçin, sonra PDF sürümü oluşturun.", overline="Önizleme ve çıktı") %}{% endcall %}
+{% call ui.page_header(resume.name, overline="CV") %}{% endcall %}
+{{ cv.resume_tabs(resume, "preview") }}
 <div class="cv-preview">
   <div class="cv-preview-main">
+    {% if pages %}
+    <div class="cv-pages">
+      {% for page in pages %}
+      <img class="cv-page" src="{{ page }}" alt="CV sayfası {{ loop.index }} / {{ pages|length }}">
+      {% endfor %}
+    </div>
+    <details class="cv-text-preview">
+      <summary>Metin olarak göster</summary>
+      {{ cv.document_preview(document) }}
+    </details>
+    {% else %}
+    {{ ui.alert("Sayfa görünümü oluşturulamadı; CV'nin içeriği aşağıda düz olarak gösteriliyor.", tone="warning") }}
     {{ cv.document_preview(document) }}
-    <p class="field-help">Bu önizleme içeriği ve bölüm sırasını gösterir. Sayfa düzeni, yazı tipi ve renk PDF'te «{{ template.label }}» şablonuna göre oluşur.</p>
+    {% endif %}
   </div>
   <div class="cv-preview-side stack">
     {% call ui.card("PDF sürümü oluştur", subtitle="Sürüm, CV'nin o anki halinin değişmez kopyasıdır; başvurularınıza bu sürümü bağlarsınız.") %}

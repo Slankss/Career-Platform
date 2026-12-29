@@ -27,6 +27,10 @@ EXPORT_FORMATS = ("docx", "txt", "json")
 _DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 
+#: Düzenleyici formunun `goto` değeri: kaydet ve Önizle sekmesine geç (bölüm anahtarı değildir).
+PREVIEW_GOTO = "preview"
+
+
 def _edit_url(resume_id: int, section: str | None = None, anchor: str | None = None) -> str:
     return url_for("cv.edit", id=resume_id, section=section, _anchor=anchor)
 
@@ -76,6 +80,7 @@ def index() -> str:
         page=page,
         q=q,
         parents=parents,
+        delete_counts={resume.id: service.delete_counts(current_user.id, resume) for resume in page.items},
         templates=pdf.TEMPLATES,
         languages=sections.LANGUAGES,
     )
@@ -167,6 +172,8 @@ def save_section(id: int, key: str) -> BaseResponse | str | tuple[str, int]:
         flash(f"{problem} Geçersiz değer kaydedilmedi.", "warning")
     elif not op and not request.form.get("goto"):
         flash("Kaydedildi.", "success")
+    if request.form.get("goto") == PREVIEW_GOTO:
+        return redirect(url_for("cv.preview", id=resume.id))
     anchor = None
     if op == "add":
         panel = editor.panel_for(service.model_of(resume), key)
@@ -238,6 +245,11 @@ def settings(id: int) -> BaseResponse:
 def preview(id: int) -> str:
     resume = service.get_resume(current_user.id, id)
     model = service.model_of(resume)
+    data = service.data_of(resume)
+    try:
+        pages = pdf.render_preview_pages(data)
+    except DomainError:
+        pages = []  # sayfa görüntüsü üretilemezse şablon metin önizlemesine düşer
     form = SettingsForm(
         name=resume.name,
         language=str(resume.language),
@@ -248,7 +260,9 @@ def preview(id: int) -> str:
     return render_template(
         "cv/preview.html",
         resume=resume,
-        document=pdf.document_for(service.data_of(resume)),
+        document=pdf.document_for(data),
+        pages=pages,
+        delete_counts=service.delete_counts(current_user.id, resume),
         form=form,
         version_form=VersionForm(),
         versions=service.recent_versions(current_user.id, resume.id),

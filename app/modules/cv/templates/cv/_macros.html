@@ -1,5 +1,32 @@
 {% import "components/ui.html" as ui %}
 
+{# Onaylı silme düğmesi. Sürümü bir başvuruda kullanılan CV silinemez; düğme nedenini söyler. #}
+{% macro delete_button(resume, counts, icon_only=False) -%}
+{% if counts.applications %}
+{{ ui.button(counts.applications ~ " başvuruda kullanıldığı için silinemez", icon="lock", variant="ghost", icon_only=icon_only, disabled=True) }}
+{% else %}
+<form method="post" action="{{ url_for('cv.delete', id=resume.id) }}">
+  {{ ui.csrf() }}
+  {{ ui.button("«" ~ resume.name ~ "» CV'sini sil" if icon_only else "CV'yi sil", type="submit", icon="trash-2",
+               variant="ghost" if icon_only else "danger", icon_only=icon_only, attrs={
+    "data-confirm": "«" ~ resume.name ~ "» kalıcı olarak silinecek. " ~ counts.versions ~ " sürümü ve PDF dosyaları da silinir; "
+                    ~ counts.tailored ~ " uyarlanmış kopya ve " ~ counts.reports ~ " ATS raporu kalır, yalnız bu CV ile bağları kopar. Bu işlem geri alınamaz.",
+    "data-confirm-danger": "",
+  }) }}
+</form>
+{% endif %}
+{%- endmacro %}
+
+{# Düzenleyici ile önizlemenin ortak sekmeleri. #}
+{% macro resume_tabs(resume, active) -%}
+<div data-cv-tabs>
+  {{ ui.tabs([
+    {"key": "edit", "label": "Düzenle", "href": url_for("cv.edit", id=resume.id), "icon": "pencil"},
+    {"key": "preview", "label": "Önizle", "href": url_for("cv.preview", id=resume.id), "icon": "eye"},
+  ], active=active, label="CV görünümü") }}
+</div>
+{%- endmacro %}
+
 {# CV belgesinin HTML önizlemesi. Tüm metin Jinja tarafından kaçışlanır; bağlantılar bilerek düz metindir. #}
 {% macro document_preview(document, label="CV önizlemesi") -%}
 <article class="cv-paper" lang="{{ document.language }}" aria-label="{{ label }}">
