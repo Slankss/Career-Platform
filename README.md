@@ -20,7 +20,11 @@ yoktur, yalnız verisini içe aktaran bir komut vardır (bkz. [Eski araçtan ver
 
 - [Özellikler](#özellikler)
 - [Gizlilik modeli](#gizlilik-modeli)
-- [Hızlı başlangıç: Docker Compose](#hızlı-başlangıç-docker-compose)
+- [Kurulum](#kurulum)
+  - [Linux](#linux)
+  - [macOS](#macos)
+  - [Windows](#windows)
+  - [İlk yönetici ve davetler](#i̇lk-yönetici-ve-davetler)
 - [Geliştirme için yerelde çalıştırma](#geliştirme-için-yerelde-çalıştırma)
 - [Yapılandırma](#yapılandırma)
 - [İlan kaynakları](#i̇lan-kaynakları)
@@ -110,12 +114,29 @@ ve diğer kimlik bilgileri, hatırlatmalar.
 Şirket yayınlarken kişi adreslerinin de paylaşıldığını unutmayın; yayınlamadan önce Topluluk önizlemesi neyin
 görüneceğini gösterir.
 
-## Hızlı başlangıç: Docker Compose
+## Kurulum
 
-Gerekenler: Docker ve Docker Compose. Kurulum HTTPS sonlandıran bir ters vekil (nginx, Caddy, Traefik)
-varsayar; `web` servisi yalnız `127.0.0.1:8000` üzerinde dinler.
+Uygulama Docker Compose ile çalışır. İşletim sisteminizin adımlarını izleyin; adımlar birbirinin yerine
+kullanılmaz (özellikle `chown` komutu yalnız Linux içindir).
 
-1. Depoyu `v2` dalıyla indirin ve ortam dosyasını oluşturun:
+| Sistem | Ne için | Gerekenler | `chown` adımı |
+|---|---|---|---|
+| [Linux](#linux) | Sunucu, internete açık kurulum | Docker Engine, Compose eklentisi, HTTPS ters vekil | **Gerekli** |
+| [macOS](#macos) | Kendi bilgisayarınızda kullanım | Docker Desktop | **Çalıştırmayın** |
+| [Windows](#windows) | Kendi bilgisayarınızda kullanım | Docker Desktop (WSL 2) | Gerekmez |
+
+**`APP_SECRET_KEY` hakkında (her sistemde):** Compose kurulumu `APP_ENV=production` ile çalışır; anahtar en
+az 32 karakter olmalıdır, yoksa uygulama açılmaz. Bu anahtar oturum çerezini imzalar ve veritabanındaki
+sırları (posta parolası, API anahtarları) şifreler. **Sonradan değiştirirseniz kayıtlı sırlar çözülemez**;
+güvenli bir yerde ayrıca saklayın. Başka zorunlu sır yoktur: posta hesapları ve API anahtarları arayüzden
+girilir.
+
+### Linux
+
+Sunucu kurulumu HTTPS sonlandıran bir ters vekil (nginx, Caddy, Traefik) varsayar; `web` servisi yalnız
+`127.0.0.1:8000` üzerinde dinler.
+
+1. Depoyu indirin ve ortam dosyasını oluşturun:
 
    ```bash
    git clone -b v2 https://github.com/Slankss/Career-Platform.git
@@ -123,18 +144,13 @@ varsayar; `web` servisi yalnız `127.0.0.1:8000` üzerinde dinler.
    cp .env-example .env
    ```
 
-2. Zorunlu sırrı üretip `.env` içindeki `APP_SECRET_KEY` satırına yazın:
+2. Anahtar üretip `.env` içindeki `APP_SECRET_KEY` satırına yazın:
 
    ```bash
-   python3 -c "import secrets; print(secrets.token_urlsafe(48))"
+   docker run --rm python:3.14-slim python -c "import secrets; print(secrets.token_urlsafe(48))"
    ```
 
-   Compose kurulumu `APP_ENV=production` ile çalışır; üretimde anahtar en az 32 karakter olmalıdır, yoksa
-   uygulama açılmaz. Bu anahtar oturum çerezini imzalar ve veritabanındaki sırları (posta parolası, API
-   anahtarları) şifreler. **Sonradan değiştirirseniz kayıtlı sırlar çözülemez**; anahtarı güvenli bir yerde
-   ayrıca saklayın. Başka zorunlu sır yoktur: posta hesapları ve API anahtarları arayüzden girilir.
-
-3. Linux sunucuda veri klasörünü kapsayıcı kullanıcısına (uid 10001) yazılabilir yapın:
+3. Veri klasörünü kapsayıcı kullanıcısına (uid 10001) yazılabilir yapın:
 
    ```bash
    mkdir -p data && sudo chown -R 10001:10001 data
@@ -146,30 +162,121 @@ varsayar; `web` servisi yalnız `127.0.0.1:8000` üzerinde dinler.
    docker compose up -d --build
    ```
 
-   Önce tek seferlik `init` servisi veritabanı şemasını kurar (`flask --app wsgi init-db`); bittiğinde `web`
-   (gunicorn) ve `worker` (arka plan işleri ve periyodik görevler) başlar.
+5. Ters vekilinizi `http://127.0.0.1:8000` adresine yönlendirin ve sitenize HTTPS adresinden girin. `.env`
+   içinde `PROXY_FIX=1` kalmalı, `SESSION_COOKIE_SECURE` satırına dokunulmamalıdır.
 
-5. İlk yöneticiyi oluşturun (parola etkileşimli sorulur, komut satırına yazılmaz):
+6. [İlk yöneticiyi oluşturun](#i̇lk-yönetici-ve-davetler).
+
+Ters vekil olmadan yalnız aynı makineden deneyecekseniz `.env` içinde `SESSION_COOKIE_SECURE=0` ve
+`PROXY_FIX=0` yazıp `http://127.0.0.1:8000` adresini açın.
+
+### macOS
+
+1. [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/) kurup açın.
+
+2. Terminal'de depoyu indirin ve ortam dosyasını oluşturun:
 
    ```bash
-   docker compose run --rm web flask --app wsgi users create --admin siz@example.com
+   git clone -b v2 https://github.com/Slankss/Career-Platform.git
+   cd Career-Platform
+   cp .env-example .env
    ```
 
-6. Ters vekilinizi `http://127.0.0.1:8000` adresine yönlendirin ve sitenize HTTPS üzerinden girin.
-
-7. İkinci kullanıcıyı davet edin. Kayıt varsayılan olarak yalnız davetle yapılır (`REGISTRATION_MODE=invite`).
-   Yönetici olarak **Yönetim > Davetler** sayfasından ya da komut satırından tek kullanımlık davet üretin:
+3. Anahtar üretin:
 
    ```bash
-   docker compose run --rm web flask --app wsgi invites create --email kisi@example.com --days 7
+   docker run --rm python:3.14-slim python -c "import secrets; print(secrets.token_urlsafe(48))"
    ```
 
-   Komut `/auth/register/<belirteç>` biçiminde bir yol yazdırır; başına sitenizin adresini ekleyip davet
-   edeceğiniz kişiye iletin. `--email` verilirse davet yalnız o adresle kullanılabilir.
+4. `.env` dosyasını açıp (`open -e .env`) şu satırları düzenleyin:
 
-Ters vekil olmadan, yalnız aynı makineden denemek için `.env` içinde `PROXY_FIX=0` ve
-`SESSION_COOKIE_SECURE=0` yazın ve `http://127.0.0.1:8000` adresini açın. Bu ayar internete açık kurulumda
-kullanılmaz.
+   ```
+   APP_SECRET_KEY=<ürettiğiniz anahtar>
+   SESSION_COOKIE_SECURE=0
+   PROXY_FIX=0
+   ```
+
+   `.env-example` içinde `SESSION_COOKIE_SECURE` satırı yorumdadır; başındaki `#` işaretini kaldırın. Bu iki
+   ayar yalnız kendi bilgisayarınızdan `http://` ile girmek içindir, internete açık kurulumda kullanılmaz.
+
+5. Başlatın:
+
+   ```bash
+   mkdir -p data
+   docker compose up -d --build
+   ```
+
+   **`chown 10001:10001` komutunu çalıştırmayın.** Docker Desktop dosyalara sizin macOS kullanıcınızla erişir;
+   klasör size ait olmalıdır. Çalıştırdıysanız düzeltmesi: [Sorun giderme](#sorun-giderme).
+
+6. `http://127.0.0.1:8000` adresini açın ve [ilk yöneticiyi oluşturun](#i̇lk-yönetici-ve-davetler).
+
+### Windows
+
+1. [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/) (WSL 2 seçeneğiyle) ve
+   [Git](https://git-scm.com/downloads/win) kurun, Docker Desktop'ı açın.
+
+2. PowerShell'de depoyu indirin ve ortam dosyasını oluşturun:
+
+   ```powershell
+   git clone -b v2 https://github.com/Slankss/Career-Platform.git
+   cd Career-Platform
+   Copy-Item .env-example .env
+   ```
+
+3. Anahtar üretin:
+
+   ```powershell
+   docker run --rm python:3.14-slim python -c "import secrets; print(secrets.token_urlsafe(48))"
+   ```
+
+4. `.env` dosyasını açıp (`notepad .env`) şu satırları düzenleyin:
+
+   ```
+   APP_SECRET_KEY=<ürettiğiniz anahtar>
+   SESSION_COOKIE_SECURE=0
+   PROXY_FIX=0
+   ```
+
+   `.env-example` içinde `SESSION_COOKIE_SECURE` satırı yorumdadır; başındaki `#` işaretini kaldırın. Bu iki
+   ayar yalnız kendi bilgisayarınızdan `http://` ile girmek içindir, internete açık kurulumda kullanılmaz.
+
+5. Başlatın (`chown` adımı yoktur):
+
+   ```powershell
+   New-Item -ItemType Directory -Force data
+   docker compose up -d --build
+   ```
+
+6. `http://127.0.0.1:8000` adresini açın ve [ilk yöneticiyi oluşturun](#i̇lk-yönetici-ve-davetler).
+
+Projeyi WSL içindeki bir Linux dağıtımının kendi klasörüne (ör. `~/Career-Platform`) indirdiyseniz oradaki
+dosyalar Linux izinleriyle çalışır: komutları WSL terminalinde verin ve [Linux](#linux) bölümündeki `chown`
+adımını da uygulayın; `.env` ayarları yukarıdaki gibi kalır.
+
+### İlk yönetici ve davetler
+
+Bu komutlar üç sistemde de aynıdır ve proje klasöründe çalıştırılır.
+
+`docker compose up` önce tek seferlik `init` servisiyle veritabanı şemasını kurar
+(`flask --app wsgi init-db`); bittiğinde `web` (gunicorn) ve `worker` (arka plan işleri ve periyodik görevler)
+başlar. Durumu `docker compose ps`, hataları `docker compose logs web` gösterir.
+
+İlk yöneticiyi oluşturun (parola etkileşimli sorulur, komut satırına yazılmaz):
+
+```bash
+docker compose run --rm web flask --app wsgi users create --admin siz@example.com
+```
+
+İkinci kullanıcıyı davet edin. Kayıt varsayılan olarak yalnız davetle yapılır (`REGISTRATION_MODE=invite`).
+Yönetici olarak **Yönetim > Davetler** sayfasından ya da komut satırından tek kullanımlık davet üretin:
+
+```bash
+docker compose run --rm web flask --app wsgi invites create --email kisi@example.com --days 7
+```
+
+Komut `/auth/register/<belirteç>` biçiminde bir yol yazdırır; başına sitenizin adresini ekleyip davet
+edeceğiniz kişiye iletin. `--email` verilirse davet yalnız o adresle kullanılabilir.
 
 Diğer yönetim komutları:
 
@@ -206,7 +313,20 @@ export DATA_DIR=$(mktemp -d) MAIL_BACKEND=fake TASKS_IMMEDIATE=1 \
 .venv/bin/flask --app wsgi run --port 5055 --no-reload
 ```
 
-Ardından `http://127.0.0.1:5055` adresini açın.
+Yukarıdaki komutlar Linux ve macOS içindir. Windows'ta (PowerShell) kurulum satırları aynıdır, çalıştırma
+şöyledir:
+
+```powershell
+$env:DATA_DIR = Join-Path $env:TEMP "kariyer-dev"; $env:MAIL_BACKEND = "fake"; $env:TASKS_IMMEDIATE = "1"
+$env:APP_ENV = "development"; $env:APP_SECRET_KEY = "dev-only-not-secret"; $env:FLASK_SKIP_DOTENV = "1"
+
+.venv\Scripts\flask --app wsgi init-db
+.venv\Scripts\flask --app wsgi users create ben@example.com --admin
+.venv\Scripts\flask --app wsgi run --port 5055 --no-reload
+```
+
+Ardından `http://127.0.0.1:5055` adresini açın. Aşağıdaki `.venv/bin/...` komutlarının Windows karşılığı
+`.venv\Scripts\...` biçimindedir.
 
 - `TASKS_IMMEDIATE=1` iken arka plan görevleri isteğin içinde çalışır ve zamanlayıcı yoktur. Periyodik işleri
   (ilan taraması, zamanı gelen gönderimler, yanıt denetimi, hatırlatma bildirimleri) elle tetiklemek için:
@@ -363,6 +483,8 @@ Kalıcı verinin tamamı `DATA_DIR` klasöründedir (Compose kurulumunda depo k�
   docker compose start
   ```
 
+  Windows'ta (PowerShell) ortadaki satır: `tar czf "yedek-$(Get-Date -Format yyyy-MM-dd).tar.gz" data`.
+
   Veritabanı WAL kipinde çalışır; servisler çalışırken yalnız `app.db` dosyasını kopyalamak eksik yedek
   üretebilir.
 - **`APP_SECRET_KEY` değerini de ayrıca yedekleyin.** Anahtar olmadan veritabanındaki posta parolaları ve
@@ -478,6 +600,37 @@ docker compose up -d --force-recreate
 Bu iki ayar internete açık kurulumda kullanılmaz: oturum çerezi şifresiz taşınır. HTTPS arkasına
 geçtiğinizde ikisini de yeniden `1` yapın.
 
+### Dosya yüklerken "Dosya kaydedilemedi" ya da "beklenmeyen hata" (CV içe aktarma)
+
+**Belirti:** CV ya da başka bir dosya yüklenemez. Günlükte (`docker compose logs web`) şu hata görülür:
+
+```
+PermissionError: [Errno 13] Permission denied: '/app/data/users/1'
+```
+
+**Neden:** Kapsayıcı `data/` altındaki klasörlere yazamıyor. macOS'ta en sık nedeni, yalnız Linux için olan
+`chown 10001:10001` komutunun çalıştırılmış olmasıdır: Docker Desktop dosyalara sizin macOS kullanıcınızla
+erişir, 10001'e ait klasöre yazamaz.
+
+**Çözüm (macOS, Docker Desktop):** Klasörü kendi kullanıcınıza verin:
+
+```bash
+sudo chown -R "$(id -u):$(id -g)" data
+```
+
+**Çözüm (Linux):** Klasörü kapsayıcı kullanıcısına verin:
+
+```bash
+sudo chown -R 10001:10001 data
+```
+
+Ardından veritabanı dosyalarının da doğru izinlerle açılması için servisleri yeniden başlatın ve dosyayı
+yeniden yükleyin:
+
+```bash
+docker compose restart web worker
+```
+
 ## Güvenlik notları
 
 - **Ters vekil ve `PROXY_FIX`:** Uygulama HTTPS sonlandırmaz. İnternete açık kurulumda HTTPS sonlandıran bir
@@ -547,9 +700,9 @@ Flask-Migrate (Alembic), Flask-Login, Flask-WTF, Huey, Jinja2 ile sunucu tarafl�
 
 ## Doğrulanmamış noktalar
 
-- **Docker imajı geliştirme makinesinde derlenmedi.** `Dockerfile` ve `docker-compose.yml` okunarak gözden
-  geçirildi; ilk derlemede `docker compose build` çıktısını ve `docker compose ps` ile servislerin durumunu
-  denetleyin.
+- **Docker kurulumu yalnız macOS'ta (Docker Desktop) çalıştırıldı.** Linux ve Windows adımları denenmedi; ilk
+  kurulumda `docker compose ps` ile servislerin durumunu denetleyin ve bir dosya yükleyerek veri klasörüne
+  yazılabildiğini doğrulayın.
 - `legacy-import run` yalnızca `v1` şemasıyla kurulmuş yapay veritabanlarıyla sınandı; gerçek bir `v1`
   veritabanıyla çalıştırılmadı. Her zaman önce `--dry-run` ile çalıştırın ve özeti denetleyin.
 - İlan kaynakları ve yapay zekâ sağlayıcıları testlerde sahte yanıtlarla sınanır; gerçek servislere karşı

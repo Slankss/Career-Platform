@@ -93,6 +93,22 @@ class TestSave:
             files.register_area("baska", {".exe"})
 
 
+class TestUnwritableStorage:
+    @pytest.mark.parametrize("method", ["mkdir", "open"])
+    def test_permission_error_becomes_clear_message(self, app, monkeypatch, caplog, method):
+        def denied(self, *args, **kwargs):
+            raise PermissionError(13, "Permission denied", str(self))
+
+        monkeypatch.setattr(Path, method, denied)
+        with pytest.raises(files.FileError) as caught:
+            files.save_bytes(1, "exports", b"{}", "veri.json")
+
+        assert caught.value.code == "storage_not_writable"
+        assert "yazma izni yok" in caught.value.message
+        assert str(app.config["DATA_DIR"]) not in caught.value.message
+        assert str(app.config["DATA_DIR"]) in caplog.text
+
+
 class TestResolve:
     def test_resolve_and_exists(self, user):
         stored = files.save_bytes(user.id, "attachments", PDF, "cv.pdf")

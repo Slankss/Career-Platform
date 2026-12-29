@@ -153,6 +153,21 @@ def _check_content(extension: str, head: bytes) -> None:
         raise FileError("Dosya metin dosyası gibi görünmüyor.", code="file_content_mismatch")
 
 
+def _not_writable(path: Path, exc: PermissionError) -> FileError:
+    """Yol yalnız günlüğe yazılır; kullanıcı ne yapacağını bilir ama sunucunun yolunu görmez."""
+    logger.error(
+        "Veri klasörüne yazılamıyor: %s (%s). Klasör sahipliğini düzeltin; bkz. README, Sorun giderme.",
+        path,
+        exc.strerror,
+    )
+    return FileError(
+        "Dosya kaydedilemedi: sunucunun veri klasörüne yazma izni yok. "
+        "Çözüm README'deki Sorun giderme bölümünde; sunucuyu siz yönetmiyorsanız yöneticiye bildirin.",
+        code="storage_not_writable",
+        status_code=500,
+    )
+
+
 def _store(user_id: int, area: str, stream: BinaryIO, filename: str, max_bytes: int | None) -> StoredFile:
     spec = _area(area)
     extension = _extension(filename)
@@ -167,10 +182,15 @@ def _store(user_id: int, area: str, stream: BinaryIO, filename: str, max_bytes: 
     _check_content(extension, head)
 
     stored_name = f"{uuid.uuid4().hex}{extension}"
-    target = user_dir(user_id, area, create=True) / stored_name
+    target = user_dir(user_id, area) / stored_name
+    try:
+        user_dir(user_id, area, create=True)
+        out = target.open("xb")
+    except PermissionError as exc:
+        raise _not_writable(target.parent, exc) from exc
     size = 0
     try:
-        with target.open("xb") as out:
+        with out:
             chunk = head
             while chunk:
                 size += len(chunk)
