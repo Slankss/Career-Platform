@@ -54,7 +54,7 @@ class TestRegistration:
 
     def test_every_source_file_is_listed_and_exports_providers(self):
         helpers = {"__init__", "_common", "base", "registry", "normalize", "detect", "email_alerts"}
-        helpers |= {"url_import", "text_import"}
+        helpers |= {"url_import", "text_import", "page_watch"}
         files = {path.stem for path in PACKAGE.glob("*.py")} - helpers
 
         assert files == set(job_sources.SOURCE_MODULES)

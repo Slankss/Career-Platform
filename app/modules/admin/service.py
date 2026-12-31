@@ -423,6 +423,7 @@ TASK_KIND_LABELS: dict[str, str] = {
     "interviews.fetch_about": "Kurum bilgisi çekme",
     "interviews.generate": "Mülakat sorusu üretimi",
     "interviews.summarize": "Mülakat hazırlık özeti",
+    "jobs.check_watch": "Takip edilen sayfayı denetleme",
     "jobs.detect_ats": "Şirketin başvuru sistemini bulma",
     "jobs.detect_board": "Kariyer sayfasından pano bulma",
     "jobs.fetch": "İlan çekimi",

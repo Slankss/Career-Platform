@@ -27,6 +27,7 @@ NAV = NavEntry(
         NavLink("Canlı arama", "jobs.live_index", icon="radar"),
         NavLink("Beceri boşluğu trendi", "jobs.trend", icon="trending-up", match=("jobs.trend_skill",)),
         NavLink("Şirket panoları", "jobs.boards", icon="building-2"),
+        NavLink("Sayfa takibi", "jobs.watches_index", icon="eye", match=("jobs.watch_detail",)),
         NavLink("E-posta uyarıları", "jobs.alerts_index", icon="mail-search"),
         NavLink("Kaynaklar", "jobs.sources", icon="rss"),
     ),
@@ -96,6 +97,14 @@ COMMANDS = (
         group="Oluştur",
         icon="radar",
         keywords=("jooble", "adzuna", "careerjet", "internette ara"),
+    ),
+    Command(
+        id="jobs.watches",
+        label="Git: Sayfa takibi",
+        endpoint="jobs.watches_index",
+        group="Git",
+        icon="eye",
+        keywords=("kariyer sayfası takip", "yeni ilan bildirimi", "sayfa izleme", "banka"),
     ),
     Command(
         id="jobs.boards",
@@ -179,4 +188,4 @@ def init_app(app: Flask) -> None:
     events.subscribe(events.application_created, service.on_application_created)
 
 
-from app.modules.jobs import routes, routes_sources  # noqa: E402, F401
+from app.modules.jobs import routes, routes_sources, routes_watches  # noqa: E402, F401

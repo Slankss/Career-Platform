@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import threading
+import time
+from types import SimpleNamespace
+
 import pytest
 import requests
 import responses
@@ -229,3 +233,98 @@ class TestFetch:
 
         with pytest.raises(RuntimeError, match="gerçek ağ"):
             socket.getaddrinfo("example.com", 443)
+
+
+class TestSlowBody:
+    """Gövdeyi damla damla gönderen sunucu toplam süre sınırını aşamamalı."""
+
+    class _Raw:
+        def __init__(self, pieces: list[bytes], clock: list[float], step: float) -> None:
+            self.pieces = list(pieces)
+            self.clock = clock
+            self.step = step
+            self.sizes: list[int] = []
+
+        def read1(self, amt: int | None = None, decode_content: bool | None = None) -> bytes:
+            self.sizes.append(int(amt or 0))
+            self.clock[0] += self.step
+            return self.pieces.pop(0) if self.pieces else b""
+
+    class _Response:
+        def __init__(self, raw: object) -> None:
+            self.raw = raw
+            self.headers: dict[str, str] = {}
+
+    def test_deadline_is_checked_after_every_partial_read(self, monkeypatch):
+        clock = [100.0]
+        monkeypatch.setattr(http.time, "monotonic", lambda: clock[0])
+        raw = self._Raw([b"x"] * 1000, clock, step=0.5)
+        with pytest.raises(http.HttpError, match="zaman sınırını"):
+            http._read_limited(self._Response(raw), max_bytes=10_000, deadline=103.0)
+        assert len(raw.sizes) <= 8
+
+    def test_reads_everything_when_in_time_and_stops_at_the_size_limit(self):
+        clock = [0.0]
+        raw = self._Raw([b"ab", b"cd", b"e"], clock, step=0.0)
+        assert http._read_limited(self._Response(raw), max_bytes=10) == b"abcde"
+        raw = self._Raw([b"abcd", b"efgh"], clock, step=0.0)
+        with pytest.raises(http.ResponseTooLargeError):
+            http._read_limited(self._Response(raw), max_bytes=6)
+
+    def test_read_errors_become_http_errors(self):
+        import urllib3.exceptions
+
+        class Broken:
+            def read1(self, *_args: object, **_kwargs: object) -> bytes:
+                raise urllib3.exceptions.ProtocolError("bağlantı koptu")
+
+        with pytest.raises(http.HttpError):
+            http._read_limited(self._Response(Broken()), max_bytes=10)
+
+    @responses.activate
+    def test_compressed_and_plain_bodies_are_still_read_whole(self):
+        import gzip
+
+        responses.get("https://ornek.example/duz", body="merhaba " * 5000)
+        assert http.get("https://ornek.example/duz").text == "merhaba " * 5000
+        packed = gzip.compress(("ilan " * 5000).encode())
+        responses.get("https://ornek.example/gz", body=packed, headers={"Content-Encoding": "gzip"})
+        assert http.get("https://ornek.example/gz").text == "ilan " * 5000
+
+
+class TestReadWatchdog:
+    """Çıktı üretmeyen bayt akışı kitaplığın içinde bekletir; süre dolunca bağlantı kapatılmalı."""
+
+    class _Sock:
+        def __init__(self) -> None:
+            self.closed = threading.Event()
+
+        def shutdown(self, _how: int) -> None:
+            self.closed.set()
+
+    class _Raw:
+        def __init__(self, sock: object) -> None:
+            self.connection = SimpleNamespace(sock=sock)
+            self._sock = sock
+
+        def read1(self, amt: int | None = None, decode_content: bool | None = None) -> bytes:
+            # Gerçek soketteki gibi: bağlantı kapatılana dek dönmez.
+            assert self._sock.closed.wait(5), "bağlantı süre dolunca kapatılmadı"
+            raise OSError("bağlantı kapatıldı")
+
+    def test_stalled_read_is_cut_at_the_deadline(self):
+        sock = self._Sock()
+        response = SimpleNamespace(raw=self._Raw(sock), headers={})
+        started = time.monotonic()
+        with pytest.raises(http.HttpError, match="zaman sınırını"):
+            http._read_limited(response, max_bytes=1000, deadline=started + 0.2)
+        assert time.monotonic() - started < 3
+
+    def test_finished_read_leaves_the_connection_alone(self):
+        sock = self._Sock()
+        raw = TestSlowBody._Raw([b"tamam"], [0.0], step=0.0)
+        raw.connection = SimpleNamespace(sock=sock)
+        response = SimpleNamespace(raw=raw, headers={})
+        assert http._read_limited(response, max_bytes=1000, deadline=time.monotonic() + 0.2) == b"tamam"
+        time.sleep(0.4)
+        assert not sock.closed.is_set()

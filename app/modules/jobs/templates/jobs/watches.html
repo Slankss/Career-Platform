@@ -1,0 +1,76 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% macro watch_status(watch) -%}
+{% if not watch.enabled %}{{ ui.status_chip("job_source", "disabled", label="Duraklatıldı") }}
+{% elif watch.last_status == "ok" %}{{ ui.status_chip("job_source", "ok", label="İzleniyor") }}
+{% elif watch.last_status == "unreadable" %}{{ ui.status_chip("job_source", "error", label="Okunamıyor") }}
+{% elif watch.last_status %}{{ ui.status_chip("job_source", "error") }}
+{% else %}{{ ui.status_chip("job_source", "never", label="Henüz denetlenmedi") }}{% endif %}
+{%- endmacro %}
+
+{% block title %}Sayfa takibi{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/jobs.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "İlanlar", "href": url_for("jobs.index")}, {"label": "Sayfa takibi"}]) }}{% endblock %}
+{% block actions %}{{ ui.button("Sayfa ekle", variant="primary", icon="plus", attrs={"data-dialog-open": "watch-add", "data-shortcut": "n"}) }}{% endblock %}
+
+{% block content %}
+{{ ui.page_header("Sayfa takibi", subtitle="Bir kurumun kariyer sayfasını belirlediğiniz aralıkla denetler; yeni ilan çıktığında bildirir ve e-posta gönderir. Takipleriniz yalnız size görünür.") }}
+
+{% if page.total %}
+{% call ui.data_table([{"label": "Sayfa"}, {"label": "Durum"}, {"label": "Aralık", "low": True}, {"label": "Son denetim", "low": True}, {"label": "Yeni ilan", "numeric": True}, {"label": "Eylemler", "hidden": True}], caption="Takip edilen sayfalar") %}
+  {% for watch in page %}
+  <tr>
+    <td class="cell-primary">
+      <a href="{{ url_for('jobs.watch_detail', id=watch.id) }}">{{ watch.name }}</a>
+      <span class="jb-sub mono">{{ watch.url|truncate(70, True) }}</span>
+    </td>
+    <td class="cell-wide">
+      {{ watch_status(watch) }}
+      {% if watch.enabled and watch.last_error %}<span class="jb-sub">{{ watch.last_error }}</span>
+      {% elif watch.enabled and watch.notice %}<span class="jb-sub">{{ watch.notice }}</span>{% endif %}
+    </td>
+    <td class="col-low">{{ interval_label(watch.interval_minutes) }}</td>
+    <td class="col-low">{% if watch.last_checked_at %}{{ ui.time(watch.last_checked_at) }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+    <td class="num">{{ new_counts.get(watch.id, 0)|number }}</td>
+    <td class="cell-actions">
+      {{ ui.dropdown(watch.name ~ " için eylemler", [
+          {"label": "Şimdi denetle", "post": url_for("jobs.watch_check", id=watch.id), "icon": "refresh-cw"},
+          {"label": "Düzenle", "href": url_for("jobs.watch_detail", id=watch.id) ~ "#ayarlar", "icon": "pencil"},
+          {"label": "Duraklat" if watch.enabled else "Sürdür", "post": url_for("jobs.watch_toggle", id=watch.id, next=request.full_path), "icon": "pause" if watch.enabled else "play", "attrs": {"name": "enabled", "value": "0" if watch.enabled else "1"}},
+          {"divider": True},
+          {"label": "Kaldır", "post": url_for("jobs.watch_delete", id=watch.id), "icon": "trash-2", "danger": True,
+           "confirm": "“" ~ watch.name ~ "” takibi ve bulunan ilan kayıtları kaldırılacak. Bu işlem geri alınamaz."},
+        ], icon="ellipsis", icon_only=True) }}
+    </td>
+  </tr>
+  {% endfor %}
+{% endcall %}
+{{ ui.pagination(page) }}
+{% else %}
+  {% call ui.empty_state("Henüz takip edilen sayfa yok", "İlgilendiğiniz kurumun açık pozisyonlar sayfasının adresini verin. İlk denetimde sayfadaki ilanlar kaydedilir; sonradan çıkan her yeni ilan size bildirilir.", icon="eye") %}
+    {{ ui.button("Sayfa ekle", variant="primary", icon="plus", attrs={"data-dialog-open": "watch-add"}) }}
+  {% endcall %}
+{% endif %}
+
+{% call ui.alert(tone="info", title="Hangi sayfalar takip edilebilir") %}
+  <p>İlanları doğrudan sayfanın içinde bağlantı olarak listeleyen sayfalar takip edilebilir. İlanları tarayıcıda sonradan yükleyen (JavaScript ile çalışan) sayfalar okunamaz; eklerken bunu size söyleriz. LinkedIn, Indeed ve kariyer.net gibi otomatik okumaya izin vermeyen siteler takip edilmez; onlar için <a href="{{ url_for('jobs.alerts_index') }}">e-posta uyarılarını</a> kullanın. En çok {{ limit }} sayfa takip edilebilir.</p>
+{% endcall %}
+
+{% call ui.modal("watch-add", "Sayfa ekle") %}
+<form method="post" action="{{ url_for('jobs.watch_add') }}" novalidate>
+  {{ form.hidden_tag() }}
+  {{ ui.field(form.name) }}
+  {{ ui.field(form.url, mono=True) }}
+  {{ ui.field(form.interval_minutes) }}
+  {{ ui.field(form.keywords) }}
+  {{ ui.field(form.notify_email, switch=True) }}
+  {% if not has_mail_account %}
+  <p class="field-help">E-posta gönderebilmek için kayıtlı bir posta hesabınız olmalı. <a href="{{ url_for('outreach.accounts') }}">Posta hesabı ekleyin</a>; eklemezseniz bildirim yalnız uygulama içinde görünür.</p>
+  {% endif %}
+  {% call ui.form_actions() %}
+    {{ ui.button("Ekle ve denetle", type="submit", variant="primary") }}
+    {{ ui.button("Vazgeç", variant="ghost", attrs={"data-dialog-close": ""}) }}
+  {% endcall %}
+</form>
+{% endcall %}
+{% endblock %}

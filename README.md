@@ -414,6 +414,22 @@ Bu kaynakların ücretsiz kullanım koşulları ve sınırları sağlayıcıya a
 - We Work Remotely (RSS): kullanım koşulları belirsiz olduğu için kapalı gelir. Yönetici, sitenin koşullarını
   okuduktan sonra **İlanlar > Kaynaklar** sayfasından açabilir.
 
+**Sayfa takibi (kurumların kendi kariyer sayfaları)**
+
+Bilinen bir başvuru sistemi kullanmayan kurumlar (örneğin bankalar) için **İlanlar > Sayfa takibi** sayfasından
+kurumun açık pozisyonlar sayfasının adresini ve denetim aralığını (30 dakika ile günde bir arası) verin.
+
+- İlk denetimde sayfadaki bağlantılar "bilinen" olarak kaydedilir; bildirim üretilmez. Sonraki denetimlerde
+  sayfada ilk kez görülen her bağlantı yeni ilan sayılır, uygulama içinde bildirilir ve e-postayla gönderilir.
+- E-posta, **Gönderim > Posta hesapları** altında kayıtlı ilk posta hesabınızdan yine o hesabın adresine
+  gider. Posta hesabınız yoksa bildirim yalnız uygulama içinde görünür.
+- İsteğe bağlı sözcük süzgeci (örnek: `güvenlik, yazılım`) yalnız başlığında bu sözcüklerden biri geçen
+  ilanların bildirilmesini sağlar.
+- Yalnız ilanları sayfanın içinde bağlantı olarak veren sayfalar okunabilir. İlanları tarayıcıda JavaScript ile
+  yükleyen sayfalar okunamaz; ekleme sırasında bu söylenir. robots.txt'e uyulur; LinkedIn, Indeed ve
+  kariyer.net gibi siteler takip edilemez.
+- Denetimleri `worker` süreci yapar; çalışmıyorsa takipler denetlenmez.
+
 **LinkedIn, Indeed ve kariyer.net**
 
 Bu siteler taranmaz (scraping yapılmaz) ve uygulama bu sitelere otomatik istek göndermez. İki yol vardır:

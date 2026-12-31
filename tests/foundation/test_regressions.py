@@ -155,12 +155,13 @@ class TestHttpRebinding:
 
 class TestHttpDeadlineAndRedirects:
     def test_slow_drip_body_hits_overall_deadline(self):
+        class Raw:
+            def read1(self, amt=None, decode_content=None):
+                return b"x"
+
         class Dripping:
             headers: Mapping[str, str] = MappingProxyType({})
-
-            def iter_content(self, chunk_size):
-                while True:
-                    yield b"x"
+            raw = Raw()
 
         with pytest.raises(http.HttpError, match="zaman sınırı"):
             http._read_limited(Dripping(), 10**9, deadline=0.0)  # type: ignore[arg-type]

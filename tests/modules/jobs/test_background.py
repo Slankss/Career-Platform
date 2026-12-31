@@ -312,6 +312,7 @@ class TestTasks:
         }
         assert registered == {
             "poll_sources": 30,
+            "check_page_watches": 10,
             "notify_saved_searches": 60,
             "scan_email_alerts": 60,
             "refresh_skill_trends": 1440,

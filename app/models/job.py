@@ -189,6 +189,72 @@ class SavedSearch(OwnedMixin, PublishableMixin, TimestampMixin, db.Model):
         return short_repr(self, "name", "user_id")
 
 
+class PageWatch(OwnedMixin, TimestampMixin, db.Model):
+    """Kullanıcının düzenli denetlenmesini istediği kariyer sayfası (`modules.jobs.watches`)."""
+
+    __tablename__ = "page_watches"
+    __table_args__ = (
+        UniqueConstraint("user_id", "url", name="uq_page_watches_user_url"),
+        Index("ix_page_watches_due", "enabled", "next_check_at"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    url: Mapped[str] = mapped_column(String(1000), nullable=False)
+    interval_minutes: Mapped[int] = mapped_column(Integer, default=360, nullable=False)
+    #: Virgülle ayrılmış sözcükler; doluysa yalnız başlığında bunlardan biri geçen yeni ilan bildirilir.
+    keywords: Mapped[str] = mapped_column(String(300), default="", nullable=False)
+    notify_email: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    #: İlk başarılı denetimde görülen bağlantılar "bilinen" sayılır; bildirim ondan sonra başlar.
+    baseline_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    last_checked_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    next_check_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    #: "ok" | "error" | "unreadable"
+    last_status: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    last_error: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    #: "links" | "json" | "text" (bkz. `integrations.job_sources.page_watch`).
+    page_kind: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    #: Sayfada şu an görülen bağlantı sayısı.
+    item_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    text_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    last_found_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    #: Sayfada en son yeni bağlantı görülen denetim; o denetimin bağlantıları bir sonrakinde kaybolmuşsa
+    #: adresler her açılışta değişiyordur (`churn_count` art arda kaç kez böyle olduğunu sayar).
+    last_unseen_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    churn_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    #: Kullanıcıya gösterilen kalıcı not (ör. "bağlantılar her denetimde değişiyor"); hata değildir.
+    notice: Mapped[str | None] = mapped_column(String(300), nullable=True)
+
+    def __repr__(self) -> str:
+        return short_repr(self, "name", "user_id")
+
+
+class PageWatchItem(OwnedMixin, db.Model):
+    """Takip edilen sayfada görülmüş bir bağlantı. `is_new` olanlar kullanıcıya bildirilenlerdir."""
+
+    __tablename__ = "page_watch_items"
+    __table_args__ = (
+        UniqueConstraint("watch_id", "key", name="uq_page_watch_items_watch_key"),
+        Index("ix_page_watch_items_new", "watch_id", "is_new", "found_at"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    watch_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("page_watches.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    key: Mapped[str] = mapped_column(String(40), nullable=False)
+    title: Mapped[str] = mapped_column(String(300), default="", nullable=False)
+    url: Mapped[str] = mapped_column(String(1000), default="", nullable=False)
+    #: İlk denetimden sonra çıkan ve (varsa) anahtar sözcük süzgecinden geçen bağlantı.
+    is_new: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    found_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False)
+    last_seen_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False)
+
+    def __repr__(self) -> str:
+        return short_repr(self, "watch_id", "title")
+
+
 class JobSourceState(TimestampMixin, db.Model):
     """Bir ilan kaynağının açık/kapalı durumu ve son çalışma bilgisi."""
 

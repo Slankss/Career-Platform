@@ -53,6 +53,8 @@ CONTRACT_TABLES = {
     "ats_boards",
     "saved_jobs",
     "saved_searches",
+    "page_watches",
+    "page_watch_items",
     "job_source_states",
     "skill_trend_snapshots",
     "applications",

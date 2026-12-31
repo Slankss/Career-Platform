@@ -205,6 +205,12 @@ board_id [ilanın geldiği `AtsBoard`; pano listesinde artık yoksa ilan kapatı
 enabled, added_by_user_id [pano ortaktır; yalnız ekleyen ve yönetici değiştirir]) ·
 `SavedJob` (Owned: job_id, state saved|hidden|applied, note, match JSON; benzersiz user+job) ·
 `SavedSearch` (Owned+Publishable: name, query, filters JSON, notify, last_checked_at) ·
+`PageWatch` (Owned, tablo `page_watches`: name, url [benzersiz user+url], interval_minutes, keywords [virgüllü süzgeç],
+notify_email, enabled, baseline_at [ilk başarılı denetim; bildirim ondan sonra başlar], last_checked_at, next_check_at,
+last_status ok|error|unreadable, last_error, page_kind links|json|text, item_count, text_hash, last_found_at,
+last_unseen_at + churn_count [adresleri her açılışta değişen sayfayı saptar], notice [kullanıcıya kalıcı not]) ·
+`PageWatchItem` (Owned, tablo `page_watch_items`: watch_id, key [bağlantının özeti; benzersiz watch+key], title, url,
+is_new [ilk denetimden sonra çıkan ve süzgeçten geçen bağlantı], found_at, last_seen_at) ·
 `JobSourceState` (source benzersiz, enabled, last_run_at, last_status, last_error, fetched_count) ·
 `SkillTrendSnapshot` (Owned, tablo `skill_trend_snapshots`: period week|day, period_start, skill [`day`
 satırlarında boş], count, sample_size [dönemdeki uygun ilan sayısı], in_cv, computed_at; benzersiz

@@ -7,7 +7,7 @@ from wtforms.validators import DataRequired, Length, Optional
 
 from app.core.enums import status_choices
 from app.core.forms import BaseForm, collapse_ws, strip
-from app.modules.jobs import service
+from app.modules.jobs import service, watches
 
 _URL_ATTRS_HELP = "Tam adres: https:// ile başlar."
 
@@ -146,6 +146,47 @@ class BoardForm(BaseForm):
         description="Adres yerine yalnız pano adını yazdıysanız sistemi seçin.",
     )
     company_name = StringField("Kurum adı", validators=[Optional(), Length(max=200)], filters=[collapse_ws])
+
+
+class WatchForm(BaseForm):
+    name = StringField(
+        "Ad",
+        validators=[DataRequired(), Length(max=120)],
+        filters=[collapse_ws],
+        description="Listede ve bildirimlerde görünür. Örnek: İş Bankası kariyer.",
+    )
+    url = StringField(
+        "Sayfa adresi",
+        validators=[DataRequired(), Length(max=1000)],
+        filters=[strip],
+        description="Kurumun açık pozisyonları listelediği sayfanın tam adresi.",
+    )
+    interval_minutes = SelectField(
+        "Denetim aralığı",
+        coerce=int,
+        choices=list(watches.INTERVALS),
+        default=watches.DEFAULT_INTERVAL,
+    )
+    keywords = StringField(
+        "Yalnız şu sözcükleri içeren ilanlar",
+        validators=[Optional(), Length(max=300)],
+        filters=[strip],
+        description="İsteğe bağlı; virgülle ayırın (güvenlik, yazılım). Boşsa her yeni ilan bildirilir.",
+    )
+    notify_email = BooleanField(
+        "Yeni ilanı e-postayla da bildir",
+        default=True,
+        description="Kayıtlı posta hesabınızdan yine kendi adresinize gönderilir.",
+    )
+
+    def to_input(self) -> watches.WatchInput:
+        return watches.WatchInput(
+            name=self.name.data or "",
+            url=self.url.data or "",
+            interval_minutes=int(self.interval_minutes.data or watches.DEFAULT_INTERVAL),
+            keywords=self.keywords.data or "",
+            notify_email=bool(self.notify_email.data),
+        )
 
 
 class AlertSettingsForm(BaseForm):

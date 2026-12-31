@@ -313,7 +313,10 @@ NOTIFICATION_GROUPS: tuple[NotificationGroup, ...] = (
         "kanban",
     ),
     NotificationGroup(
-        "jobs", "İlanlar", "Kayıtlı aramalarınıza uyan yeni ilanlar ve e-posta uyarıları.", "briefcase"
+        "jobs",
+        "İlanlar",
+        "Kayıtlı aramalara uyan yeni ilanlar, e-posta uyarıları ve sayfa takibi.",
+        "briefcase",
     ),
     NotificationGroup(
         "outreach", "Gönderim", "Kampanya durduğunda ya da bir ileti için kararınız gerektiğinde.", "send"

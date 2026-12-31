@@ -1,0 +1,89 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+{% macro watch_status(watch) -%}
+{% if not watch.enabled %}{{ ui.status_chip("job_source", "disabled", label="Duraklatıldı") }}
+{% elif watch.last_status == "ok" %}{{ ui.status_chip("job_source", "ok", label="İzleniyor") }}
+{% elif watch.last_status == "unreadable" %}{{ ui.status_chip("job_source", "error", label="Okunamıyor") }}
+{% elif watch.last_status %}{{ ui.status_chip("job_source", "error") }}
+{% else %}{{ ui.status_chip("job_source", "never", label="Henüz denetlenmedi") }}{% endif %}
+{%- endmacro %}
+
+{% block title %}{{ watch.name }} · Sayfa takibi{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/modules/jobs.css') }}">{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "İlanlar", "href": url_for("jobs.index")}, {"label": "Sayfa takibi", "href": url_for("jobs.watches_index")}, {"label": watch.name}]) }}{% endblock %}
+{% block actions %}
+  {{ ui.button("Sayfayı aç", href=watch.url, icon="external-link", attrs={"target": "_blank", "rel": "noopener noreferrer"}) }}
+  <form method="post" action="{{ url_for('jobs.watch_check', id=watch.id) }}">
+    {{ ui.csrf() }}
+    {{ ui.button("Şimdi denetle", type="submit", variant="primary", icon="refresh-cw") }}
+  </form>
+{% endblock %}
+
+{% block content %}
+{{ ui.page_header(watch.name, overline="Sayfa takibi") }}
+
+{{ ui.meta_list([
+    {"label": "Durum", "value": "Duraklatıldı" if not watch.enabled else {"ok": "İzleniyor", "unreadable": "Okunamıyor", "error": "Hata verdi"}.get(watch.last_status, "Henüz denetlenmedi")},
+    {"label": "Aralık", "value": interval_label(watch.interval_minutes)},
+    {"label": "Son denetim", "value": (watch.last_checked_at|dt) if watch.last_checked_at else "Henüz yok"},
+    {"label": "Sıradaki denetim", "value": (watch.next_check_at|dt) if watch.enabled and watch.next_check_at else "—"},
+    {"label": "Sayfadaki bağlantı", "value": watch.item_count|number},
+  ], inline=True) }}
+
+{% if watch.notice %}
+  {{ ui.alert(watch.notice, tone="info", title="Bu sayfa hakkında") }}
+{% endif %}
+{% if watch.last_error %}
+  {{ ui.alert(watch.last_error, tone="warning", title="Son denetimde sorun oldu") }}
+{% elif watch.last_status == "ok" and watch.page_kind == "text" %}
+  {{ ui.alert("Bu sayfada ilan bağlantısı bulunamadı. Yalnız sayfanın metni değiştiğinde haber verilir; hangi ilanın eklendiği söylenemez.", tone="info") }}
+{% endif %}
+
+{% call ui.card("Bulunan yeni ilanlar", subtitle="Takip başladıktan sonra sayfada ilk kez görülen bağlantılar.") %}
+  {% if page.total %}
+  <ul class="list-rows">
+    {% for item in page %}
+    <li>
+      {% if item.url %}<a href="{{ item.url }}" target="_blank" rel="noopener noreferrer">{{ item.title }}</a>{% else %}<span>{{ item.title }}</span>{% endif %}
+      <span class="text-secondary">{{ ui.time(item.found_at) }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {{ ui.pagination(page) }}
+  {% elif watch.baseline_at %}
+    {{ ui.empty_state("Henüz yeni ilan yok", "Sayfa " ~ interval_label(watch.interval_minutes)|lower ~ " denetleniyor. Yeni bir ilan çıktığında burada görünür ve size bildirilir.", icon="eye", compact=True) }}
+  {% else %}
+    {{ ui.empty_state("Sayfa henüz okunamadı", "İlk başarılı denetimde sayfadaki ilanlar kaydedilir; bildirimler ondan sonra başlar.", icon="clock", compact=True) }}
+  {% endif %}
+{% endcall %}
+
+{% call ui.card("Ayarlar", id="ayarlar") %}
+<form method="post" action="{{ url_for('jobs.watch_detail', id=watch.id) }}" novalidate class="jb-form">
+  {{ form.hidden_tag() }}
+  {{ ui.field(form.name) }}
+  {{ ui.field(form.url, mono=True) }}
+  {{ ui.field(form.interval_minutes) }}
+  {{ ui.field(form.keywords) }}
+  {{ ui.field(form.notify_email, switch=True) }}
+  {% if not has_mail_account %}
+  <p class="field-help">E-posta gönderebilmek için kayıtlı bir posta hesabınız olmalı. <a href="{{ url_for('outreach.accounts') }}">Posta hesabı ekleyin</a>; eklemezseniz bildirim yalnız uygulama içinde görünür.</p>
+  {% endif %}
+  <p class="field-help">Adresi değiştirirseniz bulunan ilan kayıtları sıfırlanır ve yeni sayfa baştan kaydedilir.</p>
+  {% call ui.form_actions() %}
+    {{ ui.button("Kaydet", type="submit", variant="primary", attrs={"data-shortcut": "save"}) }}
+  {% endcall %}
+</form>
+{% endcall %}
+
+<div class="cluster jb-links">
+  <form method="post" action="{{ url_for('jobs.watch_toggle', id=watch.id, next=request.path) }}">
+    {{ ui.csrf() }}
+    <input type="hidden" name="enabled" value="{{ '0' if watch.enabled else '1' }}">
+    {{ ui.button("Duraklat" if watch.enabled else "Sürdür", type="submit", variant="ghost", icon="pause" if watch.enabled else "play") }}
+  </form>
+  <form method="post" action="{{ url_for('jobs.watch_delete', id=watch.id) }}">
+    {{ ui.csrf() }}
+    {{ ui.button("Takibi kaldır", type="submit", variant="ghost", icon="trash-2", attrs={"data-confirm": "“" ~ watch.name ~ "” takibi ve bulunan ilan kayıtları kaldırılacak. Bu işlem geri alınamaz.", "data-confirm-danger": ""}) }}
+  </form>
+</div>
+{% endblock %}

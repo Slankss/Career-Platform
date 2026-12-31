@@ -20,6 +20,7 @@ from app.core import credentials, files
 from app.core.enums import ApplicationStage, MessageStatus
 from app.core.timeutil import utcnow
 from app.extensions import db
+from app.models.job import PageWatch, PageWatchItem
 from app.models.system import LLMCall, TaskRun
 from app.models.user import User
 from app.modules.applications import service as applications_service
@@ -74,6 +75,13 @@ def _populate(user: User, marker: str) -> dict[str, Any]:
     shared_job = factories.make_job(None, "Ortak Katalog İlanı")
     factories.make_saved_job(user, shared_job, note=f"{marker} ilan notu")
     factories.make_saved_search(user, name=f"{marker} arama")
+    watch = PageWatch(
+        user_id=user.id, name=f"{marker} takip", url=f"https://kariyer.example/{marker.lower()}"
+    )
+    db.session.add(watch)
+    db.session.flush()
+    db.session.add(PageWatchItem(user_id=user.id, watch_id=watch.id, key="k1", title=f"{marker} sayfa ilanı"))
+    db.session.commit()
     factories.make_skill_trend_snapshot(user, skill=f"{marker} beceri", count=1, sample_size=1)
 
     resume = factories.make_resume(user, name=f"{marker} CV")

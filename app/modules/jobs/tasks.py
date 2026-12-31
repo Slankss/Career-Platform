@@ -9,7 +9,7 @@ from app.core.errors import DomainError
 from app.core.tasks import TaskContext, periodic
 from app.core.tenancy import get_owned_or_404
 from app.models import Company
-from app.modules.jobs import alerts, live, polling, service, trends
+from app.modules.jobs import alerts, live, polling, service, trends, watches
 
 
 def _user_id(ctx: TaskContext) -> int:
@@ -35,6 +35,12 @@ def notify_saved_searches() -> None:
 @periodic(minutes=60)
 def scan_email_alerts() -> None:
     alerts.scan_all()
+
+
+@periodic(minutes=10)
+def check_page_watches() -> None:
+    """Zamanı gelen sayfa takiplerini denetler (her takip kendi aralığından sık denetlenmez)."""
+    watches.check_due()
 
 
 @periodic(minutes=1440)
@@ -132,6 +138,21 @@ def detect_board(ctx: TaskContext, url: str, company_name: str | None = None) ->
     board, created = polling.add_board_from_match(_user_id(ctx), match, company_name)
     ctx.result["board_id"] = board.id
     ctx.log(f"{match.ats_type} / {match.slug}: " + ("pano eklendi." if created else "pano zaten listede."))
+
+
+def check_watch(ctx: TaskContext, watch_id: int) -> None:
+    """ "Şimdi denetle": tek bir sayfa takibini hemen denetler."""
+    result = watches.check_watch(_user_id(ctx), watch_id, log=ctx.log)
+    ctx.result.update(
+        {
+            "ok": result.ok,
+            "new": len(result.new_items),
+            "baseline": result.baseline,
+            "message": result.message,
+        }
+    )
+    if not result.ok:
+        raise DomainError(result.message, code="watch_check_failed")
 
 
 def refresh_trend(ctx: TaskContext) -> None:

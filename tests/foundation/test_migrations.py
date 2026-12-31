@@ -24,6 +24,8 @@ from app.modules.jobs import search
 from tests.conftest import _reset_registries
 
 MIGRATION_FILE = Path(PROJECT_ROOT) / "migrations" / "versions" / "0001_baslangic.py"
+#: En son göç; `flask db upgrade` veritabanını bu sürüme getirir.
+HEAD_REVISION = "0002_sayfa_takibi"
 FTS_TRIGGERS = {"job_postings_fts_ai", "job_postings_fts_ad", "job_postings_fts_au"}
 
 
@@ -184,13 +186,27 @@ class TestInitialMigration:
         result = migrated_app.test_cli_runner().invoke(args=["db", "upgrade"])
         assert result.exit_code == 0, result.output
         with migrated_app.app_context():
-            assert db.session.scalar(text("SELECT version_num FROM alembic_version")) == "0001_baslangic"
+            assert db.session.scalar(text("SELECT version_num FROM alembic_version")) == HEAD_REVISION
 
-    def test_there_is_a_single_revision(self):
+    def test_revisions_form_a_single_chain(self):
         versions = sorted(path.name for path in MIGRATION_FILE.parent.glob("*.py"))
-        assert versions == ["0001_baslangic.py"]
+        assert versions == ["0001_baslangic.py", f"{HEAD_REVISION}.py"]
         migration = _load_migration()
         assert migration.down_revision is None
+
+    def test_existing_database_gets_the_new_tables_on_upgrade(self, tmp_path):
+        # Önceki sürümle kurulmuş veritabanı (alan kurulumları) yeni tabloları yükseltmeyle alır.
+        application = _new_app(tmp_path / "eski")
+        runner = application.test_cli_runner()
+        assert runner.invoke(args=["db", "upgrade", "0001_baslangic"]).exit_code == 0
+        with application.app_context():
+            assert "page_watches" not in inspect(db.engine).get_table_names()
+        result = runner.invoke(args=["db", "upgrade"])
+        assert result.exit_code == 0, result.output
+        with application.app_context():
+            assert {"page_watches", "page_watch_items"} <= set(inspect(db.engine).get_table_names())
+            assert db.session.scalar(text("SELECT version_num FROM alembic_version")) == HEAD_REVISION
+        _close(application)
 
     def test_downgrade_removes_everything(self, migrated_app):
         result = migrated_app.test_cli_runner().invoke(args=["db", "downgrade", "base"])

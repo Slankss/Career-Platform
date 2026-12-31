@@ -6,22 +6,36 @@ her yönlendirme yeniden denetlenir; yanıt boyutu ve süre sınırlıdır; User
 
 from __future__ import annotations
 
+import contextlib
+import functools
 import ipaddress
 import json as jsonlib
 import logging
 import random
 import socket
+import ssl
+import threading
 import time
+import warnings
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 from urllib.parse import urljoin, urlsplit
 
 import requests
+import urllib3.exceptions
+from cryptography import x509
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.serialization import pkcs7
+from cryptography.x509.oid import AuthorityInformationAccessOID
+from cryptography.x509.verification import PolicyBuilder, Store
 from flask import current_app, has_app_context
 from requests.adapters import HTTPAdapter
+from requests.certs import where as certificate_bundle
 from urllib3.connection import HTTPConnection, HTTPSConnection
 from urllib3.connectionpool import HTTPConnectionPool, HTTPSConnectionPool
+from urllib3.util.ssl_ import create_urllib3_context
 
 from app.config import DEFAULT_USER_AGENT
 
@@ -30,6 +44,7 @@ logger = logging.getLogger(__name__)
 DEFAULT_TIMEOUT: tuple[float, float] = (5.0, 20.0)
 DEFAULT_MAX_BYTES = 5 * 1024 * 1024
 DEFAULT_MAX_REDIRECTS = 5
+_READ_CHUNK = 64 * 1024
 DEFAULT_MAX_SECONDS = 60.0
 _BLOCKED_MESSAGE = "Bu adrese istek yapılamaz (özel ya da yerel ağ)."
 MAX_RETRY_AFTER = 10.0
@@ -215,11 +230,245 @@ class _GuardedHTTPSPool(HTTPSConnectionPool):
 
 
 class _GuardedAdapter(HTTPAdapter):
-    """Her yeni soketin karşı ucunu denetleyen bağlantı sınıflarını kullanan `requests` bağdaştırıcısı."""
+    """Her yeni soketin karşı ucunu denetleyen bağlantı sınıflarını kullanan `requests` bağdaştırıcısı.
+
+    `extra_cas` verilirse (sunucunun göndermediği ara sertifikalar, bkz. `_missing_intermediates`) TLS
+    bağlamına zincir kurmak için eklenir.
+    """
+
+    def __init__(self, *, extra_cas: tuple[bytes, ...] = ()) -> None:
+        self._extra_cas = extra_cas
+        super().__init__()
 
     def init_poolmanager(self, *args: Any, **kwargs: Any) -> None:
+        if self._extra_cas:
+            kwargs["ssl_context"] = chain_context(self._extra_cas)
         super().init_poolmanager(*args, **kwargs)
         self.poolmanager.pool_classes_by_scheme = {"http": _GuardedHTTPPool, "https": _GuardedHTTPSPool}
+
+
+# --- Eksik ara sertifika (AIA) ----------------------------------------------------------------------
+#
+# Bazı sunucular yalnız kendi sertifikasını gönderir, ara sertifikayı göndermez. Tarayıcılar eksik
+# halkayı sertifikadaki "CA Issuers" adresinden indirip tamamlar; Python tamamlamaz ve bağlantı
+# "unable to get local issuer certificate" ile düşer. Aynısı burada yapılır. Güven azalmaz: indirilen
+# sertifika yalnız zincir kurmaya yarar, zincir yine sistemin güvendiği bir kökte bitmek zorundadır
+# (indirilenler önce `_verified_intermediates` ile bağımsız doğrulanır; `chain_context` kısmi zinciri
+# kapatır).
+
+_AIA_MAX_DEPTH = 3
+_AIA_MAX_BYTES = 64 * 1024
+_AIA_TIMEOUT: tuple[float, float] = (3.0, 5.0)
+#: Bir aramanın (sertifikayı okuma + indirmeler) toplam süresi; çağıranın süre sınırını da aşamaz.
+_AIA_BUDGET_SECONDS = 10.0
+_AIA_MIN_SECONDS = 1.0
+_AIA_CACHE_SECONDS = 24 * 3600.0
+#: Tamamlanamayan arama kısa süre anımsanır: geçici bir indirme hatası makineyi bir gün kilitlemesin.
+_AIA_MISS_SECONDS = 300.0
+_AIA_CACHE_SIZE = 128
+#: (ana makine, kapı) -> (geçerlilik sonu, doğrulanmış ara sertifikalar)
+_aia_cache: dict[tuple[str, int], tuple[float, tuple[bytes, ...]]] = {}
+
+
+def chain_context(extra_cas: tuple[bytes, ...]) -> ssl.SSLContext:
+    """Verilen ara sertifikaları (DER) zincir kurmak için tanıyan, güveni genişletmeyen TLS bağlamı.
+
+    Yalnız `_verified_intermediates` içinden geçmiş sertifikalarla çağrılmalıdır: OpenSSL, depodaki
+    kendinden imzalı her sertifikayı güven kökü sayar.
+    """
+    context = create_urllib3_context()
+    # Kısmi zincir açıkken depodaki her sertifika güven kökü sayılır; indirilen ara sertifika kök olmamalı.
+    context.verify_flags &= ~ssl.VERIFY_X509_PARTIAL_CHAIN
+    for der in extra_cas:
+        context.load_verify_locations(cadata=der)
+    return context
+
+
+def _missing_issuer(exc: BaseException) -> bool:
+    return isinstance(exc, requests.exceptions.SSLError) and "local issuer certificate" in str(exc)
+
+
+@functools.lru_cache(maxsize=1)
+def _trusted_roots() -> Store:
+    """`requests`in bağlantıda kullandığı kök sertifika demeti (certifi)."""
+    marker = b"-----END CERTIFICATE-----"
+    roots: list[x509.Certificate] = []
+    with warnings.catch_warnings():
+        # Demetteki eski bir kök yüzünden kitaplığın verdiği uyarı/hata tüm demeti kullanılmaz kılmasın.
+        warnings.simplefilter("ignore")
+        for block in Path(certificate_bundle()).read_bytes().split(marker):
+            if b"-----BEGIN CERTIFICATE-----" not in block:
+                continue
+            try:
+                roots.append(x509.load_pem_x509_certificate(block + marker))
+            except ValueError:
+                continue
+    return Store(roots)
+
+
+def _canonical(name: x509.Name) -> str:
+    """Adın OpenSSL'in karşılaştırdığına yakın biçimi: harf büyüklüğü ve boşluk farkı silinir."""
+    parts = [
+        f"{attribute.oid.dotted_string}={' '.join(str(attribute.value).casefold().split())}"
+        for attribute in name
+    ]
+    return ",".join(parts)
+
+
+def _self_issued(certificate: x509.Certificate) -> bool:
+    """Veren ile sahip aynı mı? OpenSSL gibi harf büyüklüğü ve boşluk farkı gözetilmez."""
+    return certificate.subject == certificate.issuer or _canonical(certificate.subject) == _canonical(
+        certificate.issuer
+    )
+
+
+def _verified_intermediates(
+    host: str, leaf: x509.Certificate, candidates: list[x509.Certificate], store: Store | None = None
+) -> tuple[bytes, ...]:
+    """İndirilen sertifikalardan, `leaf`ı güvenilen bir köke bağlayan zincirde gerçekten yer alanlar.
+
+    İndirilen içerik saldırganın denetiminde olabilir; bu yüzden zincir burada bağımsız doğrulanır
+    (imzalar, süreler, ad, kök). Güvenilen bir kökte bitmeyen zincirden hiçbir sertifika kullanılmaz;
+    böylece depoya giren her sertifika, zaten güvenilen bir kökün imzaladığı bir ara sertifikadır.
+    Doğrulanamazsa `VerificationError`/`ValueError` fırlatır.
+    """
+    try:
+        subject: x509.GeneralName = x509.IPAddress(ipaddress.ip_address(host))
+    except ValueError:
+        subject = x509.DNSName(host.encode("idna").decode("ascii"))
+    verifier = PolicyBuilder().store(store or _trusted_roots()).build_server_verifier(subject)
+    chain = verifier.verify(leaf, candidates)
+    middle = chain[1:-1]
+    if any(_self_issued(certificate) for certificate in middle):
+        raise ValueError("Zincirde kendinden imzalı ara sertifika var.")
+    return tuple(certificate.public_bytes(serialization.Encoding.DER) for certificate in middle)
+
+
+def _peer_certificate(host: str, port: int, timeout: float = _AIA_TIMEOUT[0]) -> bytes | None:
+    """Sunucunun kendi sertifikası (DER). Doğrulama yapılmaz, veri gönderilmez; yalnız sertifika okunur."""
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.check_hostname = False
+    context.verify_mode = ssl.CERT_NONE
+    sock = _guard_socket(socket.create_connection((host, port), timeout=timeout))
+    with context.wrap_socket(sock, server_hostname=host) as tls:
+        return tls.getpeercert(binary_form=True)
+
+
+def _load_certificates(data: bytes) -> list[x509.Certificate]:
+    loaders = (
+        lambda: [x509.load_der_x509_certificate(data)],
+        lambda: x509.load_pem_x509_certificates(data),
+        lambda: pkcs7.load_der_pkcs7_certificates(data),
+        lambda: pkcs7.load_pem_pkcs7_certificates(data),
+    )
+    for load in loaders:
+        try:
+            return list(load())
+        except (ValueError, TypeError):
+            continue
+    return []
+
+
+def _issuer_urls(certificate: x509.Certificate) -> list[str]:
+    try:
+        access = certificate.extensions.get_extension_for_class(x509.AuthorityInformationAccess).value
+    except x509.ExtensionNotFound:
+        return []
+    return [
+        str(entry.access_location.value)
+        for entry in access
+        if entry.access_method == AuthorityInformationAccessOID.CA_ISSUERS
+        and isinstance(entry.access_location, x509.UniformResourceIdentifier)
+        and str(entry.access_location.value).lower().startswith(("http://", "https://"))
+    ]
+
+
+def _is_ca(certificate: x509.Certificate) -> bool:
+    try:
+        return bool(certificate.extensions.get_extension_for_class(x509.BasicConstraints).value.ca)
+    except x509.ExtensionNotFound:
+        return False
+
+
+def _issued_by(child: x509.Certificate, candidate: x509.Certificate) -> bool:
+    try:
+        child.verify_directly_issued_by(candidate)
+    except Exception:
+        return False
+    return True
+
+
+def _fetch_issuer(child: x509.Certificate, deadline: float = float("inf")) -> x509.Certificate | None:
+    """`child`ı imzalayan ara sertifika adayı; kök (kendinden imzalı) ya da ilgisiz sertifika alınmaz.
+
+    Buradaki eleme yalnız ön süzgeçtir; güven kararı `_verified_intermediates` içindedir.
+    """
+    for url in _issuer_urls(child)[:2]:
+        remaining = deadline - time.monotonic()
+        if remaining < _AIA_MIN_SECONDS:
+            return None
+        try:
+            response = fetch(
+                url,
+                timeout=(min(_AIA_TIMEOUT[0], remaining), min(_AIA_TIMEOUT[1], remaining)),
+                max_bytes=_AIA_MAX_BYTES,
+                max_redirects=2,
+                retries=0,
+                max_seconds=remaining,
+                complete_chain=False,
+            )
+        except (HttpError, BlockedUrlError):
+            continue
+        if response.status_code != 200:
+            continue
+        for candidate in _load_certificates(response.content):
+            if (
+                candidate.subject == child.issuer
+                and not _self_issued(candidate)
+                and _is_ca(candidate)
+                and _issued_by(child, candidate)
+            ):
+                return candidate
+    return None
+
+
+def _remember(key: tuple[str, int], chain: tuple[bytes, ...]) -> tuple[bytes, ...]:
+    if len(_aia_cache) >= _AIA_CACHE_SIZE:
+        _aia_cache.clear()
+    _aia_cache[key] = (time.monotonic() + (_AIA_CACHE_SECONDS if chain else _AIA_MISS_SECONDS), chain)
+    return chain
+
+
+def _missing_intermediates(host: str, port: int, deadline: float = float("inf")) -> tuple[bytes, ...]:
+    """Sunucunun göndermediği, doğrulanmış ara sertifikalar (DER); bulunamazsa boş. Hata fırlatmaz.
+
+    Toplam süre `_AIA_BUDGET_SECONDS` ve çağıranın `deadline`ı ile sınırlıdır.
+    """
+    key = (host.lower(), port)
+    cached = _aia_cache.get(key)
+    if cached is not None and time.monotonic() < cached[0]:
+        return cached[1]
+    deadline = min(deadline, time.monotonic() + _AIA_BUDGET_SECONDS)
+    if deadline - time.monotonic() < _AIA_MIN_SECONDS:
+        return ()
+    try:
+        der = _peer_certificate(host, port, min(_AIA_TIMEOUT[0], deadline - time.monotonic()))
+        if not der:
+            return _remember(key, ())
+        leaf = x509.load_der_x509_certificate(der)
+        candidates: list[x509.Certificate] = []
+        current: x509.Certificate | None = leaf
+        while current is not None and len(candidates) < _AIA_MAX_DEPTH:
+            current = _fetch_issuer(current, deadline)
+            if current is not None:
+                candidates.append(current)
+        chain = _verified_intermediates(host, leaf, candidates) if candidates else ()
+    except Exception as exc:
+        logger.debug("Ara sertifika zinciri tamamlanamadı (%s): %s", host, type(exc).__name__)
+        return _remember(key, ())
+    if chain:
+        logger.info("Sunucu ara sertifikayı göndermiyor, zincir tamamlandı: %s", host)
+    return _remember(key, chain)
 
 
 def _expired(deadline: float) -> bool:
@@ -238,11 +487,75 @@ def _read_limited(response: requests.Response, max_bytes: int, deadline: float =
         raise ResponseTooLargeError("Yanıt izin verilen boyuttan büyük.")
     chunks: list[bytes] = []
     size = 0
-    for chunk in response.iter_content(chunk_size=64 * 1024):
+    watchdog = _ReadWatchdog(response, deadline)
+    try:
+        return _read_body(response, max_bytes, deadline, chunks, size)
+    finally:
+        if watchdog.stop():
+            raise HttpError("İstek zaman sınırını aştı.")
+
+
+def _response_socket(response: requests.Response) -> Any:
+    """Yanıtın okunduğu soket; bulunamazsa None (sahte yanıtlar)."""
+    sock = getattr(getattr(response.raw, "connection", None), "sock", None)
+    if sock is not None:
+        return sock
+    # "Connection: close" yanıtında bağlantı nesnesi soketi bırakır; okuma dosya nesnesi üzerinden sürer.
+    reader = getattr(getattr(response.raw, "_fp", None), "fp", None)
+    return getattr(getattr(reader, "raw", None), "_sock", None)
+
+
+class _ReadWatchdog:
+    """Süre dolunca bağlantıyı kapatır.
+
+    Okuma döngüsündeki süre denetimi yalnız veri döndükçe çalışır; çıktı üretmeyen bayt akışı (boş
+    sıkıştırma blokları, bayt bayt gönderilen parça başlığı) kitaplığın içinde bekletir ve denetime hiç
+    dönülmez. Sahte yanıtlarda (testler) soket yoktur; o zaman hiçbir şey yapmaz.
+    """
+
+    def __init__(self, response: requests.Response, deadline: float) -> None:
+        self.fired = False
+        self._done = False
+        self._timer: threading.Timer | None = None
+        sock = _response_socket(response)
+        remaining = deadline - time.monotonic()
+        if sock is None or remaining == float("inf"):
+            return
+        self._sock = sock
+        self._timer = threading.Timer(max(0.0, remaining), self._close)
+        self._timer.daemon = True
+        self._timer.start()
+
+    def _close(self) -> None:
+        if self._done:
+            return
+        self.fired = True
+        with contextlib.suppress(OSError):
+            self._sock.shutdown(socket.SHUT_RDWR)
+
+    def stop(self) -> bool:
+        """Zamanlayıcıyı durdurur; bağlantıyı kapatmak zorunda kaldıysa True."""
+        self._done = True
+        if self._timer is not None:
+            self._timer.cancel()
+        return self.fired
+
+
+def _read_body(
+    response: requests.Response, max_bytes: int, deadline: float, chunks: list[bytes], size: int
+) -> bytes:
+    while True:
+        # `read1` soketten gelen kadarını döndürür. Belirli bir boyut dolana dek bekleyen okuma, baytları
+        # tek tek ama soket zaman aşımından sık gönderen sunucuda süre denetimine hiç dönmezdi.
+        try:
+            chunk = response.raw.read1(_READ_CHUNK, decode_content=True)
+        except (urllib3.exceptions.HTTPError, OSError) as exc:
+            raise HttpError(f"Yanıt okunamadı: {type(exc).__name__}") from None
+        if not chunk:
+            break
         size += len(chunk)
         if size > max_bytes:
             raise ResponseTooLargeError("Yanıt izin verilen boyuttan büyük.")
-        # Soket zaman aşımı her okuma içindir; damla damla yanıt veren sunucu işçiyi saatlerce tutmasın.
         if _expired(deadline):
             raise HttpError("İstek zaman sınırını aştı.")
         chunks.append(chunk)
@@ -264,8 +577,12 @@ def fetch(
     retries: int = 2,
     allow_private: bool = False,
     max_seconds: float = DEFAULT_MAX_SECONDS,
+    complete_chain: bool = True,
 ) -> HttpResponse:
     """Güvenli HTTP isteği.
+
+    - Sunucu ara sertifikayı göndermiyorsa eksik halka sertifikadaki adresten indirilip bir kez daha
+      denenir (`complete_chain`); zincir yine güvenilen bir kökte bitmek zorundadır.
 
     - 429/502/503/504 ve bağlantı hatalarında GET/HEAD için `retries` kez, artan beklemeyle
       (varsa `Retry-After`'a uyarak) yeniden dener.
@@ -283,6 +600,8 @@ def fetch(
     history: list[str] = []
     body_json, body_data, query, credentials = json, data, params, auth
     deadline = time.monotonic() + max(0.0, float(max_seconds))
+    chased: set[tuple[str, str | None, int | None]] = set()
+    extra_cas: tuple[bytes, ...] = ()
 
     with requests.Session() as session:
         session.trust_env = False  # ortamdaki vekil/.netrc ayarları isteği başka yere taşımasın
@@ -308,6 +627,13 @@ def fetch(
                     stream=True,
                 )
             except requests.RequestException as exc:
+                origin = _origin(current_url)
+                if complete_chain and not allow_private and origin not in chased and _missing_issuer(exc):
+                    chased.add(origin)
+                    extra_cas += _missing_intermediates(str(origin[1]), int(origin[2] or 443), deadline)
+                    if extra_cas:
+                        session.mount("https://", _GuardedAdapter(extra_cas=extra_cas))
+                        continue
                 if method in _IDEMPOTENT and attempt < retries:
                     _sleep(_retry_delay(attempt, None) or 0)
                     attempt += 1
