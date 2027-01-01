@@ -20,6 +20,7 @@ from urllib.parse import urljoin, urlsplit
 from app.core import http
 from app.core.text import extract_domain, fold, normalize_website
 from app.integrations.job_sources import _common as common
+from app.integrations.job_sources import url_import
 
 #: İlanları çekilebilen ATS türleri (bu paketteki kaynak adları).
 SUPPORTED_ATS: frozenset[str] = frozenset(
@@ -33,10 +34,13 @@ SUPPORTED_ATS: frozenset[str] = frozenset(
         "recruitee",
         "personio",
         "teamtailor",
+        "workday",
+        "successfactors",
+        "oraclehcm",
     }
 )
 #: Tanınan ama kaynağı yazılmamış türler (belgesiz ya da kararsız uçlar).
-RECOGNISED_ONLY: frozenset[str] = frozenset({"bamboohr", "workday"})
+RECOGNISED_ONLY: frozenset[str] = frozenset({"bamboohr"})
 
 PAGE_MAX_BYTES = 2 * 1024 * 1024
 PAGE_TIMEOUT: tuple[float, float] = (5.0, 8.0)
@@ -62,6 +66,20 @@ HOST_DELAY_SECONDS = 1.0
 _TEAMTAILOR_MARK_RE = re.compile(
     r"teamtailor-cdn\.com|\bteamtailor\.com/|data-teamtailor|window\.teamtailor", re.I
 )
+# SAP SuccessFactors'ın markalı kariyer siteleri şirketin kendi alan adındadır; sayfadaki izlerden tanınır.
+# Yalnız SuccessFactors'a bağlantı veren sıradan bir sayfa bu izleri taşımaz.
+_SUCCESSFACTORS_MARK_RE = re.compile(
+    r"[\"']ssoCompanyId[\"']\s*:|/platform/js/j2w/"
+    r"|<(?:script|link|img)\b[^>]{0,400}(?:jobs2web\.com|rmkcdn\.successfactors\.com)",
+    re.I,
+)
+#: SuccessFactors'ın kendi veri merkezi adresleri markalı site değildir; pano olarak eklenmez.
+_SUCCESSFACTORS_OWN_HOST_RE = re.compile(r"(?:^|\.)(?:successfactors|sapsf)\.(?:com|eu|cn)$")
+_PAGE_HOST_RE = re.compile(r"(?=.{4,100}$)(?:[a-z0-9](?:[a-z0-9\-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}")
+_LOCALE_RE = re.compile(r"[a-z]{2}-[a-z]{2}", re.I)
+_ORACLE_HOST_RE = re.compile(r"(?:[a-z0-9](?:[a-z0-9\-]{0,61}[a-z0-9])?\.)+oraclecloud\.com")
+#: Pano adının en büyük uzunluğu (`AtsBoard.slug` ve kaynakların ad denetimi).
+_MAX_SLUG = 100
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,7 +124,24 @@ def _host(ats_type: str, suffix: str) -> Callable[[re.Match[str]], AtsMatch | No
 
 
 def _workday(match: re.Match[str]) -> AtsMatch | None:
-    return _match("workday", f"{match.group(1)}.wd{match.group(2)}.{match.group(3)}", check=match.group(1))
+    """`<kiracı>.wd<N>.<site>`: kiracı küçük harfe çevrilir, site adı yazıldığı gibi kalır."""
+    tenant, site = match.group(1).lower(), match.group(3)
+    # Yalnız dil parçası ("/en-US") ya da uç yolu ("/wday/...") bir site adı değildir.
+    if site.lower() == "wday" or _LOCALE_RE.fullmatch(site):
+        return None
+    return _bounded(_match("workday", f"{tenant}.wd{match.group(2)}.{site}", check=tenant))
+
+
+def _oracle(match: re.Match[str]) -> AtsMatch | None:
+    """`<alan adı>__<site numarası>`: alan adında alt çizgi olmadığı için ad ilk `__` yerinden bölünür."""
+    host = match.group(1).lower()
+    if not _ORACLE_HOST_RE.fullmatch(host):
+        return None
+    return _bounded(AtsMatch("oraclehcm", f"{host}__{match.group(2)}"))
+
+
+def _bounded(match: AtsMatch | None) -> AtsMatch | None:
+    return match if match is not None and len(match.slug) <= _MAX_SLUG else None
 
 
 def _match(ats_type: str, slug: str, *, check: str | None = None) -> AtsMatch | None:
@@ -118,11 +153,11 @@ def _match(ats_type: str, slug: str, *, check: str | None = None) -> AtsMatch | 
 # Üst sınır şart: sınırsız olursa yinelenen "...job_board?" dizileri her denemede metnin sonuna dek taranır.
 _Q = r"[^\"'\s<>]{0,300}"
 _GH = r"(?:boards|job-boards)(?:\.eu)?\.greenhouse\.io"
-_WD = r"\.wd(\d+)\.myworkdayjobs\.com/(?:[a-z]{2}-[A-Z]{2}/)?"
+_WD = r"\.wd(\d{1,4})\.myworkdayjobs\.com/"
 #: Desenlerin tanıdığı alan adları (her desen bunlardan birini içerir).
 _ATS_DOMAIN_RE = re.compile(
     r"greenhouse\.io|lever\.co|ashbyhq\.com|workable\.com|smartrecruiters\.com|jobs\.personio|"
-    r"recruitee\.com|teamtailor\.com|myworkdayjobs\.com|bamboohr\.com",
+    r"recruitee\.com|teamtailor\.com|myworkdayjobs\.com|oraclecloud\.com|bamboohr\.com",
     re.I,
 )
 #: (desen, eşleşmeden `AtsMatch` üreten işlev). Sıra önemlidir: özgül desenler önce gelir.
@@ -141,7 +176,11 @@ _PATTERNS: tuple[tuple[re.Pattern[str], Callable[[re.Match[str]], AtsMatch | Non
     (re.compile(rf"\b{_SUB}\.jobs\.personio\.(de|com)\b", re.I), _personio),
     (re.compile(rf"\b{_SUB}\.recruitee\.com\b", re.I), _subdomain("recruitee")),
     (re.compile(rf"\b{_SUB}\.teamtailor\.com\b", re.I), _host("teamtailor", ".teamtailor.com")),
-    (re.compile(rf"\b{_SUB}{_WD}{_SLUG}", re.I), _workday),
+    # Uç adresi (`/wday/cxs/<kiracı>/<site>/jobs`) genel desenden önce gelir.
+    (re.compile(rf"\b{_SUB}{_WD}wday/cxs/[a-z0-9][a-z0-9_\-]{{0,62}}/{_SLUG}", re.I), _workday),
+    (re.compile(rf"\b{_SUB}{_WD}(?:[a-z]{{2}}-[a-z]{{2}}/)?{_SLUG}", re.I), _workday),
+    (re.compile(rf"\b([a-z0-9][a-z0-9.\-]{{0,80}}\.oraclecloud\.com)/hcmUI/CandidateExperience/"
+                rf"(?:[a-z\-]{{2,7}}/)?sites/{_SLUG}", re.I), _oracle),
     (re.compile(rf"\b{_SUB}\.bamboohr\.com\b", re.I), _subdomain("bamboohr")),
 )  # fmt: skip
 
@@ -197,11 +236,24 @@ def detect_ats(url: str, *, html: str | None = None) -> AtsMatch | None:
     found = detect_in_text(html)
     if found is not None:
         return found
-    if _TEAMTAILOR_MARK_RE.search(html):
-        host = (urlsplit(final_url).hostname or "").lower()
-        if host:
-            return AtsMatch("teamtailor", host)
+    host = _page_host(final_url)
+    if host and _TEAMTAILOR_MARK_RE.search(html):
+        return AtsMatch("teamtailor", host)
+    branded = (
+        _PAGE_HOST_RE.fullmatch(host)
+        and not _SUCCESSFACTORS_OWN_HOST_RE.search(host)
+        and not url_import.is_blocked(f"https://{host}/")
+    )
+    if branded and _SUCCESSFACTORS_MARK_RE.search(html[: PAGE_MAX_BYTES * 2]):
+        return AtsMatch("successfactors", host)
     return None
+
+
+def _page_host(url: str) -> str:
+    try:
+        return (urlsplit(url).hostname or "").lower()
+    except ValueError:
+        return ""
 
 
 def _is_markup(value: str) -> bool:

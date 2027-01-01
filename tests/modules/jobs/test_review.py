@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
+
 import pytest
 from sqlalchemy import func, select
 
@@ -9,6 +11,7 @@ from app.core.enums import JobStatus, SavedJobState, Seniority, TaskStatus
 from app.core.errors import DomainError
 from app.core.tasks import start_task
 from app.extensions import db
+from app.integrations.job_sources import _common as common
 from app.models import Notification
 from app.models.job import AtsBoard, JobPosting, SavedJob, SavedSearch
 from app.modules.community import service as community
@@ -403,3 +406,110 @@ class TestClosedJobs:
         assert service.search_jobs(user.id, "muhasebe", 10) == []
         assert _titles(user.id, "muhasebe") == set()
         assert _titles(user.id, "muhasebe durum:hepsi") == {"Kapalı muhasebe ilanı"}
+
+
+class TestBoardDetailBudget:
+    """Kaynak her turda sınırlı ayrıntı çeker: kayıtlı açıklama özetle ezilmez."""
+
+    @pytest.fixture
+    def ats(self, sources):
+        return sources("fake_ats", kind="ats", requires_target=True, label="Sahte ATS")
+
+    def test_snippet_does_not_overwrite_a_stored_description(self, user, ats):
+        board, _ = polling.add_board(user.id, "fake_ats", "birinci")
+        full = "Uzun ve ayrıntılı bir görev tanımı; nitelikler ve sorumluluklar burada yazar."
+        ats.jobs = [make_normalized("fake_ats", 1, description_text=full, is_snippet=False)]
+        polling.fetch_board(board.id, force=True)
+        ats.jobs = [make_normalized("fake_ats", 1, description_text="", is_snippet=True, title="Yeni unvan")]
+        polling.fetch_board(board.id, force=True)
+        job = db.session.scalar(select(JobPosting))
+        assert job.description_text == full
+        assert job.is_snippet is False
+        assert job.title == "Yeni unvan"
+
+    def test_full_record_still_replaces_a_snippet(self, user, ats):
+        board, _ = polling.add_board(user.id, "fake_ats", "birinci")
+        ats.jobs = [make_normalized("fake_ats", 1, description_text="", is_snippet=True)]
+        polling.fetch_board(board.id, force=True)
+        ats.jobs = [make_normalized("fake_ats", 1, description_text="Tam metin geldi.", is_snippet=False)]
+        polling.fetch_board(board.id, force=True)
+        job = db.session.scalar(select(JobPosting))
+        assert (job.description_text, job.is_snippet) == ("Tam metin geldi.", False)
+
+    def test_known_ids_are_the_detailed_open_jobs_without_prefix(self, user, ats):
+        board, _ = polling.add_board(user.id, "fake_ats", "birinci")
+        seen: list[list[str]] = []
+
+        def fetch(*, query=None, credentials=None, target=None):
+            seen.append(sorted(target["known_ids"]))
+            return [
+                make_normalized("fake_ats", 1, description_text="Tam metin.", is_snippet=False),
+                make_normalized("fake_ats", 2, description_text="", is_snippet=True),
+            ]
+
+        ats.fetch = fetch
+        polling.fetch_board(board.id, force=True)
+        polling.fetch_board(board.id, force=True)
+        assert seen == [[], ["n-1"]]
+
+    def test_list_cut_at_the_cap_does_not_close_the_rest(self, user, ats):
+        board, _ = polling.add_board(user.id, "fake_ats", "birinci")
+        ats.jobs = [make_normalized("fake_ats", number) for number in range(1, 13)]
+        polling.fetch_board(board.id, force=True)
+        rows = [make_normalized("fake_ats", number) for number in range(1, 11)]
+        ats.fetch = lambda **_: common.job_list(rows, truncated=True)
+        assert polling.fetch_board(board.id, force=True).closed == 0
+        ats.fetch = lambda **_: common.job_list(rows, truncated=False)
+        assert polling.fetch_board(board.id, force=True).closed == 2
+
+    def test_cut_list_closes_only_jobs_unseen_for_a_long_time(self, user, ats, frozen_time):
+        board, _ = polling.add_board(user.id, "fake_ats", "birinci")
+        ats.jobs = [make_normalized("fake_ats", number) for number in range(1, 4)]
+        polling.fetch_board(board.id, force=True)
+        rows = [make_normalized("fake_ats", 1)]
+        ats.fetch = lambda **_: common.job_list(rows, truncated=True)
+        frozen_time.tick(timedelta(days=polling.TRUNCATED_STALE_DAYS + 1))
+        assert polling.fetch_board(board.id, force=True).closed == 2
+
+    def test_snippet_keeps_detail_only_fields(self, user, ats):
+        board, _ = polling.add_board(user.id, "fake_ats", "birinci")
+        expires = datetime(2030, 1, 1, tzinfo=UTC)
+        ats.jobs = [
+            make_normalized(
+                "fake_ats", 1, is_snippet=False, country="TR", city="İstanbul", expires_at=expires,
+                employment_type="full_time", tags=["Satış"], location_raw="İstanbul",
+            )
+        ]  # fmt: skip
+        polling.fetch_board(board.id, force=True)
+        ats.jobs = [make_normalized("fake_ats", 1, description_text="", is_snippet=True)]
+        polling.fetch_board(board.id, force=True)
+        job = db.session.scalar(select(JobPosting))
+        assert (job.country, job.city, job.location_raw, job.tags) == (
+            "TR",
+            "İstanbul",
+            "İstanbul",
+            ["Satış"],
+        )
+        assert job.expires_at == expires
+        assert job.employment_type is not None
+
+    def test_case_sensitive_board_names_are_separate_boards(self, user, ats):
+        ats.slug_case_sensitive = True
+        wrong, _ = polling.add_board(user.id, "fake_ats", "acme.wd3.careers")
+        right, created = polling.add_board(user.id, "fake_ats", "acme.wd3.Careers")
+        assert created is True
+        assert right.id != wrong.id
+
+    def test_detail_is_refreshed_periodically(self, user, ats, frozen_time):
+        board, _ = polling.add_board(user.id, "fake_ats", "birinci")
+        seen: list[list[str]] = []
+
+        def fetch(*, query=None, credentials=None, target=None):
+            seen.append(list(target["known_ids"]))
+            return [make_normalized("fake_ats", 1, description_text="Tam metin.", is_snippet=False)]
+
+        ats.fetch = fetch
+        for _ in range(polling.DETAIL_REFRESH_DAYS + 1):
+            polling.fetch_board(board.id, force=True)
+            frozen_time.tick(timedelta(days=1))
+        assert seen[1:].count([]) == 1

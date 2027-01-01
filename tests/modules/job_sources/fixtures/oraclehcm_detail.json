@@ -1,0 +1,59 @@
+{
+  "items": [
+    {
+      "Id": "227121",
+      "Title": "Etkinlik Satış Yöneticisi",
+      "Category": "Satış ve Pazarlama",
+      "RequisitionType": "Otel",
+      "RequisitionId": 300006212330750,
+      "ExternalPostedStartDate": "2026-12-22T13:38:44+00:00",
+      "ExternalPostedEndDate": null,
+      "JobLevel": null,
+      "JobSchedule": "Full time",
+      "ContractType": null,
+      "ExternalDescriptionStr": "<p style=\"background-color: white; margin-bottom: 9pt;\"><span style=\"font-family: &quot;Arial&quot;, sans-serif;\"><strong>Unvan:&nbsp;</strong>Etkinlik Satış Yöneticisi</span></p>",
+      "CorporateDescriptionStr": "<div><b>Ödüllü bir iş yeri kültürü</b></div>",
+      "OrganizationDescriptionStr": "",
+      "ShortDescriptionStr": "",
+      "ContentLocale": "en",
+      "PrimaryLocation": "Istanbul, Türkiye",
+      "PrimaryLocationCountry": "TR",
+      "ExternalQualificationsStr": "<p><strong>Aradığımız nitelikler</strong></p><ul><li>Kurumsal satış deneyimi</li></ul>",
+      "InternalQualificationsStr": "<p>Yalnız şirket içi adaylar için not</p>",
+      "ExternalResponsibilitiesStr": "<p><strong>Görevler</strong></p><ul><li>Toplantı ve kongre satışlarının yönetimi</li></ul>",
+      "InternalResponsibilitiesStr": null,
+      "JobFunction": null,
+      "WorkplaceTypeCode": "ORA_ON_SITE",
+      "WorkplaceType": "On-site",
+      "LegalEmployer": null,
+      "Department": null,
+      "secondaryLocations": [
+        {
+          "RequisitionLocationId": 300006212330756,
+          "GeographyId": 100027692497012,
+          "Name": "Sisli, Istanbul, Türkiye",
+          "CountryCode": "TR"
+        }
+      ],
+      "media": [],
+      "workLocation": [
+        {"LocationId": 300000008397543, "LocationName": "Örnek Otel ve Kongre Merkezi", "TownOrCity": null, "Country": null}
+      ],
+      "otherWorkLocations": [],
+      "requisitionFlexFields": [],
+      "skills": []
+    }
+  ],
+  "count": 1,
+  "hasMore": false,
+  "limit": 499,
+  "offset": 0,
+  "links": [
+    {
+      "rel": "self",
+      "href": "https://ehxx.fa.em2.oraclecloud.com:443/hcmRestApi/resources/11.13.18.05/recruitingCEJobRequisitionDetails",
+      "name": "recruitingCEJobRequisitionDetails",
+      "kind": "collection"
+    }
+  ]
+}

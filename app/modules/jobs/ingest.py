@@ -47,6 +47,18 @@ CONTENT_FIELDS: tuple[str, ...] = (
 )  # fmt: skip
 
 
+#: Ayrıntı sayfasından gelen alanlar: özet kayıt bunları düşüremez (bkz. `_apply`). `dedupe_hash` şehir ve
+#: çalışma biçiminden türetilir; onlar korunurken özetin eksik bilgiyle hesapladığı değer yazılmaz.
+_DETAIL_FIELDS = frozenset({"description_html", "description_text", "is_snippet", "skills", "dedupe_hash"})
+_BLANK_ENUMS = frozenset({"unknown", ""})
+
+
+def _is_blank(value: Any) -> bool:
+    if value is None or value == "" or value == [] or value == {}:
+        return True
+    return str(getattr(value, "value", "x")) in _BLANK_ENUMS
+
+
 @dataclass(slots=True)
 class IngestStats:
     """Bir içe alma turunun özeti."""
@@ -221,7 +233,14 @@ def _company_ids(owner_user_id: int | None, names: set[str]) -> dict[str, int]:
 def _apply(row: JobPosting, values: dict[str, Any]) -> bool:
     """Değişen içerik alanlarını yazar; bir şey değiştiyse True."""
     changed = False
+    # Ayrıntısı daha önce alınmış ilan, sonraki taramada yalnız özet olarak gelirse (kaynak her turda
+    # sınırlı sayıda ayrıntı çeker) kayıtlı açıklama özetle ezilmez.
+    keep_detail = bool(values["is_snippet"]) and not row.is_snippet and bool(row.description_text)
     for name in CONTENT_FIELDS:
+        if keep_detail and (name in _DETAIL_FIELDS or _is_blank(values[name])):
+            # Liste satırı ülke, son başvuru, çalışma türü gibi alanları taşımaz: boş gelen değer,
+            # ayrıntıdan alınmış dolu değeri silmez.
+            continue
         if getattr(row, name) != values[name]:
             setattr(row, name, values[name])
             changed = True
@@ -371,6 +390,15 @@ def close_missing_from_board(board_id: int, seen_job_ids: Iterable[str]) -> int:
     for start in range(0, len(gone), CHUNK_SIZE):
         closed += _close(JobPosting.id.in_(gone[start : start + CHUNK_SIZE]))
     return closed
+
+
+def close_stale_on_board(board_id: int, not_seen_since: datetime) -> int:
+    """Listesi üst sınırda kesilen pano: tam liste bilinmez, yalnız uzun süredir görülmeyenler kapanır."""
+    return _close(
+        JobPosting.owner_user_id.is_(None),
+        JobPosting.board_id == board_id,
+        JobPosting.last_seen_at < not_seen_since,
+    )
 
 
 def close_stale(source: str, not_seen_since: datetime) -> int:

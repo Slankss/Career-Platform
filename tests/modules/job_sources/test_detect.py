@@ -53,6 +53,35 @@ class TestPatterns:
             ("https://ornek.teamtailor.com/jobs", ("teamtailor", "ornek.teamtailor.com")),
             ("https://ornek.wd3.myworkdayjobs.com/en-US/External", ("workday", "ornek.wd3.External")),
             ("https://ornek.wd103.myworkdayjobs.com/Kariyer/job/1", ("workday", "ornek.wd103.Kariyer")),
+            # Kiracı küçük harfe çevrilir, site adı yazıldığı gibi kalır; dil parçası site sayılmaz.
+            (
+                "https://Ornek.WD5.myworkdayjobs.com/tr-TR/Kariyer_Sitesi/job/Istanbul/Uzman_R-1",
+                ("workday", "ornek.wd5.Kariyer_Sitesi"),
+            ),
+            ("https://ornek.wd5.myworkdayjobs.com/2?q=istanbul", ("workday", "ornek.wd5.2")),
+            ("https://ornek.wd3.myworkdayjobs.com/External/login", ("workday", "ornek.wd3.External")),
+            (
+                "https://ornek.wd3.myworkdayjobs.com/wday/cxs/ornek/External/jobs",
+                ("workday", "ornek.wd3.External"),
+            ),
+            (
+                "https://ornek.wd3.myworkdayjobs.com/wday/cxs/ornek/External/job/Istanbul/Uzman_R-1",
+                ("workday", "ornek.wd3.External"),
+            ),
+            (
+                "https://EHXX.fa.em2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/227121",
+                ("oraclehcm", "ehxx.fa.em2.oraclecloud.com__CX_1"),
+            ),
+            (
+                "https://fa-etuy-saasfaeuraprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/tr/sites/"
+                "OrnekKariyer/jobs?mode=location",
+                ("oraclehcm", "fa-etuy-saasfaeuraprod1.fa.ocs.oraclecloud.com__OrnekKariyer"),
+            ),
+            (
+                '<a href="https://ehxx.fa.em2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX/'
+                'requisitions?location=T%C3%BCrkiye">Açık pozisyonlar</a>',
+                ("oraclehcm", "ehxx.fa.em2.oraclecloud.com__CX"),
+            ),
             ("https://ornek.bamboohr.com/careers", ("bamboohr", "ornek")),
         ],
     )
@@ -73,6 +102,14 @@ class TestPatterns:
             "https://jobs.lever.co/",
             "https://www.bamboohr.com/",
             "https://evilgreenhouse.io/acme",
+            "https://ornek.wd3.myworkdayjobs.com/",
+            "https://ornek.wd3.myworkdayjobs.com/en-US",  # yalnız dil parçası: site adı yok
+            "https://ornek.wd3.myworkdayjobs.com/wday/cxs/ornek",
+            "https://www.wd3.myworkdayjobs.com/External",
+            "https://ehxx.fa.em2.oraclecloud.com/hcmUI/CandidateExperience/en/job/7484",  # site numarası yok
+            "https://ehxx.fa.em2.oraclecloud.com/hcmRestApi/resources/latest/recruitingCEJobRequisitions",
+            "https://ornek.oraclecloud.example/hcmUI/CandidateExperience/en/sites/CX_1",
+            "https://career5.successfactors.eu/career?company=Ornek",  # eski site: çekilebilen uç yok
             "greenhouse lever ashby workable",
         ],
     )
@@ -85,7 +122,8 @@ class TestPatterns:
 
         assert registered == detect.SUPPORTED_ATS
         assert AtsMatch("greenhouse", "acme").supported is True
-        assert AtsMatch("workday", "x.wd1.y").supported is False
+        assert AtsMatch("workday", "x.wd1.y").supported is True
+        assert AtsMatch("bamboohr", "x").supported is False
         assert not detect.SUPPORTED_ATS & detect.RECOGNISED_ONLY
 
     def test_fetchable_board_wins_over_recognised_only(self):
@@ -124,6 +162,43 @@ class TestDetectAts:
         html = '<link rel="stylesheet" href="https://assets-aws.teamtailor-cdn.com/assets/packs/career.css">'
         match = detect.detect_ats("https://Kariyer.OrnekPerakende.com/jobs", html=html)
         assert match == AtsMatch("teamtailor", "kariyer.ornekperakende.com")
+
+    @pytest.mark.parametrize(
+        "mark",
+        [
+            """<script>j2w.init({"ssoCompanyId" : 'ornekmarke', "ssoUrl" : 'https://career55.sapsf.eu'});</script>""",
+            '<link rel="stylesheet" href="//rmkcdn.successfactors.com/a1b2/platform/csb/css/header.css">',
+            '<script src="/platform/js/j2w/min/j2w.core.min.js"></script>',
+            '<img src="https://rmk-map-12.jobs2web.com/map/pin.png">',
+        ],
+    )
+    def test_successfactors_marks_use_the_page_host(self, mark):
+        match = detect.detect_ats(
+            "https://Kariyer.OrnekMarket.com.tr/search/?q=", html=f"<html>{mark}</html>"
+        )
+        assert match == AtsMatch("successfactors", "kariyer.ornekmarket.com.tr")
+        assert match.supported is True
+
+    def test_successfactors_needs_a_site_mark_and_a_branded_host(self):
+        link = '<a href="https://career5.successfactors.eu/career?company=Ornek">Kariyer</a>'
+        mark = """<script>j2w.init({"ssoCompanyId" : 'Ornek'});</script>"""
+        # Yalnız SuccessFactors'a bağlantı veren sayfa markalı kariyer sitesi değildir.
+        assert detect.detect_ats("https://www.ornek.com.tr/kariyer", html=link) is None
+        # SuccessFactors'ın kendi adresi ya da adresi bilinmeyen içerik pano olarak önerilmez.
+        assert detect.detect_ats("https://career5.successfactors.eu/career?company=Ornek", html=mark) is None
+        assert detect.detect_ats(f"<html>{mark}</html>") is None
+        # Bilinen bir ATS adresi varsa o önceliklidir.
+        both = mark + '<a href="https://jobs.lever.co/ornek">İlanlar</a>'
+        assert detect.detect_ats("https://kariyer.ornek.com.tr", html=both) == AtsMatch("lever", "ornek")
+
+    @responses.activate
+    def test_successfactors_site_is_found_from_its_careers_address(self):
+        site = "https://kariyer.ornekmarket.com.tr"
+        allow_robots(site)
+        responses.get(f"{site}/", body=read("successfactors_search.html"), content_type="text/html")
+        assert detect.detect_ats("kariyer.ornekmarket.com.tr") == AtsMatch(
+            "successfactors", "kariyer.ornekmarket.com.tr"
+        )
 
     @responses.activate
     def test_fetches_the_page_once_through_core_http(self):

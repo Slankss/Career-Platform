@@ -16,7 +16,7 @@ from app.core import http
 from app.integrations import job_sources
 from app.integrations.job_sources import _common as common
 from app.integrations.job_sources import normalize as n
-from app.integrations.job_sources import url_import
+from app.integrations.job_sources import url_import, workday
 from app.integrations.job_sources.base import JobQuery
 
 from .helpers import load, read
@@ -33,6 +33,12 @@ CASES: dict[str, tuple[str, dict[str, Any], dict[str, Any]]] = {
     "workable": ("workable.json", {}, {"slug": "ornek"}),
     "recruitee": ("recruitee.json", {}, {"slug": "ornek"}),
     "smartrecruiters": ("smartrecruiters_list.json", {}, {"slug": "ornek", "detail_limit": 2}),
+    "workday": ("workday_list.json", {}, {"slug": "ornek.wd3.Kariyer", "detail_limit": 3}),
+    "oraclehcm": (
+        "oraclehcm_list.json",
+        {},
+        {"slug": "ehxx.fa.em2.oraclecloud.com__CX_1", "detail_limit": 3},
+    ),
     "himalayas": ("himalayas.json", {}, {"max_pages": 1}),
     "jobicy": ("jobicy.json", {}, {}),
     "arbeitnow": ("arbeitnow.json", {}, {"max_pages": 1}),
@@ -44,6 +50,12 @@ CASES: dict[str, tuple[str, dict[str, Any], dict[str, Any]]] = {
     "adzuna": ("adzuna.json", {"app_id": "abcd1234", "app_key": "k"}, {}),
     "careerjet": ("careerjet.json", {"api_key": "k"}, {"user_ip": "8.8.8.8", "user_agent": "Tarayıcı"}),
     "reed": ("reed.json", {"api_key": "k"}, {}),
+}
+#: Açıklamayı ayrı istekle alan kaynaklar: kaynak adı -> (ayrıntı örneği, ayrıntı adresini ayırt eden parça)
+DETAILS: dict[str, tuple[str, str]] = {
+    "smartrecruiters": ("smartrecruiters_detail.json", "/postings/"),
+    "workday": ("workday_detail.json", "/job/"),
+    "oraclehcm": ("oraclehcm_detail.json", "recruitingCEJobRequisitionDetails"),
 }
 ROUNDS = 60
 
@@ -86,11 +98,14 @@ def registered_sources():
 def fetch(name: str, payload: Any, monkeypatch: pytest.MonkeyPatch, *, detail: Any = None) -> None:
     """Sahte yanıtla çekim yapar; yalnız `HttpError` (kaynak hatası) kabul edilir."""
     _fixture, credentials, target = CASES[name]
+    marker = DETAILS.get(name, DETAILS["smartrecruiters"])[1]
 
     def fake_get_json(url: str, **_kwargs: Any) -> Any:
-        return detail if detail is not None and "/postings/" in url else payload
+        return detail if detail is not None and marker in url else payload
 
     monkeypatch.setattr(common, "get_json", fake_get_json)
+    # Workday yanıt başlıklarına baktığı için kendi okuyucusunu kullanır.
+    monkeypatch.setattr(workday, "fetch_json", fake_get_json)
     provider = job_sources.get(name)
     for query in (None, JobQuery(keywords=("uzman",), country="TR", remote_only=True)):
         try:
@@ -110,11 +125,21 @@ class TestEveryFieldMayBeWrong:
 
     def test_random_damage(self, name, monkeypatch):
         base = load(CASES[name][0])
-        detail = load("smartrecruiters_detail.json")
+        detail = load(DETAILS.get(name, DETAILS["smartrecruiters"])[0])
         rng = random.Random(f"bozuk-{name}")
         for _ in range(ROUNDS):
             rate = rng.choice((0.03, 0.15, 0.4))
             fetch(name, mutate(base, rng, rate), monkeypatch, detail=mutate(detail, rng, rate))
+
+
+@pytest.mark.parametrize("name", sorted(DETAILS))
+class TestEveryDetailFieldMayBeWrong:
+    def test_each_value_replaced_in_turn(self, name, monkeypatch):
+        base = load(CASES[name][0])
+        detail = load(DETAILS[name][0])
+        for path in paths(detail):
+            for junk in (None, 7, True, "x", [], {}, [3], {"a": None}):
+                fetch(name, base, monkeypatch, detail=replaced(detail, path, junk))
 
 
 class TestJsonLdFromAnyPage:

@@ -27,7 +27,9 @@
     <td class="cell-wide">
       {{ watch_status(watch) }}
       {% if watch.enabled and watch.last_error %}<span class="jb-sub">{{ watch.last_error }}</span>
-      {% elif watch.enabled and watch.notice %}<span class="jb-sub">{{ watch.notice }}</span>{% endif %}
+      {% elif watch.enabled and watch.notice and "Şirket panoları" not in watch.notice %}<span class="jb-sub">{{ watch.notice }}</span>
+      {% elif watch.enabled and watch.last_status == "ok" and watch.page_kind == "embedded" %}<span class="jb-sub">İlanlar sayfaya gömülü veriden okunuyor.</span>{% endif %}
+      {% if watch.enabled and watch.notice and "Şirket panoları" in watch.notice %}<span class="jb-sub">{{ watch.notice }} <a href="{{ url_for('jobs.boards') }}">Şirket panolarını aç</a></span>{% endif %}
     </td>
     <td class="col-low">{{ interval_label(watch.interval_minutes) }}</td>
     <td class="col-low">{% if watch.last_checked_at %}{{ ui.time(watch.last_checked_at) }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
@@ -53,7 +55,7 @@
 {% endif %}
 
 {% call ui.alert(tone="info", title="Hangi sayfalar takip edilebilir") %}
-  <p>İlanları doğrudan sayfanın içinde bağlantı olarak listeleyen sayfalar takip edilebilir. İlanları tarayıcıda sonradan yükleyen (JavaScript ile çalışan) sayfalar okunamaz; eklerken bunu size söyleriz. LinkedIn, Indeed ve kariyer.net gibi otomatik okumaya izin vermeyen siteler takip edilmez; onlar için <a href="{{ url_for('jobs.alerts_index') }}">e-posta uyarılarını</a> kullanın. En çok {{ limit }} sayfa takip edilebilir.</p>
+  <p>İlanları doğrudan sayfanın içinde bağlantı olarak listeleyen sayfalar takip edilebilir. İlanları tarayıcıda (JavaScript ile) çizen sayfaların çoğu da okunur: ilan verisi sayfanın içine gömülüyse oradan alınır. Veriyi ayrı bir istekle sonradan yükleyen sayfalar okunamaz; eklerken bunu size söyleriz. Sayfa bilinen bir başvuru sistemini (Greenhouse, Lever vb.) kullanıyorsa bunu da söyleriz; öyle sayfaları <a href="{{ url_for('jobs.boards') }}">Şirket panoları</a> sayfasına eklemek ilanların tamamını getirir. LinkedIn, Indeed ve kariyer.net gibi otomatik okumaya izin vermeyen siteler takip edilmez; onlar için <a href="{{ url_for('jobs.alerts_index') }}">e-posta uyarılarını</a> kullanın. En çok {{ limit }} sayfa takip edilebilir.</p>
 {% endcall %}
 
 {% call ui.modal("watch-add", "Sayfa ekle") %}

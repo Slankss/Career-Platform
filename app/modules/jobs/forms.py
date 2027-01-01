@@ -199,8 +199,9 @@ class AlertSettingsForm(BaseForm):
         "Ek gönderen adresleri",
         validators=[Optional(), Length(max=2000)],
         filters=[strip],
-        description="LinkedIn, Indeed ve kariyer.net uyarıları kendiliğinden tanınır. Başka bir siteden "
-        "uyarı alıyorsanız gönderen adresini her satıra bir tane yazın.",
+        description="LinkedIn, Indeed, kariyer.net, Glassdoor, Yenibiris, Eleman.net, Youthall, Toptalent, "
+        "Secretcv ve İşin Olsun uyarıları kendiliğinden tanınır. Başka bir siteden uyarı alıyorsanız "
+        "gönderen adresini her satıra bir tane yazın.",
     )
 
     def sender_list(self) -> list[str]:

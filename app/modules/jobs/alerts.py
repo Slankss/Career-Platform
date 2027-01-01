@@ -19,7 +19,7 @@ from app.core.timeutil import parse_iso, utcnow
 from app.extensions import db
 from app.integrations.job_sources import email_alerts
 from app.integrations.job_sources.base import NormalizedJob
-from app.integrations.mail import ALERT_BODY_BYTES, MailError
+from app.integrations.mail import ALERT_BODY_BYTES, MAX_BODY_BYTES, MailError
 from app.models import MailAccount
 from app.modules.jobs import bridge, ingest, service
 
@@ -28,6 +28,10 @@ FIRST_SCAN_DAYS = 14
 #: Posta sunucusunun saat farkı ve geç teslim için önceki taramayla örtüşme payı.
 OVERLAP_HOURS = 24
 MAX_MAILS = 500
+#: İleti başına okunan ham gövde baytı. Uyarı iletilerinde düz metin ve (kodlanmış) HTML parçaları aynı
+#: sınırı paylaşır; çok ilanlı özetlerde HTML'in sonu kesilmesin diye genel sınırın iki katı istenir.
+#: Yine de kesilen iletide ayrıştırıcı yarım kalan son kartı atar, eksikleri düz metin parçasından tamamlar.
+ALERT_FETCH_BYTES = min(MAX_BODY_BYTES, 2 * ALERT_BODY_BYTES)
 MAX_SENDERS = 20
 _DOMAIN_RE = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}")
 
@@ -38,7 +42,7 @@ Log = Callable[[str, str], None]
 class AlertSettings:
     enabled: bool = False
     mail_account_id: int | None = None
-    #: Tanınan gönderenler (LinkedIn, Indeed, kariyer.net) dışında uyarı gönderen adresler.
+    #: Tanınan gönderenler (`email_alerts.ALERT_DOMAINS`) dışında uyarı gönderen adresler.
     senders: list[str] = field(default_factory=list)
     last_checked_at: datetime | None = None
     last_status: str | None = None
@@ -141,7 +145,7 @@ def _read_alerts(
 
     Sunucuya gönderen süzgeci verilir: tanınan uyarı alan adları ile kullanıcının eklediği adres ve alan
     adları. Başka iletiler (kişisel yazışmalar) hiç indirilmez. Uyarı iletileri çoğunlukla yalnız HTML
-    olduğu için gövde `ALERT_BODY_BYTES` kadar okunur ve HTML hâli ayrıştırıcıya verilir.
+    olduğu için gövde `ALERT_FETCH_BYTES` kadar okunur; HTML ve düz metin hâli ayrıştırıcıya verilir.
     """
     addresses = sorted(entry for entry in senders if "@" in entry)
     domains = sorted({*email_alerts.ALERT_DOMAINS, *(entry for entry in senders if "@" not in entry)})
@@ -152,7 +156,7 @@ def _read_alerts(
             limit=MAX_MAILS,
             from_addresses=addresses or None,
             from_domains=domains,
-            body_bytes=ALERT_BODY_BYTES,
+            body_bytes=ALERT_FETCH_BYTES,
         )
     finally:
         mailbox.close()

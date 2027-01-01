@@ -29,7 +29,7 @@ def provider(name: str):
     return found
 
 
-#: kaynak adı -> (hedef, uç adresi, boş yanıt, yanıt türü)
+#: kaynak adı -> (hedef, uç adresi, boş yanıt, yanıt türü: json | xml | html)
 BOARDS: dict[str, tuple[dict, str, str, str]] = {
     "greenhouse": (
         {"slug": "ornekas"},
@@ -70,8 +70,28 @@ BOARDS: dict[str, tuple[dict, str, str, str]] = {
         '{"offers": []}',
         "json",
     ),
+    "workday": (
+        {"slug": "ornekbanka.wd3.Kariyer"},
+        "https://ornekbanka.wd3.myworkdayjobs.com/wday/cxs/ornekbanka/Kariyer/jobs",
+        '{"total": 0, "jobPostings": []}',
+        "json",
+    ),
+    "successfactors": (
+        {"slug": "kariyer.ornekmarket.com.tr"},
+        "https://kariyer.ornekmarket.com.tr/search/",
+        """<html><script>j2w.init({"ssoCompanyId" : 'ornekmarke'});</script><p>İlan bulunamadı.</p></html>""",
+        "html",
+    ),
+    "oraclehcm": (
+        {"slug": "ehxx.fa.em2.oraclecloud.com__CX_1"},
+        "https://ehxx.fa.em2.oraclecloud.com/hcmRestApi/resources/latest/recruitingCEJobRequisitions",
+        '{"items": [{"TotalJobsCount": 0, "requisitionList": []}], "count": 1}',
+        "json",
+    ),
 }
 ALL = sorted(BOARDS)
+#: Liste ucu GET olmayan kaynaklar.
+METHODS = {"workday": "POST"}
 
 
 class TestCommonBehaviour:
@@ -108,14 +128,14 @@ class TestCommonBehaviour:
     @responses.activate
     def test_empty_board(self, name):
         target, url, empty, _kind = BOARDS[name]
-        responses.get(url, body=empty)
+        responses.add(METHODS.get(name, "GET"), url, body=empty)
         assert provider(name).fetch(target=target) == []
 
     @pytest.mark.parametrize("name", ALL)
     @responses.activate
     def test_not_found(self, name):
         target, url, _empty, _kind = BOARDS[name]
-        responses.get(url, status=404, body="yok")
+        responses.add(METHODS.get(name, "GET"), url, status=404, body="yok")
         with pytest.raises(common.SourceNotFound) as caught:
             provider(name).fetch(target=target)
         assert isinstance(caught.value, http.HttpError)
@@ -125,7 +145,7 @@ class TestCommonBehaviour:
     @responses.activate
     def test_rate_limited(self, name):
         target, url, _empty, _kind = BOARDS[name]
-        responses.get(url, status=429, headers={"Retry-After": "7"})
+        responses.add(METHODS.get(name, "GET"), url, status=429, headers={"Retry-After": "7"})
         with pytest.raises(common.RateLimited) as caught:
             provider(name).fetch(target=target)
         assert caught.value.retry_after == 7
@@ -135,7 +155,7 @@ class TestCommonBehaviour:
     @responses.activate
     def test_server_error(self, name):
         target, url, _empty, _kind = BOARDS[name]
-        responses.get(url, status=500, body="hata")
+        responses.add(METHODS.get(name, "GET"), url, status=500, body="hata")
         with pytest.raises(common.SourceError) as caught:
             provider(name).fetch(target=target)
         assert caught.value.code == "http_error"
@@ -144,7 +164,7 @@ class TestCommonBehaviour:
     @responses.activate
     def test_malformed_body(self, name):
         target, url, _empty, _kind = BOARDS[name]
-        responses.get(url, body="<<< ne json ne xml {")
+        responses.add(METHODS.get(name, "GET"), url, body="<<< ne json ne xml {")
         with pytest.raises(common.BadResponse):
             provider(name).fetch(target=target)
 
@@ -152,7 +172,7 @@ class TestCommonBehaviour:
     @responses.activate
     def test_unexpected_json_shape(self, name):
         target, url, _empty, _kind = BOARDS[name]
-        responses.get(url, json="metin" if name.startswith("lever") else ["liste"])
+        responses.add(METHODS.get(name, "GET"), url, json="metin" if name.startswith("lever") else ["liste"])
         with pytest.raises(common.BadResponse):
             provider(name).fetch(target=target)
 
@@ -164,7 +184,7 @@ class TestCommonBehaviour:
             '<?xml version="1.0"?><!DOCTYPE lolz [<!ENTITY lol "lol">'
             '<!ENTITY lol2 "&lol;&lol;&lol;&lol;">]><rss><channel><title>&lol2;</title></channel></rss>'
         )
-        responses.get(url, body=bomb)
+        responses.add(METHODS.get(name, "GET"), url, body=bomb)
         with pytest.raises(common.BadResponse):
             provider(name).fetch(target=target)
 

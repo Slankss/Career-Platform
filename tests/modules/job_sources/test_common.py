@@ -28,6 +28,9 @@ ATS = {
     "teamtailor",
     "personio",
     "recruitee",
+    "workday",
+    "successfactors",
+    "oraclehcm",
 }
 FEEDS = {
     "himalayas",

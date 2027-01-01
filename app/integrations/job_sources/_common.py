@@ -6,6 +6,7 @@ Kaynaklar veritabanına dokunmaz, kimlik bilgisini parametre alır ve yalnız `c
 from __future__ import annotations
 
 import re
+import time
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
@@ -190,6 +191,41 @@ def _value(mapping: Mapping[str, Any] | None, key: str) -> str:
 def company_name(target: Mapping[str, Any] | None, fallback: str = "") -> str:
     """Hedefte verilen şirket adı; yoksa `fallback`."""
     return _value(target, "company_name") or fallback
+
+
+class JobList(list):  # type: ignore[type-arg]
+    """Kaynağın döndürdüğü ilan listesi. `truncated` doğruysa liste üst sınırda kesilmiştir: panonun tam
+    listesi değildir ve listede olmayan ilanlar "kapandı" sayılamaz."""
+
+    truncated: bool = False
+
+
+def job_list(jobs: Any, *, truncated: bool) -> JobList:
+    result = JobList(jobs)
+    result.truncated = truncated
+    return result
+
+
+#: Bir panonun tek taramasına ayrılan toplam süre: yavaş yanıt veren tek site çalışanı saatlerce tutamaz.
+BOARD_BUDGET_SECONDS = 180.0
+#: Çok istekli kaynaklarda tek isteğin (yeniden denemeler dahil) en uzun süresi.
+BOARD_REQUEST_SECONDS = 25.0
+
+
+class Deadline:
+    """Çok istekli bir taramanın toplam süre sınırı."""
+
+    def __init__(self, seconds: float = BOARD_BUDGET_SECONDS):
+        self._end = time.monotonic() + seconds
+
+    @property
+    def passed(self) -> bool:
+        return time.monotonic() >= self._end
+
+    def check(self) -> None:
+        """Liste okunurken süre dolduysa tarama hatayla biter: yarım liste tam liste sayılmaz."""
+        if self.passed:
+            raise SourceError("Kaynak çok yavaş yanıt verdi; tarama yarıda bırakıldı.", code="timeout")
 
 
 # --- İstek ---------------------------------------------------------------------------------------

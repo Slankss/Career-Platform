@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import dataclasses
 import re
+import zlib
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -43,6 +44,10 @@ MAX_BOARDS_PER_USER = 50
 STALE_MIN_DAYS = 3
 STALE_INTERVALS = 6
 MAX_ERROR_CHARS = 500
+#: Listesi kesilen panoda bu kadar gündür görülmeyen ilan kapatılır.
+TRUNCATED_STALE_DAYS = 7
+#: Ayrıntısı kayıtlı ilanın metni bu kadar günde bir yeniden okunur.
+DETAIL_REFRESH_DAYS = 14
 #: `JobPosting.source_job_id` sütununun uzunluğu.
 MAX_JOB_ID_CHARS = 200
 _SLUG_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._\-]{0,99}")
@@ -268,9 +273,35 @@ def fetch_feed(provider: JobProvider, *, force: bool = False) -> FetchResult:
     return result
 
 
-def _board_scoped(jobs: list[NormalizedJob], board: AtsBoard) -> list[NormalizedJob]:
+def _board_prefix(board: AtsBoard, provider: JobProvider | None) -> str:
+    """İlan kimliğinin pano öneki. Adı harfe duyarlı sistemlerde ad olduğu gibi kullanılır."""
+    slug = board.slug if getattr(provider, "slug_case_sensitive", False) else board.slug.lower()
+    return f"{slug}:"
+
+
+def _detailed_job_ids(board: AtsBoard, provider: JobProvider | None, now: datetime) -> list[str]:
+    """Panonun, ayrıntısı (tam açıklaması) kayıtlı açık ilanlarının kaynak kimlikleri (pano öneki olmadan).
+
+    Her ilan `DETAIL_REFRESH_DAYS` günde bir listeden çıkarılır; böylece işverenin sonradan değiştirdiği
+    ilan metni de yenilenir.
+    """
+    prefix = _board_prefix(board, provider)
+    day = now.toordinal()
+    stmt = select(JobPosting.source_job_id).where(
+        JobPosting.board_id == board.id,
+        JobPosting.owner_user_id.is_(None),
+        JobPosting.status == JobStatus.OPEN,
+        JobPosting.is_snippet.is_(False),
+    )
+    ids = [value[len(prefix) :] for value in db.session.scalars(stmt) if value.startswith(prefix)]
+    return [job_id for job_id in ids if (zlib.crc32(job_id.encode()) + day) % DETAIL_REFRESH_DAYS]
+
+
+def _board_scoped(
+    jobs: list[NormalizedJob], board: AtsBoard, provider: JobProvider | None = None
+) -> list[NormalizedJob]:
     """İlan kimliğini panoya bağlar: iki pano aynı kimliği verirse biri diğerinin ilanını ezmesin."""
-    prefix = f"{board.slug.lower()}:"
+    prefix = _board_prefix(board, provider)
     scoped_jobs: list[NormalizedJob] = []
     for job in jobs:
         scoped = f"{prefix}{normalize_ws(job.source_job_id)}"
@@ -294,11 +325,22 @@ def fetch_board(board_id: int, *, force: bool = False) -> FetchResult:
     if not force and not is_due(board.last_polled_at, provider.min_interval_minutes, now):
         return FetchResult(label, board.last_status or STATUS_OK, skipped="wait")
     try:
-        jobs = _board_scoped(
-            _fetch(provider, {"slug": board.slug, "company_name": board.company_name}), board
-        )
+        target = {
+            "slug": board.slug,
+            "company_name": board.company_name,
+            # Ayrıntısı kayıtlı ilanlar yeniden çekilmez; kaynak ayrıntı hakkını yeni ilanlara harcar.
+            "known_ids": _detailed_job_ids(board, provider, now),
+        }
+        fetched = provider.fetch(query=None, credentials=credentials_for(provider), target=target)
+        # Kaynak listeyi üst sınırda kestiyse liste tam değildir: listede olmayan ilan hemen kapatılmaz,
+        # yalnız uzun süredir hiç görülmeyenler kapanır.
+        truncated = bool(getattr(fetched, "truncated", False))
+        jobs = _board_scoped([job for job in fetched if isinstance(job, NormalizedJob)], board, provider)
         stats = ingest.upsert_jobs(jobs, board_id=board_id)
-        closed = ingest.close_missing_from_board(board_id, [job.source_job_id for job in jobs])
+        if truncated:
+            closed = ingest.close_stale_on_board(board_id, now - timedelta(days=TRUNCATED_STALE_DAYS))
+        else:
+            closed = ingest.close_missing_from_board(board_id, [job.source_job_id for job in jobs])
         result = FetchResult(
             label,
             STATUS_ERROR if stats.errors else STATUS_OK,
@@ -537,9 +579,16 @@ def add_board(
         raise DomainError(
             "Pano adı geçersiz. Kariyer sayfasının adresini yapıştırmayı deneyin.", code="board_slug"
         )
-    existing = db.session.scalars(
-        select(AtsBoard).where(AtsBoard.ats_type == kind, func.lower(AtsBoard.slug) == clean.lower())
-    ).first()
+    canonical = getattr(provider, "canonical_slug", None)
+    if callable(canonical):
+        clean = canonical(clean)
+    # Adı harfe duyarlı sistemlerde (Workday, Oracle) yanlış harfle eklenmiş bir pano doğrusunu engellemesin.
+    same_slug = (
+        AtsBoard.slug == clean
+        if getattr(provider, "slug_case_sensitive", False)
+        else func.lower(AtsBoard.slug) == clean.lower()
+    )
+    existing = db.session.scalars(select(AtsBoard).where(AtsBoard.ats_type == kind, same_slug)).first()
     if existing is not None:
         return existing, False
     _check_board_limit(user_id)

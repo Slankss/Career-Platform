@@ -1,0 +1,38 @@
+{
+  "total": 6,
+  "jobPostings": [
+    {
+      "title": "Finans Kontrol Uzmanı",
+      "externalPath": "/job/Besiktas-Istanbul-Turkey/Finans-Kontrol-Uzmani_R-294167",
+      "locationsText": "Besiktas, Istanbul Turkey",
+      "postedOn": "Posted Yesterday",
+      "bulletFields": ["R-294167"]
+    },
+    {
+      "title": "Bölge Satış Müdürü",
+      "externalPath": "/job/Ankara/Bolge-Satis-Muduru_R-295681-1",
+      "locationsText": "2 Locations",
+      "postedOn": "Posted 9 Days Ago",
+      "timeType": "Full time",
+      "bulletFields": ["R-295681"]
+    },
+    {
+      "title": "Depo Sorumlusu",
+      "externalPath": "/job/Izmir/Depo-Sorumlusu_R-290011",
+      "locationsText": "Izmir",
+      "postedOn": "Posted 30+ Days Ago",
+      "bulletFields": ["R-290011"]
+    },
+    {"title": "Yolu olmayan ilan", "locationsText": "Istanbul", "postedOn": "Posted Today"},
+    {"title": "Yolu bozuk ilan", "externalPath": "/job/../../admin?x=1", "locationsText": "Istanbul"},
+    {"externalPath": "/job/Istanbul/Unvansiz-ilan_R-290099", "locationsText": "Istanbul"}
+  ],
+  "facets": [
+    {
+      "facetParameter": "timeType",
+      "descriptor": "Time Type",
+      "values": [{"descriptor": "Full time", "id": "6580990a12634e01b59be43712d78b21", "count": 3}]
+    }
+  ],
+  "userAuthenticated": false
+}

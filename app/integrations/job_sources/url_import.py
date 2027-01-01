@@ -145,6 +145,25 @@ def find_job_posting(html: str) -> dict[str, Any] | None:
     return None
 
 
+def iter_scripts(html: str, *, max_chars: int = _MAX_LD_CHARS) -> Iterator[tuple[str, str]]:
+    """Sayfadaki `<script>` etiketleri: (açılış etiketinin öznitelik metni, içerik).
+
+    Belge bir kez, baştan sona taranır (süre belge boyuyla doğrusal); en çok `MAX_SCRIPTS` etikete
+    bakılır ve içeriği `max_chars` değerini aşan betik atlanır. İçerik çalıştırılmaz, çözümlenmez.
+    """
+    position = 0
+    for _ in range(MAX_SCRIPTS):
+        opening = _SCRIPT_OPEN_RE.search(html, position)
+        if opening is None:
+            return
+        closing = _SCRIPT_CLOSE_RE.search(html, opening.end())
+        if closing is None:
+            return
+        if closing.start() - opening.end() <= max_chars:
+            yield opening.group(1), html[opening.end() : closing.start()]
+        position = closing.end()
+
+
 def _ld_json_blocks(html: str) -> Iterator[str]:
     """`<script type="application/ld+json">` bloklarının içeriği; belge bir kez, baştan sona taranır."""
     position = 0

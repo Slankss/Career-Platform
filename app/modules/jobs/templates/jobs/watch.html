@@ -27,14 +27,21 @@
     {"label": "Aralık", "value": interval_label(watch.interval_minutes)},
     {"label": "Son denetim", "value": (watch.last_checked_at|dt) if watch.last_checked_at else "Henüz yok"},
     {"label": "Sıradaki denetim", "value": (watch.next_check_at|dt) if watch.enabled and watch.next_check_at else "—"},
-    {"label": "Sayfadaki bağlantı", "value": watch.item_count|number},
+    {"label": "Sayfadaki ilan ve bağlantı" if watch.page_kind == "embedded" else "Sayfadaki bağlantı", "value": watch.item_count|number},
+    {"label": "Okuma biçimi", "value": {"links": "Sayfadaki bağlantılar", "embedded": "Sayfaya gömülü ilan verisi", "json": "JSON verisi", "text": "Yalnız sayfa metni"}.get(watch.page_kind, "—")},
   ], inline=True) }}
 
-{% if watch.notice %}
+{% if watch.notice and "Şirket panoları" in watch.notice %}
+  {% call ui.alert(watch.notice, tone="info", title="Bu sayfa bir başvuru sistemi kullanıyor") %}
+    <p><a href="{{ url_for('jobs.boards') }}">Şirket panolarını aç</a></p>
+  {% endcall %}
+{% elif watch.notice %}
   {{ ui.alert(watch.notice, tone="info", title="Bu sayfa hakkında") }}
 {% endif %}
 {% if watch.last_error %}
   {{ ui.alert(watch.last_error, tone="warning", title="Son denetimde sorun oldu") }}
+{% elif watch.last_status == "ok" and watch.page_kind == "embedded" %}
+  {{ ui.alert("Bu sayfa ilanlarını tarayıcıda çiziyor; ilanlar sayfaya gömülü veriden okunuyor. Adresi olmayan ilanlar yalnız adıyla listelenir.", tone="info") }}
 {% elif watch.last_status == "ok" and watch.page_kind == "text" %}
   {{ ui.alert("Bu sayfada ilan bağlantısı bulunamadı. Yalnız sayfanın metni değiştiğinde haber verilir; hangi ilanın eklendiği söylenemez.", tone="info") }}
 {% endif %}

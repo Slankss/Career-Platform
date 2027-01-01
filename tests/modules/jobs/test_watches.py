@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import timedelta
 
 import pytest
@@ -37,6 +38,29 @@ SECOND = listing(
     ("/pozisyon/4", "Yazılım Geliştirici"),
 )
 SHELL = '<html><body><app-root></app-root><script src="main.js"></script></body></html>'
+NAV = '<nav><a href="/">Ana sayfa</a><a href="/hakkimizda">Hakkımızda</a></nav>'
+GREENHOUSE_EMBED = '<script src="https://boards.greenhouse.io/embed/job_board/js?for=ornekbanka"></script>'
+
+
+def app_shell(*jobs: tuple[str, str], extra: str = "", links: str = "") -> str:
+    """İlanlarını tarayıcıda çizen sayfa: görünürde yalnız menü, ilanlar `__NEXT_DATA__` içinde."""
+    rows = [
+        {"id": n, "title": title, "url": href, "location": "İstanbul"} for n, (href, title) in enumerate(jobs)
+    ]
+    data = json.dumps({"props": {"pageProps": {"jobs": rows}}}, ensure_ascii=False)
+    return (
+        f'<html><body>{NAV}{links}<div id="__next"></div>'
+        f'<script id="__NEXT_DATA__" type="application/json">{data}</script>{extra}</body></html>'
+    )
+
+
+EMBEDDED_FIRST = app_shell(("/p/1", "Kredi Analisti"), ("/p/2", "Şube Yetkilisi"), ("/p/3", "Hazine Uzmanı"))
+EMBEDDED_SECOND = app_shell(
+    ("/p/1", "Kredi Analisti"),
+    ("/p/2", "Şube Yetkilisi"),
+    ("/p/3", "Hazine Uzmanı"),
+    ("/p/4", "Siber Güvenlik Uzmanı"),
+)
 
 
 def serve(body: str, *, status: int = 200, content_type: str = "text/html; charset=utf-8") -> None:
@@ -282,6 +306,158 @@ class TestCheck:
         subject, _body = watches.build_email(watch, [])
         assert "\n" not in subject
         assert "\r" not in subject
+
+
+class TestEmbeddedData:
+    """İlanlarını tarayıcıda çizen sayfalar: HTML'e gömülü veri ve pano önerisi."""
+
+    @responses.activate
+    def test_js_shell_with_embedded_postings_is_watched(self, app, user, fake_mail):
+        factories.make_mail_account(user)
+        watch = make_watch(user)
+        serve(EMBEDDED_FIRST)
+        first = watches.check_watch(user.id, watch.id)
+
+        assert first.ok
+        assert first.baseline
+        assert "gömülü veriden okundu (3 ilan" in first.message
+        assert watch.page_kind == "embedded"
+        assert watch.item_count == 5  # 3 ilan + 2 menü bağlantısı
+        assert notification_count(user) == 0
+
+        serve(EMBEDDED_SECOND)
+        second = watches.check_watch(user.id, watch.id)
+        assert [item.title for item in second.new_items] == ["Siber Güvenlik Uzmanı"]
+        assert second.new_items[0].url == "https://kariyer.ornekbanka.example/p/4"
+        assert len(fake_mail.sent) == 1
+        assert len(responses.calls) == 2  # robots.txt + sayfa: başka hiçbir adres çekilmez
+
+    @responses.activate
+    def test_postings_appearing_in_embedded_data_are_reported(self, app, user, fake_mail):
+        # Bağlantılarla izlenen sayfada ilanlar gömülü veride belirirse gerçek yeni ilan olabilir: yutulmaz.
+        factories.make_mail_account(user)
+        watch = make_watch(user)
+        serve(f"<html><body>{NAV}</body></html>")
+        assert watches.check_watch(user.id, watch.id).baseline
+        assert watch.page_kind == "links"
+
+        serve(EMBEDDED_FIRST)
+        result = watches.check_watch(user.id, watch.id)
+        assert result.ok
+        assert len(result.new_items) == 3
+        assert watch.page_kind == "embedded"
+        assert notification_count(user) == 1
+
+        serve(EMBEDDED_SECOND)
+        assert [item.title for item in watches.check_watch(user.id, watch.id).new_items] == [
+            "Siber Güvenlik Uzmanı"
+        ]
+        assert notification_count(user) == 2
+
+    @responses.activate
+    def test_many_embedded_postings_appearing_at_once_are_summarised_not_listed(self, app, user, fake_mail):
+        factories.make_mail_account(user)
+        watch = make_watch(user)
+        serve(f"<html><body>{NAV}</body></html>")
+        watches.check_watch(user.id, watch.id)
+        serve(app_shell(*[(f"/p/{n}", f"Uzman {n}") for n in range(40)]))
+        result = watches.check_watch(user.id, watch.id)
+        assert result.new_items == []
+        assert result.changed is True
+        assert "Tek tek listelenmedi" in result.message
+
+    @responses.activate
+    def test_link_already_known_is_not_reported_again_when_it_also_appears_in_the_data(self, app, user):
+        links = '<ul><li><a href="/p/1">Kredi Analisti - İstanbul</a></li></ul>'
+        watch = make_watch(user)
+        serve(app_shell(("/p/1", "Kredi Analisti"), ("/p/2", "Şube"), ("/p/3", "Hazine"), links=links))
+        watches.check_watch(user.id, watch.id)
+        rows = db.session.query(PageWatchItem).filter_by(watch_id=watch.id).all()
+        assert sorted(item.url.rsplit("/", 1)[-1] for item in rows) == ["", "1", "2", "3", "hakkimizda"]
+
+    @responses.activate
+    def test_unreadable_page_mentions_the_board_it_embeds(self, app, user):
+        watch = make_watch(user)
+        serve(f"<html><body><div id='grnhse_app'></div>{GREENHOUSE_EMBED}</body></html>")
+        result = watches.check_watch(user.id, watch.id)
+
+        assert result.ok is False
+        assert watch.last_status == "unreadable"
+        assert watch.baseline_at is None
+        assert "JavaScript" in result.message
+        assert "takip edilemez" in result.message
+        assert "Greenhouse" in result.message
+        assert "pano: ornekbanka" in result.message
+        assert "Şirket panoları" in result.message
+        assert watch.last_error == watches.UNREADABLE_MESSAGE
+        assert watch.notice.startswith(watches.BOARD_HINT_PREFIX)
+        assert len(responses.calls) == 2  # pano çekilmez
+
+    @responses.activate
+    def test_readable_page_keeps_the_board_hint_as_a_note_and_drops_it_when_gone(self, app, user):
+        watch = make_watch(user)
+        serve(
+            app_shell(
+                ("/p/1", "Kredi Analisti"), ("/p/2", "Şube"), ("/p/3", "Hazine"), extra=GREENHOUSE_EMBED
+            )
+        )
+        result = watches.check_watch(user.id, watch.id)
+        assert result.ok
+        assert "Greenhouse" in result.message  # ekleme sonucunda hemen söylenir
+        assert "Greenhouse" in watch.notice
+        assert len(watch.notice) <= 300
+        assert watch.last_error is None
+
+        again = watches.check_watch(user.id, watch.id)
+        assert again.message == "Yeni ilan yok."
+        assert "Greenhouse" in watch.notice
+
+        serve(EMBEDDED_FIRST)
+        watches.check_watch(user.id, watch.id)
+        assert watch.notice is None
+
+    @responses.activate
+    def test_hint_says_when_the_board_is_already_listed(self, app, user):
+        factories.make_ats_board(ats_type="greenhouse", slug="OrnekBanka")
+        watch = make_watch(user)
+        serve(FIRST.replace("</body>", GREENHOUSE_EMBED + "</body>"))
+        watches.check_watch(user.id, watch.id)
+        assert "zaten var" in watch.notice
+        assert watch.page_kind == "links"
+
+    @responses.activate
+    def test_recognised_but_unsupported_system_is_named_without_the_boards_page(self, app, user, monkeypatch):
+        monkeypatch.setattr(
+            page_watch.detect,
+            "detect_in_text",
+            lambda text: page_watch.detect.AtsMatch("bilinmeyen_ats", "ornek"),
+        )
+        watch = make_watch(user)
+        serve(FIRST)
+        watches.check_watch(user.id, watch.id)
+        assert "Bilinmeyen Ats" in watch.notice
+        assert "eklenemiyor" in watch.notice
+        assert "Şirket panoları" not in watch.notice
+
+    @responses.activate
+    def test_hint_never_replaces_the_pages_own_notice(self, app, user):
+        watch = make_watch(user)
+        serve(FIRST.replace("</body>", GREENHOUSE_EMBED + "</body>"))
+        watches.check_watch(user.id, watch.id)
+        watch.notice = watches.UNSTABLE_NOTICE
+        db.session.commit()
+        watches.check_watch(user.id, watch.id)
+        assert watch.notice == watches.UNSTABLE_NOTICE
+
+    @responses.activate
+    def test_hostile_embedded_data_is_recorded_as_a_normal_check(self, app, user):
+        watch = make_watch(user)
+        hostile = '<script type="application/json">' + "[" * 100_000 + "</script>"
+        serve(FIRST.replace("</body>", hostile + "</body>"))
+        result = watches.check_watch(user.id, watch.id)
+        assert result.ok
+        assert watch.page_kind == "links"
+        assert watch.item_count == 4
 
 
 class TestHostilePages:
@@ -729,6 +905,35 @@ class TestRoutes:
             follow_redirects=True,
         )
         assert "takip edilemez" in response.text
+
+    @responses.activate
+    def test_add_tells_which_board_an_unreadable_page_uses(self, client, user, login):
+        login(client, user)
+        serve(f"<html><body><div id='grnhse_app'></div>{GREENHOUSE_EMBED}</body></html>")
+        response = client.post(
+            "/jobs/watches",
+            data={"name": "Gömülü pano", "url": PAGE, "interval_minutes": "60"},
+            follow_redirects=True,
+        )
+        assert "takip edilemez" in response.text
+        assert "Greenhouse üzerinden yayımlıyor gibi görünüyor (pano: ornekbanka)" in response.text
+        assert 'href="/jobs/boards"' in response.text
+        listing_page = client.get("/jobs/watches").text
+        assert "Okunamıyor" in listing_page
+        assert "Şirket panolarını aç" in listing_page
+
+    @responses.activate
+    def test_add_and_pages_show_that_embedded_data_is_read(self, client, user, login):
+        login(client, user)
+        serve(EMBEDDED_FIRST)
+        response = client.post(
+            "/jobs/watches",
+            data={"name": "Tek sayfa uygulaması", "url": PAGE, "interval_minutes": "60"},
+            follow_redirects=True,
+        )
+        assert "gömülü veriden okundu (3 ilan" in response.text
+        assert "Sayfaya gömülü ilan verisi" in response.text
+        assert "İlanlar sayfaya gömülü veriden okunuyor." in client.get("/jobs/watches").text
 
     def test_add_rejects_blocked_sites(self, client, user, login):
         login(client, user)

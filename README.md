@@ -434,9 +434,19 @@ kapatmak ve anahtar girmek yöneticinin işidir.
 **Anahtar gerektirmeyenler (varsayılan açık)**
 
 - Şirket panoları: Greenhouse, Lever (ABD ve AB), Ashby, Workable, SmartRecruiters, Teamtailor, Personio,
-  Recruitee. Bunlar şirket başına bir pano ister; panolar **İlanlar > Şirket panoları** sayfasından eklenir
+  Recruitee, SAP SuccessFactors, Workday ve Oracle Recruiting. Bunlar şirket başına bir pano ister; panolar **İlanlar > Şirket panoları** sayfasından eklenir
   (kariyer sayfası adresinden başvuru sistemi bulunabilir). Recruitee için anahtar zorunlu değildir, yönetici
   isterse girebilir; kaynağın koddaki açıklamasına göre 10 Şubat 2027'den sonra anahtar isteyecektir.
+- **Türkiye'deki büyük kurumlar** çoğunlukla SAP SuccessFactors kullanır (holdingler, ilaç, perakende,
+  sağlık grupları). Pano eklerken kurumun kariyer sitesinin adresini (örnek: `https://kariyer.kurum.com.tr`)
+  yapıştırmanız yeterlidir; sistem sayfadan tanınır. Workday ve Oracle daha çok çok uluslu şirketlerin
+  Türkiye ofislerinde görülür; adresi yapıştırınca pano adı kendiliğinden çıkarılır.
+  - Bu üç sistem günde en çok iki kez okunur ve her okumada sınırlı sayıda ilanın tam metni alınır; kalabalık
+    panolarda açıklamalar birkaç okumada tamamlanır.
+  - Bazı Workday kullanan işverenler otomatik okumayı bot korumasıyla engeller. Uygulama bu korumayı aşmaya
+    çalışmaz; panoda "bu işveren otomatik okumayı engelliyor" iletisi görünür. Böyle kurumları sayfa takibi
+    ya da e-posta uyarısıyla izleyin.
+  - SuccessFactors sitelerinde kurumun robots.txt dosyasına uyulur.
 - Toplu beslemeler: Arbeitnow, Himalayas, Jobicy, Remote OK, Remotive, Working Nomads. Himalayas anahtarsız
   çalışır; isteğe bağlı anahtar girilirse istek sınırı yükselir.
 - Hacker News "Who is hiring?": yalnız teknoloji şirketlerinin ilanlarını içerir ve bu yüzden "teknoloji"
@@ -473,8 +483,10 @@ kurumun açık pozisyonlar sayfasının adresini ve denetim aralığını (30 da
   gider. Posta hesabınız yoksa bildirim yalnız uygulama içinde görünür.
 - İsteğe bağlı sözcük süzgeci (örnek: `güvenlik, yazılım`) yalnız başlığında bu sözcüklerden biri geçen
   ilanların bildirilmesini sağlar.
-- Yalnız ilanları sayfanın içinde bağlantı olarak veren sayfalar okunabilir. İlanları tarayıcıda JavaScript ile
-  yükleyen sayfalar okunamaz; ekleme sırasında bu söylenir. robots.txt'e uyulur; LinkedIn, Indeed ve
+- İlanları sayfanın içinde bağlantı olarak veren sayfalar ve ilan verisini sayfaya gömen sayfalar (JSON-LD,
+  Next.js / Nuxt durum verisi) okunabilir; gömülü veri tarayıcı çalıştırılmadan okunur. İlanları yalnız sonradan
+  ayrı bir istekle yükleyen sayfalar okunamaz; ekleme sırasında bu söylenir. Sayfa bilinen bir başvuru sistemi
+  kullanıyorsa uygulama bunu söyler ve **Şirket panoları**na eklemenizi önerir. robots.txt'e uyulur; LinkedIn, Indeed ve
   kariyer.net gibi siteler takip edilemez.
 - Denetimleri `worker` süreci yapar; çalışmıyorsa takipler denetlenmez.
 
@@ -484,9 +496,13 @@ Bu siteler taranmaz (scraping yapılmaz) ve uygulama bu sitelere otomatik istek 
 
 - **E-posta uyarıları:** Bu sitelerde iş uyarısı e-postası kurun. **İlanlar > E-posta uyarıları** sayfasından
   özelliği açıp bir posta hesabı seçtiğinizde uygulama posta kutunuzdaki uyarı iletilerini okur ve içlerindeki
-  ilanları (unvan, şirket, konum, bağlantı) size özel ilan olarak kaydeder. Posta kutusu yalnız okunur; ileti
-  silinmez ya da işaretlenmez, iletideki bağlantılar sunucudan açılmaz. Özellik siz açana kadar kapalıdır ve
-  bu ilanlar ortak kataloğa yazılmaz.
+  ilanları size özel ilan olarak kaydeder. İletiden alınanlar: unvan, şirket, konum, bağlantı ve iletide
+  yazıyorsa maaş, çalışma biçimi (uzaktan / hibrit), çalışma türü ve "kolay başvuru" işareti. Tanınan siteler:
+  LinkedIn, Indeed, kariyer.net, Glassdoor, Yenibiris, Eleman.net, Youthall, Toptalent, Secretcv, İşin Olsun.
+  Posta kutusu yalnız okunur; ileti silinmez ya da işaretlenmez, iletideki bağlantılar sunucudan açılmaz.
+  Özellik siz açana kadar kapalıdır ve bu ilanlar ortak kataloğa yazılmaz.
+  - **İlanın tam metni e-postada yoktur** (görev tanımı, aranan nitelikler); uygulama bağlantıyı açmadığı için
+    bunlar alınamaz. Tam metni isterseniz ilanı tarayıcınızda açıp metnini ilana yapıştırın.
 - **Yapıştırma:** İlan metnini kopyalayıp **İlanlar > Eklediklerim** altındaki ilan ekleme sayfasına
   yapıştırın.
 
@@ -837,6 +853,15 @@ Flask-Migrate (Alembic), Flask-Login, Flask-WTF, Huey, Jinja2 ile sunucu tarafl�
 
 ## Doğrulanmamış noktalar
 
+- **SAP SuccessFactors, Workday ve Oracle bağlayıcıları** gerçek sitelerden alınmış örnek yanıtlarla yazıldı
+  ve sahte yanıtlarla sınandı; uygulamanın kendisi bu sitelere karşı çalıştırılmadı. SuccessFactors tek bir
+  kurumun sayfa düzenine göre doğrulandı; farklı şablon kullanan kurumlarda okunamayabilir.
+- **Yeni e-posta uyarısı türleri** (Glassdoor, Yenibiris, Eleman.net, Youthall, Toptalent, Secretcv, İşin Olsun)
+  elle yazılmış örnek iletilerle sınandı; bu sitelerin gerçek uyarı iletileri görülmedi. Gönderen adresleri ve
+  kart düzenleri farklıysa ilanlar eksik çıkar ya da hiç çıkmaz.
+- **Bilinen sınırlar (yeni pano türleri):** bir panodan okumada en çok 500 ilan alınır; daha kalabalık panolarda
+  liste kesilmiş sayılır ve ilan ancak 7 gün görülmezse kapatılır. Ayrıntı sayfası sürekli hata veren ilanlar
+  her okumada yeniden denenir ve o okumanın ayrıntı hakkından yer.
 - **"Sunucudaki Claude" yalnız macOS'ta, elle tek bir çağrıyla denendi.** İmaja kurulum adımı
   (`INSTALL_CLAUDE_CLI=1`), kapsayıcı içinde giriş ve aboneliğin kapsayıcıda çalışması denenmedi; testlerde
   araç hiç çalıştırılmaz, sahtesi kullanılır. Açtıktan sonra **Ayarlar > Yapay zekâ > Bağlantıyı sına** ile

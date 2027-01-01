@@ -62,7 +62,7 @@
 {% call ui.modal("board-add", "Pano ekle") %}
 <form method="post" action="{{ url_for('jobs.board_add') }}" novalidate>
   {{ form.hidden_tag() }}
-  {{ ui.field(form.target, mono=True, help="Kariyer sayfasının adresi (örnek: https://boards.greenhouse.io/kurum) ya da panonun kısa adı.") }}
+  {{ ui.field(form.target, mono=True, help="Kariyer sayfasının adresi (örnek: https://boards.greenhouse.io/kurum ya da https://kariyer.kurum.com.tr) ya da panonun kısa adı. SAP SuccessFactors, Workday ve Oracle için adresi yapıştırın; pano adı kendiliğinden çıkarılır.") }}
   {{ ui.field(form.ats_type, help="Yalnız kısa ad yazdıysanız sistemi seçin. Adres verdiyseniz kendiliğinden bulunur.") }}
   {{ ui.field(form.company_name) }}
   <p class="field-help">Pano herkese açık kariyer sayfasından okunur ve ilanları tüm kullanıcılar görür. Eklediğiniz panoyu yalnız siz ya da yönetici kaldırabilir.</p>

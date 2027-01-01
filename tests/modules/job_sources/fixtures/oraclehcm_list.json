@@ -1,0 +1,90 @@
+{
+  "items": [
+    {
+      "SearchId": 1,
+      "Keyword": null,
+      "Offset": 0,
+      "Limit": 25,
+      "SortBy": "POSTING_DATES_DESC",
+      "TotalJobsCount": 6,
+      "SiteNumber": "CX_1",
+      "requisitionList": [
+        {
+          "Id": "227121",
+          "Title": "Etkinlik Satış Yöneticisi",
+          "PostedDate": "2026-12-22",
+          "PostingEndDate": "2027-01-31",
+          "Language": "US",
+          "PrimaryLocationCountry": "TR",
+          "GeographyId": 100027692495212,
+          "HotJobFlag": false,
+          "WorkplaceTypeCode": "ORA_ON_SITE",
+          "JobFamily": null,
+          "JobFunction": null,
+          "ContractType": null,
+          "ManagerLevel": null,
+          "JobSchedule": null,
+          "LegalEmployer": null,
+          "Department": null,
+          "ShortDescriptionStr": "",
+          "PrimaryLocation": "Istanbul, Türkiye",
+          "Distance": 1798416000000.0,
+          "TrendingFlag": true,
+          "Relevancy": 7,
+          "WorkplaceType": "On-site",
+          "ExternalQualificationsStr": null,
+          "ExternalResponsibilitiesStr": null,
+          "secondaryLocations": [
+            {
+              "RequisitionLocationId": 300006212330756,
+              "GeographyId": 100027692497012,
+              "Name": "Sisli, Istanbul, Türkiye",
+              "CountryCode": "TR",
+              "Latitude": "41.06186",
+              "Longitude": "28.98875"
+            }
+          ]
+        },
+        {
+          "Id": "3324",
+          "Title": "Üretim Planlama Uzmanı",
+          "PostedDate": "2026-12-28",
+          "PostingEndDate": null,
+          "PrimaryLocationCountry": "TR",
+          "WorkplaceTypeCode": "ORA_HYBRID",
+          "JobSchedule": "Full time",
+          "Department": "Planlama",
+          "ShortDescriptionStr": "Haftalık üretim planının hazırlanması.",
+          "PrimaryLocation": "Tekirdag, Türkiye",
+          "WorkplaceType": "Hybrid",
+          "secondaryLocations": []
+        },
+        {
+          "Id": "MLB5JR003108",
+          "Title": "Kalite Güvence Teknisyeni",
+          "PostedDate": "2026-12-18",
+          "PrimaryLocationCountry": "TR",
+          "WorkplaceTypeCode": null,
+          "PrimaryLocation": "Gebze, Kocaeli, Türkiye",
+          "secondaryLocations": []
+        },
+        {"Title": "Kimliksiz ilan", "PostedDate": "2026-12-18", "PrimaryLocation": "Izmir, Türkiye"},
+        {"Id": "12/../34", "Title": "Kimliği bozuk ilan", "PrimaryLocation": "Izmir, Türkiye"},
+        {"Id": "3399", "PostedDate": "2026-12-18", "PrimaryLocation": "Izmir, Türkiye"}
+      ],
+      "locationsFacet": [{"Id": 300000000445009, "Name": "Türkiye", "TotalCount": 6}]
+    }
+  ],
+  "count": 1,
+  "hasMore": false,
+  "limit": 200,
+  "offset": 0,
+  "links": [
+    {
+      "rel": "self",
+      "href": "https://ehxx.fa.em2.oraclecloud.com:443/hcmRestApi/resources/11.13.18.05/recruitingCEJobRequisitions",
+      "name": "recruitingCEJobRequisitions",
+      "kind": "collection"
+    }
+  ]
+}

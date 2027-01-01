@@ -10,6 +10,11 @@ Akış:
 
 Bağlantısı olmayan sayfada yalnız "sayfa değişti" denebilir. Sayfa okuma kuralları (robots.txt, yasaklı
 siteler) `integrations.job_sources.page_watch` içindedir.
+
+İlanlarını tarayıcıda çizen sayfalarda ilanlar HTML'e gömülü veriden okunur (`page_kind == "embedded"`).
+Sayfa bilinen bir başvuru sisteminin panosunu kullanıyorsa pano buradan çekilmez; kullanıcıya "Şirket
+panoları" önerilir. Öneri için ayrı bir sütun yoktur: `PageWatch.notice` alanına yazılır ve
+`BOARD_HINT_PREFIX` ile başlamasından tanınır (sayfanın kendi notu varsa o önceliklidir).
 """
 
 from __future__ import annotations
@@ -31,10 +36,10 @@ from app.core.tenancy import get_owned_or_404, owned
 from app.core.text import fold, normalize_ws
 from app.core.timeutil import utcnow
 from app.extensions import db
-from app.integrations import mail
-from app.integrations.job_sources import page_watch
+from app.integrations import job_sources, mail
+from app.integrations.job_sources import detect, page_watch
 from app.models import MailAccount, User
-from app.models.job import PageWatch, PageWatchItem
+from app.models.job import AtsBoard, PageWatch, PageWatchItem
 
 logger = logging.getLogger(__name__)
 
@@ -78,6 +83,15 @@ FORGET_AFTER_DAYS = 60
 #: Tek bildirimde ve e-postada listelenecek en çok ilan.
 MAX_LISTED = 25
 NOTIFY_AS = "jobs.page_watch"
+UNREADABLE_MESSAGE = (
+    "Sayfada okunabilir içerik bulunamadı. Sayfa ilanları tarayıcıda (JavaScript ile) "
+    "yüklüyor olabilir; böyle sayfalar takip edilemez."
+)
+#: Pano önerisi notları bu sözle başlar; `PageWatch.notice` içindeki öneri bununla ayırt edilir.
+BOARD_HINT_PREFIX = "Bu sayfa ilanlarını "
+#: Şablonların pano sayfasına bağlantı eklemek için aradığı söz (öneri metinlerinde geçer).
+BOARDS_PAGE_NAME = "Şirket panoları"
+_HINT_SLUG_CHARS = 40
 
 url_path = core_notify.site_path
 
@@ -244,6 +258,34 @@ def new_counts(user_id: int, watch_ids: list[int]) -> dict[int, int]:
     return {int(watch_id): int(count) for watch_id, count in rows}
 
 
+def board_hint_text(hint: tuple[str, str] | None) -> str:
+    """Sayfanın kullandığı başvuru sistemi için kullanıcıya gösterilecek öneri; pano yoksa boş metin.
+
+    Pano burada çekilmez ve eklenmez: yalnız ne yapılabileceği söylenir.
+    """
+    if not hint:
+        return ""
+    ats_type, slug = hint
+    provider = job_sources.get(ats_type)
+    label = normalize_ws(str(getattr(provider, "label", "") or "")) or ats_type.replace("_", " ").title()
+    intro = f"{BOARD_HINT_PREFIX}{label} üzerinden yayımlıyor gibi görünüyor"
+    if provider is None or not detect.AtsMatch(ats_type, slug).supported:
+        return f"{intro}. Bu sistem henüz pano olarak eklenemiyor; burada yalnız sayfada görünenler izlenir."
+    short = slug if len(slug) <= _HINT_SLUG_CHARS else slug[:_HINT_SLUG_CHARS] + "…"
+    exists = db.session.scalar(
+        select(AtsBoard.id).where(AtsBoard.ats_type == ats_type, func.lower(AtsBoard.slug) == slug.lower())
+    )
+    if exists is not None:
+        return (
+            f"{intro} (pano: {short}). Bu pano “{BOARDS_PAGE_NAME}” listesinde zaten var; ilanlarının "
+            "tamamı oradan ilan kataloğuna geliyor."
+        )
+    return (
+        f"{intro} (pano: {short}). İlanların tamamını ayrıntılarıyla almak için bu sayfanın adresini "
+        f"“{BOARDS_PAGE_NAME}” sayfasına ekleyin."
+    )
+
+
 def email_account(user_id: int) -> MailAccount | None:
     """Bildirim e-postasının gönderileceği hesap: parolası kayıtlı ilk posta hesabı."""
     accounts = db.session.scalars(owned(MailAccount, user_id).order_by(MailAccount.id))
@@ -265,6 +307,14 @@ def _fail(watch: PageWatch, now: datetime, status: str, message: str) -> CheckRe
     watch.last_error = message[:300]
     db.session.commit()
     return CheckResult(watch_id=watch.id, ok=False, message=message)
+
+
+def _set_board_hint(watch: PageWatch, hint: str) -> str | None:
+    """Pano önerisini `notice` alanına işler; sayfanın kendi notu varsa ona dokunmaz ve onu döndürür."""
+    page_notice = None if (watch.notice or "").startswith(BOARD_HINT_PREFIX) else watch.notice
+    if page_notice is None:
+        watch.notice = hint[:300] or None
+    return page_notice
 
 
 def check_watch(
@@ -306,13 +356,15 @@ def _check(
     except DomainError as exc:
         _log(log, exc.message, "warn")
         return _fail(watch, now, "error", exc.message)
+    hint = board_hint_text(snapshot.board_hint)
     if not snapshot.readable:
-        message = (
-            "Sayfada okunabilir içerik bulunamadı. Sayfa ilanları tarayıcıda (JavaScript ile) "
-            "yüklüyor olabilir; böyle sayfalar takip edilemez."
-        )
-        _log(log, message, "warn")
-        return _fail(watch, now, "unreadable", message)
+        # Öneri `notice` alanına yazılır (`last_error` 300 karakterdir, ikisi birlikte sığmaz); denetimin
+        # sonucunda (ekleme ekranındaki ileti, iş günlüğü) ikisi birlikte söylenir.
+        _set_board_hint(watch, hint)
+        _log(log, f"{UNREADABLE_MESSAGE} {hint}".strip(), "warn")
+        result = _fail(watch, now, "unreadable", UNREADABLE_MESSAGE)
+        result.message = f"{UNREADABLE_MESSAGE} {hint}".strip()
+        return result
 
     first = watch.baseline_at is None
     known = {
@@ -352,7 +404,8 @@ def _check(
     burst = not first and len(unseen) > max(FLOOD_MIN_NEW, len(snapshot.items) // 2)
     if rebased or (burst and keywords and len(matching) <= FLOOD_MIN_NEW):
         burst = False
-    listed = set() if first or unstable or rebased or burst else {found.key for found in matching}
+    quiet_rebase = rebased
+    listed = set() if first or unstable or quiet_rebase or burst else {found.key for found in matching}
     fresh: list[PageWatchItem] = []
     for found in unseen:
         item = PageWatchItem(
@@ -418,6 +471,9 @@ def _check(
         db.session.execute(
             delete(PageWatchItem).where(PageWatchItem.watch_id == watch.id, PageWatchItem.last_seen_at < now)
         )
+    # Kullanıcıya gösterilen kalıcı not: sayfanın kendi notu (kararsız bağlantılar vb.) önceliklidir;
+    # o yoksa pano önerisi yazılır, öneri geçersizleşince silinir.
+    page_notice = _set_board_hint(watch, hint)
     watch.page_kind = snapshot.kind
     watch.item_count = len(snapshot.items)
     if not (quiet and text_changed):
@@ -436,7 +492,13 @@ def _check(
         _notify(watch, fresh, summary)
     db.session.commit()
 
-    if first:
+    if first and snapshot.kind == "embedded":
+        result.message = (
+            f"Sayfa kaydedildi: ilanlar sayfaya gömülü veriden okundu ({snapshot.embedded_count} ilan, "
+            f"toplam {len(snapshot.items)} öğe bilinen sayıldı). Bundan sonra çıkan yeni ilanlar "
+            "bildirilecek."
+        )
+    elif first:
         result.message = (
             f"Sayfa kaydedildi: {len(snapshot.items)} bağlantı bilinen sayıldı. Bundan sonra çıkan yeni "
             "ilanlar bildirilecek."
@@ -447,10 +509,13 @@ def _check(
         result.message = f"{len(fresh)} yeni ilan bulundu."
     elif changed:
         result.message = str(summary)
-    elif unseen and watch.notice:
-        result.message = watch.notice
+    elif unseen and page_notice:
+        result.message = page_notice
     else:
         result.message = "Yeni ilan yok."
+    if first and hint:
+        # Ekleme sonucunda (ilk denetim) öneri hemen söylenir; sonraki denetimlerde takip sayfasında durur.
+        result.message = f"{result.message} {hint}"
     _log(log, result.message)
 
     if (fresh or changed) and watch.notify_email:

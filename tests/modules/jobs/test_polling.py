@@ -355,7 +355,7 @@ class TestDetection:
         assert outcome.board_created is True
         result = polling.fetch_board(outcome.board.id, force=True)
         assert (result.status, result.fetched) == ("ok", 1)
-        assert seen == [{"slug": "acme", "company_name": ""}]
+        assert seen == [{"slug": "acme", "company_name": "", "known_ids": []}]
         db.session.expire_all()
         assert db.session.scalar(select(AtsBoard.company_name)) == "acme"
         assert db.session.scalars(select(JobPosting.company_name)).all() == ["acme"]
