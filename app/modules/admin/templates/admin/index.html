@@ -7,7 +7,7 @@
 
 {% block content %}
 {% set here = request.full_path.rstrip("?") %}
-{% call ui.page_header("Kullanıcılar", subtitle="Hesap durumu ve yönetici yetkisi. Kullanıcıların kendi kayıtları (şirket, başvuru, CV, posta) yöneticiye gösterilmez.") %}{% endcall %}
+{% call ui.page_header("Kullanıcılar", subtitle="Hesap durumu, kilit, iki adımlı doğrulama ve yetkiler. Kullanıcıların kendi kayıtları (şirket, başvuru, CV, posta) yöneticiye gösterilmez.") %}{% endcall %}
 
 <div class="grid-cards">
   {{ ui.stat("Kullanıcı", counts.total|number, icon="users") }}
@@ -26,6 +26,21 @@
                               "confirm": user.email ~ " hesabının tüm açık oturumları kapatılacak. Parolası değişmez."}) %}
       {% set _ = menu.append({"label": "Parola sıfırlama bağlantısı", "icon": "key-round", "post": url_for("admin.user_reset_link", id=user.id),
                               "confirm": user.email ~ " için 1 sıfırlama bağlantısı üretilecek. Bağlantıyı kullanıcıya siz iletirsiniz."}) %}
+    {% endif %}
+    {% if user.locked_at %}
+      {% set _ = menu.append({"label": "Hesap kilidini kaldır", "icon": "lock-open", "post": url_for("admin.user_unlock", id=user.id, next=here),
+                              "confirm": user.email ~ " yeniden giriş deneyebilecek. Kilit, art arda hatalı giriş denemeleri yüzünden konmuştu."}) %}
+    {% endif %}
+    {% if user.mfa_enabled %}
+      {% set _ = menu.append({"label": "İki adımlı doğrulamayı sıfırla", "icon": "smartphone", "post": url_for("admin.user_mfa_reset", id=user.id, next=here),
+                              "confirm": user.email ~ " hesabının doğrulama kurulumu silinecek ve oturumları kapanacak. Sonraki girişinde yeniden kurması gerekir."}) %}
+    {% endif %}
+    {% if user.ai_terminal_allowed %}
+      {% set _ = menu.append({"label": "Terminal yapay zekâ iznini kaldır", "icon": "terminal", "post": url_for("admin.user_ai", id=user.id, value=0, next=here),
+                              "confirm": user.email ~ " artık sunucudaki Claude oturumunu kullanamayacak."}) %}
+    {% else %}
+      {% set _ = menu.append({"label": "Terminal yapay zekâ izni ver", "icon": "terminal", "post": url_for("admin.user_ai", id=user.id, value=1, next=here),
+                              "confirm": user.email ~ " yapay zekâ özelliklerinde sunucudaki Claude oturumunu (sizin aboneliğinizi) kullanabilecek."}) %}
     {% endif %}
     {% if user.is_admin %}
       {% set _ = menu.append({"label": "Yönetici yetkisini kaldır", "icon": "shield-alert", "post": url_for("admin.user_admin", id=user.id, value=0, next=here),
@@ -51,8 +66,15 @@
         {% if user.display_name %}<br><span class="text-secondary">{{ user.display_name }}</span>{% endif %}
         {% if user.id == current_user.id %} {{ ui.chip("Siz", tone="blue") }}{% endif %}
       </td>
-      <td>{% if user.is_active %}{{ ui.chip("Etkin", tone="green", icon="circle-check") }}{% else %}{{ ui.chip("Kapalı", tone="gray", icon="ban") }}{% endif %}</td>
-      <td>{% if user.is_admin %}{{ ui.chip("Yönetici", tone="purple", icon="shield") }}{% else %}{{ ui.chip("Kullanıcı", tone="gray", icon="user") }}{% endif %}</td>
+      <td>
+        {% if user.is_active %}{{ ui.chip("Etkin", tone="green", icon="circle-check") }}{% else %}{{ ui.chip("Kapalı", tone="gray", icon="ban") }}{% endif %}
+        {% if user.locked_at %} {{ ui.chip("Kilitli", tone="red", icon="lock") }}{% endif %}
+        {% if not user.mfa_enabled %} {{ ui.chip("Doğrulama kurulmamış", tone="orange", icon="smartphone") }}{% endif %}
+      </td>
+      <td>
+        {% if user.is_admin %}{{ ui.chip("Yönetici", tone="purple", icon="shield") }}{% else %}{{ ui.chip("Kullanıcı", tone="gray", icon="user") }}{% endif %}
+        {% if user.ai_terminal_allowed %} {{ ui.chip("Terminal YZ", tone="blue", icon="terminal") }}{% endif %}
+      </td>
       <td class="col-low">{% if user.last_login_at %}{{ ui.time(user.last_login_at) }}{% else %}<span class="text-muted">hiç</span>{% endif %}</td>
       <td class="col-low mono">{{ user.created_at|dt("date") }}</td>
       <td class="cell-actions">{{ ui.dropdown(user.email ~ " için eylemler", menu, icon="ellipsis", icon_only=True) }}</td>

@@ -20,6 +20,23 @@ DEFAULT_USER_AGENT = "KariyerWorkbench/0.1"
 MIN_PRODUCTION_SECRET_LENGTH = 32
 
 
+#: Claude Code alt sürecine aktarılan ortam değişkenleri (başka hiçbir şey aktarılmaz).
+CLAUDE_CLI_ENV_NAMES = (
+    "PATH",
+    "HOME",
+    "LANG",
+    "LC_ALL",
+    "TZ",
+    "TMPDIR",
+    "CLAUDE_CONFIG_DIR",
+    "CLAUDE_CODE_OAUTH_TOKEN",
+    "HTTPS_PROXY",
+    "HTTP_PROXY",
+    "NO_PROXY",
+    "SSL_CERT_FILE",
+)
+
+
 class ConfigError(RuntimeError):
     """Eksik ya da geçersiz yapılandırma; uygulama açılmaz."""
 
@@ -86,6 +103,9 @@ class Config:
     WTF_CSRF_SSL_STRICT = True
     # Babel kullanılmıyor; Türkçe doğrulama iletileri WTForms'un kendi çevirisinden gelir (core.forms).
     WTF_I18N_ENABLED = False
+    #: İki adımlı doğrulama zorunludur: kurulumu olmayan hesap oturum açamaz. Ortam değişkeniyle
+    #: kapatılamaz; yalnız testler (TestConfig) kurulumsuz kullanıcıyla çalışabilmek için kapatır.
+    MFA_REQUIRED = True
 
     def __init__(self, env: Mapping[str, str] | None = None, **overrides: object) -> None:
         if env is None:
@@ -140,6 +160,19 @@ class Config:
             env, "STATIC_MAX_AGE", 3600 if production else 0, 0, 31536000
         )
 
+        # Sunucuda oturumu açık Claude Code (abonelik) yapay zekâ sağlayıcısı olarak kullanılabilir.
+        # Kapalıyken sağlayıcı hiç listelenmez; açıkken de yalnız yöneticinin izin verdiği kullanıcılar görür.
+        self.CLAUDE_CLI_ENABLED = _flag(env, "CLAUDE_CLI_ENABLED", False)
+        self.CLAUDE_CLI_PATH = (env.get("CLAUDE_CLI_PATH") or "").strip() or "claude"
+        self.CLAUDE_CLI_TIMEOUT = _integer(env, "CLAUDE_CLI_TIMEOUT", 180, 30, 900)
+        # Ortak aboneliği korur: bir kullanıcının 24 saatte yapabileceği istek sayısı.
+        self.CLAUDE_CLI_DAILY_CALLS = _integer(env, "CLAUDE_CLI_DAILY_CALLS", 100, 1, 100000)
+        # Alt sürece yalnız bu değişkenler geçer: ANTHROPIC_API_KEY gibi bir değer yanlışlıkla
+        # aboneliğin yerine kullanılmasın, uygulamanın öteki sırları da araca sızmasın.
+        self.CLAUDE_CLI_ENV = {
+            name: value for name in CLAUDE_CLI_ENV_NAMES if (value := (env.get(name) or "").strip())
+        }
+
         for key, value in overrides.items():
             setattr(self, key, value)
         self._finalize()
@@ -163,6 +196,7 @@ class TestConfig(Config):
 
     TESTING = True
     WTF_CSRF_ENABLED = False
+    MFA_REQUIRED = False
 
     def __init__(self, data_dir: str | os.PathLike[str], **overrides: object) -> None:
         env = {

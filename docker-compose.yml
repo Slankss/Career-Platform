@@ -1,5 +1,9 @@
 x-app: &app
-  build: .
+  build:
+    context: .
+    args:
+      # .env içinde INSTALL_CLAUDE_CLI=1 ise imaja Claude Code kurulur (bkz. README, "Sunucudaki Claude").
+      INSTALL_CLAUDE_CLI: "${INSTALL_CLAUDE_CLI:-0}"
   image: kariyer-workbench:latest
   env_file: .env
   environment:
@@ -10,6 +14,8 @@ x-app: &app
     # hiç yazılmamışsa 1 kabul edilir ki giriş denemesi sınırı vekilin değil ziyaretçinin adresini saysın.
     PROXY_FIX: "${PROXY_FIX:-1}"
     TZ: Europe/Istanbul
+    # Claude Code oturumu kalıcı veri klasöründe durur (kapsayıcının ev klasörü yazılamaz).
+    CLAUDE_CONFIG_DIR: /app/data/claude
   volumes:
     - ./data:/app/data
   restart: unless-stopped

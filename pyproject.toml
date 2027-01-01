@@ -25,6 +25,7 @@ dependencies = [
     "typst>=0.13",
     "nh3>=0.2.18",
     "rapidfuzz>=3.10",
+    "segno>=1.6",
     "icalendar>=6.0",
     "trafilatura>=2.0",
     "defusedxml>=0.7",

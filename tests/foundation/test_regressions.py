@@ -440,9 +440,14 @@ class TestDistributedLockout:
 
     def test_one_ip_still_hits_the_hard_pair_lock(self, app, user, frozen_time):
         self._attack(user.email)
-        for _ in range(ratelimit.PAIR_THRESHOLD):
+        # Beşinci hatalı deneme hesabı kilitler; ondan öncekiler deneme sınırına takılır.
+        for _ in range(ratelimit.PAIR_THRESHOLD - 1):
             with pytest.raises(auth_service.LoginThrottled):
                 auth_service.authenticate(user.email, "yanlis-parola-123", "10.200.200.200")
+        with pytest.raises(auth_service.AccountLocked):
+            auth_service.authenticate(user.email, "yanlis-parola-123", "10.200.200.200")
+        auth_service.unlock(user)
+        db.session.commit()
         state = ratelimit.check("10.200.200.200", user.email)
         assert (state.allowed, state.soft) == (False, False)
         # Kesin kilitte doğru parola da kabul edilmez.

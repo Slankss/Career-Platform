@@ -48,6 +48,27 @@ class User(TimestampMixin, UserMixin, db.Model):
     #: Değişince kullanıcının tüm oturumları geçersiz olur (parola değişimi, "her yerden çıkış").
     session_nonce: Mapped[str] = mapped_column(String(32), default=_nonce, nullable=False)
     last_login_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    #: İki adımlı doğrulama (TOTP). Gizli anahtar ve kurtarma kodlarının özetleri şifreli saklanır.
+    mfa_secret_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
+    mfa_recovery_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
+    mfa_enabled_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    #: Kabul edilen son kodun zaman dilimi; aynı kod ikinci kez kullanılamaz.
+    mfa_last_step: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    #: Art arda hatalı giriş sayısı; sınırı aşınca `locked_at` dolar ve kilidi yalnız yönetici açar.
+    failed_logins: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+    locked_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    #: Yönetici izni: sunucudaki Claude oturumunu (abonelik) yapay zekâ sağlayıcısı olarak kullanabilir.
+    ai_terminal_allowed: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="0", nullable=False
+    )
+
+    @property
+    def mfa_enabled(self) -> bool:
+        return self.mfa_enabled_at is not None and bool(self.mfa_secret_enc)
+
+    @property
+    def is_locked(self) -> bool:
+        return self.locked_at is not None
 
     def set_password(self, password: str) -> None:
         self.password_hash = generate_password_hash(password, method="scrypt")

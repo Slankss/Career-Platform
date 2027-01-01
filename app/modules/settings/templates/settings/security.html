@@ -5,7 +5,7 @@
 {% block breadcrumb %}{{ ui.breadcrumb([{"label": "Ayarlar", "href": url_for("settings.index")}, {"label": "Güvenlik"}]) }}{% endblock %}
 
 {% block content %}
-{% call ui.page_header("Güvenlik", subtitle="Parolanız, açık oturumlarınız ve son giriş denemeleri.") %}{% endcall %}
+{% call ui.page_header("Güvenlik", subtitle="Parolanız, iki adımlı doğrulama, açık oturumlarınız ve son giriş denemeleri.") %}{% endcall %}
 
 {% call ui.card("Parolayı değiştir", subtitle="Parola değişince diğer cihazlardaki oturumlarınız kapanır; bu tarayıcı açık kalır.") %}
   <form method="post" action="{{ url_for('settings.security') }}" novalidate>
@@ -17,6 +17,32 @@
     </div>
     {% call ui.form_actions() %}{{ ui.button("Parolayı değiştir", type="submit", variant="primary", icon="key-round") }}{% endcall %}
   </form>
+{% endcall %}
+
+{% call ui.card("İki adımlı doğrulama", subtitle="Girişte parolanın yanında doğrulama uygulamanızdaki kod da istenir. Bu adım zorunludur; kapatılamaz.", id="iki-adimli") %}
+  {% if mfa.enabled %}
+    {{ ui.key_value([
+      {"key": "DURUM", "value": "Kurulu"},
+      {"key": "KURULUM", "value": mfa.enabled_at|dt("date")},
+      {"key": "KALAN_KURTARMA_KODU", "value": mfa.codes_left|string, "hint": "Telefonunuz yanınızda yokken girişte kullanılır; her kod bir kez geçerlidir."},
+    ], label="İki adımlı doğrulama durumu") }}
+    {% if mfa.codes_left < 3 %}{{ ui.alert("Kurtarma kodlarınız azaldı. Yenilerini üretip güvenli bir yere kaydedin.", tone="warning") }}{% endif %}
+    <form method="post" action="{{ url_for('settings.mfa_codes') }}" novalidate>
+      {{ mfa_form.hidden_tag() }}
+      {{ ui.field(mfa_form.mfa_password, help="Aşağıdaki iki işlem de parolanızı ister.") }}
+      {% call ui.form_actions() %}
+        {{ ui.button("Kurtarma kodlarını yenile", type="submit", icon="key-round",
+                     attrs={"data-confirm": "Yeni kodlar üretilecek; eski kurtarma kodlarınız geçersiz olacak.",
+                            "data-confirm-title": "Kurtarma kodlarını yenile", "data-confirm-label": "Yenile"}) }}
+        {{ ui.button("Doğrulama uygulamasını değiştir", type="submit", icon="smartphone",
+                     attrs={"formaction": url_for("settings.mfa_reset"),
+                            "data-confirm": "Kurulumunuz silinecek ve tüm cihazlarda oturumunuz kapanacak. Yeniden giriş yaparken doğrulamayı baştan kuracaksınız.",
+                            "data-confirm-title": "Doğrulama uygulamasını değiştir", "data-confirm-label": "Sil ve çıkış yap"}) }}
+      {% endcall %}
+    </form>
+  {% else %}
+    {{ ui.alert("Bu hesapta iki adımlı doğrulama kurulu değil. Kurulum giriş sırasında yapılır.", tone="warning") }}
+  {% endif %}
 {% endcall %}
 
 {% call ui.card("Oturumlar", subtitle="Kaybolan ya da paylaşılan bir cihazda oturumunuz açık kaldıysa buradan kapatın.") %}

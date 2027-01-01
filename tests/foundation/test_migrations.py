@@ -25,7 +25,7 @@ from tests.conftest import _reset_registries
 
 MIGRATION_FILE = Path(PROJECT_ROOT) / "migrations" / "versions" / "0001_baslangic.py"
 #: En son göç; `flask db upgrade` veritabanını bu sürüme getirir.
-HEAD_REVISION = "0002_sayfa_takibi"
+HEAD_REVISION = "0003_mfa_kilit_ai_izni"
 FTS_TRIGGERS = {"job_postings_fts_ai", "job_postings_fts_ad", "job_postings_fts_au"}
 
 
@@ -190,7 +190,7 @@ class TestInitialMigration:
 
     def test_revisions_form_a_single_chain(self):
         versions = sorted(path.name for path in MIGRATION_FILE.parent.glob("*.py"))
-        assert versions == ["0001_baslangic.py", f"{HEAD_REVISION}.py"]
+        assert versions == ["0001_baslangic.py", "0002_sayfa_takibi.py", f"{HEAD_REVISION}.py"]
         migration = _load_migration()
         assert migration.down_revision is None
 

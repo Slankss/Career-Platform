@@ -184,6 +184,8 @@ POST_ENDPOINTS = (
     "/settings/integrations/zeruh/delete",
     "/settings/security",
     "/settings/security/sessions",
+    "/settings/security/mfa/codes",
+    "/settings/security/mfa/reset",
     "/settings/data/export",
     "/settings/data/exports/1/delete",
     "/settings/data/delete-account",

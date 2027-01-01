@@ -1,0 +1,16 @@
+{% extends "layouts/app.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Kurtarma kodları · Ayarlar{% endblock %}
+{% block breadcrumb %}{{ ui.breadcrumb([{"label": "Ayarlar", "href": url_for("settings.index")}, {"label": "Güvenlik", "href": url_for("settings.security")}, {"label": "Kurtarma kodları"}]) }}{% endblock %}
+
+{% block content %}
+{% call ui.page_header("Yeni kurtarma kodları", subtitle="Eski kodlarınız artık geçersiz.") %}{% endcall %}
+{% call ui.alert(tone="warning", title="Bu kodlar yalnız şimdi gösterilir", icon="key-round") %}
+Telefonunuzu kaybederseniz her biri bir kez giriş yapmanızı sağlar. Parola yöneticinize kaydedin ya da yazdırın.
+{% endcall %}
+{% call ui.card("Kurtarma kodları") %}
+  {{ ui.code_block(codes|join("\n")) }}
+  {% call ui.form_actions() %}{{ ui.button("Kodları sakladım", href=url_for("settings.security"), variant="primary") }}{% endcall %}
+{% endcall %}
+{% endblock %}

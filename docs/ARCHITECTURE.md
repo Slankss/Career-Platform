@@ -64,7 +64,7 @@ app/
   cli.py                     # flask users|invites ..., flask tick, flask init-db (+ Flask-Migrate: flask db ...),
                              # flask legacy-import run (eski aracın verisini bir hesaba aktarır)
   legacy_import/             # source.py (eski SQLite'ı salt-okunur okur) importer.py (servislerle yazar) report.py (özet)
-  security/                  # crypto.py (Fernet/HKDF), ratelimit.py, headers.py (CSP)
+  security/                  # crypto.py (Fernet/HKDF), ratelimit.py, headers.py (CSP), mfa.py (TOTP)
   core/                      # text.py, timeutil.py, tenancy.py, pagination.py, events.py, enums.py, errors.py, profile.py,
                              # tasks.py, files.py, credentials.py, skills.py, http.py, nav.py
   models/                    # user.py system.py company.py outreach.py job.py application.py
@@ -72,7 +72,7 @@ app/
   integrations/
     mail/        base.py (Protocol + FakeTransport) smtp.py imap.py
     verification/ zeruh.py
-    llm/         base.py fake.py service.py anthropic_provider.py openai_compat.py
+    llm/         base.py fake.py service.py anthropic_provider.py openai_compat.py claude_cli.py
     job_sources/ base.py (NormalizedJob, JobProvider) registry.py detect.py + kaynak başına bir dosya
   tasks/__init__.py          # huey örneği, uygulama bağlamı sarmalayıcısı, periyodik kayıt
   modules/<ad>/              # __init__.py (bp, init_app, NAV, COMMANDS) routes.py forms.py
@@ -162,7 +162,9 @@ içindeki `StrEnum`'lardır; serbest metin karşılaştırması yapılmaz.
 
 **user.py** — `User` (email benzersiz, display_name, password_hash, is_admin, is_active, timezone, theme,
 density, ics_token, session_nonce [değişince tüm oturumlar ve parola sıfırlama bağlantıları geçersiz olur],
-last_login_at) · `Invite` (token, created_by_id, email, expires_at, used_by_id, used_at, created_at) ·
+last_login_at, mfa_secret_enc / mfa_recovery_enc [şifreli; kurtarma kodları özet olarak], mfa_enabled_at,
+mfa_last_step [son kabul edilen zaman dilimi: kod yeniden kullanılamaz], failed_logins, locked_at [dolu ise
+hesap kilitli; yalnız yönetici ya da `flask users unlock` açar], ai_terminal_allowed) · `Invite` (token, created_by_id, email, expires_at, used_by_id, used_at, created_at) ·
 `LoginAttempt` (ip, email, success, at; `#register` / `#reset` gibi `#` ile başlayan e-posta değeri girişsiz
 eylemlerin deneme sayacıdır) · `Credential` (user_id, service, payload_enc; benzersiz user+service) ·
 `Preference` (user_id, key, value JSON; benzersiz user+key) · `SystemSetting` (key, value_enc, updated_at) ·
@@ -447,6 +449,14 @@ Periyodik işler modülün `tasks.py` dosyasında `@periodic(minutes=N)` ile tan
   kişisel bilgi içermeyen User-Agent). SMTP/IMAP: `ssl.create_default_context()` ile sertifika doğrulaması.
 - Yükleme: `MAX_CONTENT_LENGTH`, uzantı ve içerik türü beyaz listesi, rastgele saklama adı.
 - Giriş denemesi sınırı veritabanında (`LoginAttempt`), IP + e-posta bazlı; vekil arkasında `PROXY_FIX=1`.
+- Hesap kilidi: art arda 5 hatalı deneme (parola ya da doğrulama kodu, `auth.service.MAX_FAILED_LOGINS`) `User.locked_at`'i doldurur.
+  Kilit süresizdir; yalnız yönetici (`admin.user_unlock`) ya da `flask users unlock` açar. Başarılı giriş sayacı sıfırlar.
+- İki adımlı doğrulama (TOTP, `security/mfa.py`) zorunludur (`Config.MFA_REQUIRED`; ortam değişkeni değildir, yalnız `TestConfig` kapatır).
+  Giriş iki adımdır: `auth.service.check_password_step` → (`auth.mfa_verify` | `auth.mfa_setup`) → `finish_login`. Parola adımından sonra
+  oturum açılmaz; oturumda yalnız 10 dakikalık "bekleyen" kaydı durur. Doğrulaması olmayan açık oturum `_login_gate` tarafından kapatılır.
+  Testlerde `login(client, user)` oturumu doğrudan kurar; doğrulama akışını sınayan testler `app_factory(MFA_REQUIRED=True)` kullanır.
+- Sunucudaki Claude (`llm/claude_cli.py`): `CLAUDE_CLI_ENABLED` + kullanıcı bazlı `User.ai_terminal_allowed` (sağlayıcı kapısı, `ProviderSpec.gate`).
+  Araç alet olmadan, boş klasörde, yalnız `config.CLAUDE_CLI_ENV_NAMES` içindeki ortam değişkenleriyle çalışır; istem standart girdiden verilir.
 - LLM: ilan metni güvenilmez veridir; ayrı etiketli blokta verilir, çıktı kaçışla gösterilir, LLM çıktısıyla otomatik e-posta gönderilmez,
   CV'de olmayan deneyim uydurulmaz (çıktı CV verisine karşı kodla denetlenir).
 

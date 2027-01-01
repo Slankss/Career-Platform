@@ -151,6 +151,7 @@ HTTP yanıtları `responses` ile sahte verilir.
 | `client` | `app.test_client()`; CSRF testte kapalıdır |
 | `user`, `other_user`, `admin_user` | `ayse@example.com`, `mehmet@example.com`, yönetici |
 | `login(client, user)` | İstemciyi oturum açmış yapar (parola doğrulamadan) |
+| `app_factory(MFA_REQUIRED=True)` | Canlıdaki gibi zorunlu iki adımlı doğrulama (testte varsayılan kapalıdır ki `/auth/login` tek adımda oturum açsın); akışı sınayan sınıf `app` fikstürünü bununla ezer |
 | `fake_mail` | `FakeMailState`: `.sent`, `.last`, `.fail_next(exc)`, `.fail_for(adres, exc)`, `.add_reply(...)`, `.connection_error`; Gönderilenler klasörü `.sent_folder` (her başarılı gönderim buraya da düşer), `.add_sent(to_email, subject="", **alanlar)` |
 | `fake_llm` | `user` için sahte LLM'i açar: `.queue("yanıt" \| dict \| Exception)`, `.calls`, `.last` |
 | `frozen_time` | Saat 2026-01-15 09:00 UTC'de durur: `.now`, `.tick(saniye \| timedelta)`, `.move_to(an)` |

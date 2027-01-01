@@ -25,10 +25,12 @@ yoktur, yalnız verisini içe aktaran bir komut vardır (bkz. [Eski araçtan ver
   - [macOS](#macos)
   - [Windows](#windows)
   - [İlk yönetici ve davetler](#i̇lk-yönetici-ve-davetler)
+  - [İki adımlı doğrulama ve hesap kilidi](#i̇ki-adımlı-doğrulama-ve-hesap-kilidi)
 - [Geliştirme için yerelde çalıştırma](#geliştirme-için-yerelde-çalıştırma)
 - [Yapılandırma](#yapılandırma)
 - [İlan kaynakları](#i̇lan-kaynakları)
 - [Yapay zekâ (isteğe bağlı)](#yapay-zekâ-isteğe-bağlı)
+  - [Sunucudaki Claude](#sunucudaki-claude)
 - [E-posta güvenliği](#e-posta-güvenliği)
 - [Yedekleme](#yedekleme)
 - [Yükseltme](#yükseltme)
@@ -288,6 +290,46 @@ docker compose run --rm web flask --app wsgi users set-password kisi@example.com
 Uygulama parola sıfırlama e-postası göndermez; yönetici **Yönetim > Kullanıcılar** sayfasından sıfırlama
 bağlantısı üretir ya da yukarıdaki `set-password` komutunu kullanır.
 
+### İki adımlı doğrulama ve hesap kilidi
+
+**İki adımlı doğrulama zorunludur.** Parolasını doğru giren ama doğrulaması kurulu olmayan kullanıcı
+içeri alınmaz; karşısına kurulum ekranı çıkar ve kurulum bitmeden hiçbir sayfa açılmaz. Yükseltmeden sonra
+var olan hesaplar da ilk girişlerinde kurulumu yapar.
+
+1. Telefona bir doğrulama uygulaması kurulur (Google Authenticator, Microsoft Authenticator, Authy,
+   1Password ve benzeri; zamana dayalı 6 haneli kod, TOTP).
+2. Kurulum ekranındaki karekod okutulur (ya da anahtar elle girilir) ve uygulamanın gösterdiği kod yazılır.
+3. Ekranda bir kez gösterilen 10 kurtarma kodu saklanır. Telefon kaybolursa her kod bir kez giriş sağlar.
+
+Sonraki her girişte paroladan sonra uygulamadaki kod sorulur. Kurtarma kodlarını yenilemek ve doğrulama
+uygulamasını değiştirmek **Ayarlar > Güvenlik** sayfasındadır (ikisi de parola ister).
+
+**Hesap kilidi:** Bir hesaba art arda 5 hatalı giriş denemesi yapılırsa (hatalı parola ya da hatalı
+doğrulama kodu; hangi adresten geldiği fark etmez) hesap kilitlenir. Kilit kendiliğinden açılmaz ve doğru
+parola da kabul edilmez; kilidi yalnız yönetici **Yönetim > Kullanıcılar** sayfasındaki
+**Hesap kilidini kaldır** ile açar. Başarılı giriş sayacı sıfırlar. Kilit açık oturumları kapatmaz.
+
+Yönetici aynı sayfadan telefonunu ve kurtarma kodlarını kaybeden kullanıcının doğrulamasını sıfırlar
+(**İki adımlı doğrulamayı sıfırla**); kullanıcı sonraki girişinde yeniden kurar.
+
+Tek yönetici kilitlenirse ya da telefonunu kaybederse arayüzden açacak kimse kalmaz. Bu durumda sunucuda:
+
+```bash
+docker compose run --rm web flask --app wsgi users unlock siz@example.com
+```
+
+```bash
+docker compose run --rm web flask --app wsgi users reset-mfa siz@example.com
+```
+
+Bilmeniz gerekenler:
+
+- E-posta adresinizi bilen biri 5 hatalı denemeyle hesabınızı kilitleyebilir. Bu, seçilen kuralın doğal
+  sonucudur; yönetici kilidi açana kadar giriş yapılamaz. Aynı adresten gelen denemeler ayrıca süreli olarak
+  yavaşlatılır.
+- Kilitli bir hesaba giriş denendiğinde "hesap kilitli" iletisi gösterilir; bu, o e-postayla bir hesap
+  bulunduğunu da belli eder.
+
 ## Geliştirme için yerelde çalıştırma
 
 Gerekenler: Python 3.12 ya da üstü ve [uv](https://docs.astral.sh/uv/).
@@ -368,10 +410,16 @@ dosyasındadır. Geçersiz ya da eksik değer verilirse uygulama açılmaz ve ne
 | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING` ya da `ERROR`. |
 | `LOG_TO_FILE` | üretimde `0`, diğerlerinde `1` | `1`: günlük ayrıca `DATA_DIR/logs/app.log` dosyasına yazılır (dosya uygulama içinde döndürülmez). |
 | `STATIC_MAX_AGE` | üretimde `3600`, diğerlerinde `0` | Durağan dosyaların tarayıcıda saklanma süresi (saniye). |
+| `CLAUDE_CLI_ENABLED` | `0` | `1`: "Sunucudaki Claude" sağlayıcısı açılır. Bkz. [Sunucudaki Claude](#sunucudaki-claude). |
+| `CLAUDE_CLI_PATH` | `claude` | Claude Code aracının yolu. |
+| `CLAUDE_CLI_TIMEOUT` | `180` | Tek bir isteğin en uzun süresi (saniye, 30-900). |
+| `CLAUDE_CLI_DAILY_CALLS` | `100` | Bir kullanıcının 24 saatte "Sunucudaki Claude"ya yapabileceği istek sayısı (1-100000). |
+| `CLAUDE_CODE_OAUTH_TOKEN` | tanımsız | `claude setup-token` ile üretilen belirteç; kapsayıcıda giriş yapmanın alternatifi. Yalnız Claude Code'a aktarılır. |
+| `INSTALL_CLAUDE_CLI` | `0` | Uygulama okumaz; `docker compose build` okur. `1`: imaja Claude Code kurulur. |
 | `FLASK_SKIP_DOTENV` | tanımsız | `1`: depo kökündeki `.env` dosyası okunmaz (geliştirme ve test için). `.env` içine yazılmaz, kabukta verilir. |
 
-`.env-example` içindeki `MAIL_BACKEND`, `TASKS_IMMEDIATE`, `SESSION_COOKIE_SECURE`, `LOG_TO_FILE` ve
-`STATIC_MAX_AGE` satırları bilerek yorum olarak bırakılmıştır: ortamın varsayılanı geçerli olur. Compose
+`.env-example` içindeki `MAIL_BACKEND`, `TASKS_IMMEDIATE`, `SESSION_COOKIE_SECURE`, `LOG_TO_FILE`,
+`STATIC_MAX_AGE` ve Claude satırları bilerek yorum olarak bırakılmıştır: ortamın varsayılanı geçerli olur. Compose
 dosyası `APP_ENV`, `DATA_DIR` ve `TASKS_IMMEDIATE` değerlerini `.env` içindekilerden bağımsız olarak kendisi
 belirler.
 
@@ -458,6 +506,73 @@ Bu siteler taranmaz (scraping yapılmaz) ve uygulama bu sitelere otomatik istek 
 - Anahtar girdiğinizde ilgili içerik (ör. CV metniniz, ilan metni) seçtiğiniz sağlayıcıya gönderilir. İlan
   metni güvenilmez veri olarak ayrı bir blokta verilir.
 
+### Sunucudaki Claude
+
+Kendi anahtarını getirmek yerine, sunucuda oturumu açık **Claude Code** (yöneticinin Claude aboneliği)
+üzerinden de yapay zekâ kullanılabilir. Varsayılan olarak kapalıdır ve iki kapının ardındadır: kurulumda
+açılmış olmalı ve yönetici kullanıcıya **tek tek** izin vermiş olmalıdır.
+
+> **Kullanım koşulları:** Anthropic, abonelik (Pro/Max) girişinin başka kullanıcılar adına istek
+> yönlendirmek için kullanılmasına izin vermediğini belirtir
+> ([kaynak](https://code.claude.com/docs/en/legal-and-compliance)). Bu özelliği açmak abonelik sahibinin
+> sorumluluğundadır; hesabın sınırlanması ya da kapatılması riskini taşır. Birden çok kişi kullanacaksa
+> koşullara uygun yol, her kullanıcının kendi API anahtarını girmesidir.
+
+Kurulum (Compose):
+
+1. `.env` dosyasına şunları ekleyin:
+
+   ```
+   INSTALL_CLAUDE_CLI=1
+   CLAUDE_CLI_ENABLED=1
+   ```
+
+2. İmajı yeniden derleyip başlatın:
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+3. Claude hesabıyla giriş yapın. İki yoldan biri yeterlidir:
+
+   - **Kapsayıcının terminalinde giriş:** aşağıdaki komut Claude Code'u açar; içinde `/login` yazıp
+     gösterilen bağlantıyı tarayıcınızda açın ve kodu yapıştırın, sonra `/exit` ile çıkın. Oturum
+     `data/claude/` klasörüne yazılır ve yeniden başlatmalarda korunur.
+
+     ```bash
+     docker compose exec worker claude
+     ```
+
+   - **Belirteçle:** Claude Code kurulu herhangi bir bilgisayarda `claude setup-token` çalıştırın, verdiği
+     bir yıllık belirteci `.env` içine `CLAUDE_CODE_OAUTH_TOKEN=...` olarak yazın ve
+     `docker compose up -d` ile yeniden başlatın.
+
+4. **Yönetim > Kullanıcılar** sayfasında, kullanmasını istediğiniz her kullanıcının menüsünden
+   **Terminal yapay zekâ izni ver**'i seçin (kendi hesabınız dahil; izin kimsede varsayılan olarak yoktur).
+5. İzin verilen kullanıcı **Ayarlar > Yapay zekâ** sayfasında sağlayıcı olarak **Sunucudaki Claude**'u
+   seçip kaydeder. API anahtarı gerekmez. **Bağlantıyı sına** düğmesi kurulumu denetler.
+
+Nasıl çalışır ve neyi korur:
+
+- İzni olmayan kullanıcı bu sağlayıcıyı listede görmez, seçemez ve kullanamaz. İzin kaldırılırsa kayıtlı
+  ayar durur ama o andan sonra hiçbir istek gitmez.
+- Her istek tek seferlik bir `claude -p` çağrısıdır: **hiçbir araç yoktur** (dosya, kabuk, web, MCP
+  kapalı), ayar ve bellek dosyaları okunmaz, oturum kaydı tutulmaz, boş bir geçici klasörde ve yalnız izin
+  verilen ortam değişkenleriyle çalışır. İlan ya da CV metnine gizlenmiş bir talimat sunucuda komut
+  çalıştıramaz, dosya okuyamaz.
+- `ANTHROPIC_API_KEY` bilerek aktarılmaz (tanımlı olsaydı abonelik yerine o kullanılırdı). Uygulamanın
+  gizli anahtarı ve posta parolaları da araca geçmez.
+- İstekler abonelik sahibinin hesabından gider: kullanıcıların metinleri (CV, ilan) o hesap üzerinden
+  işlenir ve aboneliğin kullanım sınırı ortaktır. Arayüzdeki tutar, aracın API fiyatlarıyla verdiği
+  **tahmindir**; abonelikten ayrıca ücret kesilmez.
+- Ortak sınırı tek bir kişi tüketmesin diye her kullanıcı 24 saatte en çok `CLAUDE_CLI_DAILY_CALLS` (varsayılan
+  100) istek yapabilir; bu sınırı kullanıcı değiştiremez ve başarısız istekler de sayılır. Kullanıcının kendi
+  koyduğu aylık bütçe buna ek bir sınırdır.
+- `data/claude/` klasörü Claude hesabınızın oturum bilgisini içerir; yedeklerinizi buna göre koruyun.
+  İmajdaki araç kendini güncellemez; yeni sürüm için `docker compose build --no-cache` ile yeniden derleyin.
+- Docker dışı kurulumda: uygulamayı çalıştıran kullanıcıyla `claude` kurup giriş yapın ve
+  `CLAUDE_CLI_ENABLED=1` yazın; araç `PATH` içinde değilse `CLAUDE_CLI_PATH` ile yolunu verin.
+
 ## E-posta güvenliği
 
 - **Üretim dışında sahte posta:** Gerçek SMTP ve IMAP bağlantısı yalnız `APP_ENV=production` ve
@@ -490,6 +605,7 @@ Kalıcı verinin tamamı `DATA_DIR` klasöründedir (Compose kurulumunda depo k�
 | `users/<kullanıcı kimliği>/` | Kullanıcı dosyaları: yüklenen CV'ler, üretilen PDF'ler, e-posta ekleri, dışa aktarımlar |
 | `huey.db` | Arka plan görev kuyruğu (yalnız `TASKS_IMMEDIATE=0` iken) |
 | `logs/app.log` | Günlük dosyası (yalnız `LOG_TO_FILE=1` iken) |
+| `claude/` | Claude Code oturumu (yalnız [Sunucudaki Claude](#sunucudaki-claude) kuruluysa); hesap girişi içerir |
 
 - Tutarlı bir yedek için servisleri durdurup klasörün tamamını kopyalayın:
 
@@ -662,8 +778,13 @@ docker compose restart web worker
   ile zorlamayın. `data/` kişisel veri ve şifreli sırlar, `.env` gizli anahtarı içerir.
 - **Kayıt kipi:** `REGISTRATION_MODE=open` herkesin hesap açmasına izin verir; internete açık kurulumda
   `invite` ya da `closed` kullanın.
-- Giriş gerektirmeyen uçlar yalnız giriş, kayıt ve parola sıfırlama sayfaları, durağan dosyalar, sağlık
+- Giriş gerektirmeyen uçlar yalnız giriş, kayıt, parola sıfırlama ve girişin ikinci adımı (doğrulama kodu
+  ve kurulumu; yalnız parolası doğrulanmış kişiye yanıt verir) sayfaları, durağan dosyalar, sağlık
   denetimi (`/healthz`) ve belirteçli takvim beslemesidir. Durum değiştiren tüm istekler CSRF belirteci ister.
+- **İki adımlı doğrulama ve hesap kilidi:** Doğrulama zorunludur; anahtar veritabanında şifreli, kurtarma
+  kodları özet olarak saklanır ve kullanılan kod ikinci kez kabul edilmez. Art arda 5 hatalı denemede hesap
+  kilitlenir, kilidi yalnız yönetici açar. Bkz.
+  [İki adımlı doğrulama ve hesap kilidi](#i̇ki-adımlı-doğrulama-ve-hesap-kilidi).
 - Dış HTTP istekleri tek bir katmandan geçer: yalnız http/https, özel ve yerel IP adreslerine istek engeli,
   yönlendirme denetimi, boyut ve zaman sınırı.
 - Kapsayıcı kök olmayan bir kullanıcıyla (uid 10001) çalışır; gunicorn erişim günlüğü kapalıdır (istek
@@ -716,6 +837,10 @@ Flask-Migrate (Alembic), Flask-Login, Flask-WTF, Huey, Jinja2 ile sunucu tarafl�
 
 ## Doğrulanmamış noktalar
 
+- **"Sunucudaki Claude" yalnız macOS'ta, elle tek bir çağrıyla denendi.** İmaja kurulum adımı
+  (`INSTALL_CLAUDE_CLI=1`), kapsayıcı içinde giriş ve aboneliğin kapsayıcıda çalışması denenmedi; testlerde
+  araç hiç çalıştırılmaz, sahtesi kullanılır. Açtıktan sonra **Ayarlar > Yapay zekâ > Bağlantıyı sına** ile
+  denetleyin. Claude Code'un komut satırı seçenekleri sürümden sürüme değişebilir.
 - **Docker kurulumu yalnız macOS'ta (Docker Desktop) çalıştırıldı.** Linux ve Windows adımları denenmedi; ilk
   kurulumda `docker compose ps` ile servislerin durumunu denetleyin ve bir dosya yükleyerek veri klasörüne
   yazılabildiğini doğrulayın.

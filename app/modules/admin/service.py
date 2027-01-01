@@ -143,6 +143,45 @@ def end_sessions(actor_id: int, user_id: int) -> User:
     return user
 
 
+def unlock_account(actor_id: int, user_id: int) -> User:
+    """Art arda hatalı giriş yüzünden kilitlenen hesabın kilidini kaldırır."""
+    user = get_user(user_id)
+    if user.locked_at is None and not user.failed_logins:
+        return user
+    auth_service.unlock(user)
+    audit.record("admin.account_unlocked", user_id=actor_id, target_type="user", target_id=user.id)
+    db.session.commit()
+    return user
+
+
+def reset_mfa(actor_id: int, user_id: int) -> User:
+    """İki adımlı doğrulamayı sıfırlar (telefonunu kaybeden kullanıcı için); oturumları kapanır.
+
+    Kullanıcı sonraki girişinde doğrulamayı yeniden kurmak zorundadır.
+    """
+    user = get_user(user_id)
+    auth_service.mfa_clear(user)
+    audit.record("admin.mfa_reset", user_id=actor_id, target_type="user", target_id=user.id)
+    db.session.commit()
+    return user
+
+
+def set_ai_terminal(actor_id: int, user_id: int, allowed: bool) -> User:
+    """Kullanıcının sunucudaki Claude oturumunu (abonelik) kullanma iznini verir ya da geri alır."""
+    user = get_user(user_id)
+    if user.ai_terminal_allowed == bool(allowed):
+        return user
+    user.ai_terminal_allowed = bool(allowed)
+    audit.record(
+        "admin.ai_terminal_granted" if allowed else "admin.ai_terminal_revoked",
+        user_id=actor_id,
+        target_type="user",
+        target_id=user.id,
+    )
+    db.session.commit()
+    return user
+
+
 # --- Parola sıfırlama belirteci ---------------------------------------------------------------------
 
 
@@ -501,6 +540,16 @@ def system_overview() -> list[dict[str, Any]]:
             "key": "POSTA",
             "value": "Gerçek gönderim" if config.get("MAIL_BACKEND") == "smtp" else "Sahte (gönderilmez)",
             "hint": "MAIL_BACKEND; gerçek gönderim yalnız üretim ortamında etkindir.",
+        },
+        {
+            "key": "İKİ_ADIMLI_DOĞRULAMA",
+            "value": "Zorunlu" if config.get("MFA_REQUIRED") else "Zorunlu değil",
+            "hint": "Kurulumu olmayan hesap giriş yapamaz; ortam değişkeniyle kapatılamaz.",
+        },
+        {
+            "key": "TERMİNAL_YAPAY_ZEKÂSI",
+            "value": "Açık (izin verilen kullanıcılara)" if config.get("CLAUDE_CLI_ENABLED") else "Kapalı",
+            "hint": "CLAUDE_CLI_ENABLED; sunucuda oturumu açık Claude Code. İzinler Kullanıcılar sayfasında.",
         },
         {
             "key": "ARKA_PLAN",

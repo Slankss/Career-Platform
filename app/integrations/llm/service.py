@@ -45,9 +45,11 @@ CACHE_TTL = timedelta(days=30)
 MAX_LABEL_LENGTH = 40
 FAKE_PROVIDER = "fake"
 #: Gerçek sağlayıcı dosyaları (bu paketteki modül adları); her biri `register()` işlevi verir.
-PROVIDER_MODULES: tuple[str, ...] = ("anthropic_provider", "openai_compat")
+PROVIDER_MODULES: tuple[str, ...] = ("anthropic_provider", "openai_compat", "claude_cli")
 
 ProviderFactory = Callable[[dict[str, Any]], LLMProvider]
+#: Sağlayıcıyı kullanıcıya göre açıp kapatan denetim (ör. yönetici izni); None ise herkese açıktır.
+ProviderGate = Callable[[int | None], bool]
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,6 +60,9 @@ class ProviderSpec:
     default_smart: str = ""
     needs_key: bool = True
     label: str = ""
+    gate: ProviderGate | None = None
+    #: Sağlayıcının kendi kullanım sınırı; aşıldıysa `LLMBudgetExceeded` yükseltir (önbellek isabeti saymaz).
+    quota: Callable[[int], None] | None = None
 
 
 _providers: dict[str, ProviderSpec] = {}
@@ -71,6 +76,8 @@ def register_provider(
     default_smart: str = "",
     needs_key: bool = True,
     label: str = "",
+    gate: ProviderGate | None = None,
+    quota: Callable[[int], None] | None = None,
 ) -> None:
     """Sağlayıcı kaydeder. `factory(credential) -> LLMProvider`; `credential` kullanıcının "llm" kaydıdır."""
     _providers[name] = ProviderSpec(
@@ -80,6 +87,8 @@ def register_provider(
         default_smart=default_smart,
         needs_key=needs_key,
         label=label or name,
+        gate=gate,
+        quota=quota,
     )
 
 
@@ -88,9 +97,19 @@ def _fake_allowed() -> bool:
     return not has_app_context() or current_app.config.get("APP_ENV") != "production"
 
 
-def providers() -> list[ProviderSpec]:
-    """Seçilebilir sağlayıcılar (üretimde sahte sağlayıcı listelenmez)."""
-    return [spec for spec in _providers.values() if spec.name != FAKE_PROVIDER or _fake_allowed()]
+def _usable(spec: ProviderSpec, user_id: int | None) -> bool:
+    if spec.name == FAKE_PROVIDER and not _fake_allowed():
+        return False
+    return spec.gate is None or (has_app_context() and spec.gate(user_id))
+
+
+def providers(user_id: int | None = None) -> list[ProviderSpec]:
+    """Kullanıcının seçebileceği sağlayıcılar.
+
+    Üretimde sahte sağlayıcı listelenmez; izne bağlı sağlayıcılar (sunucudaki Claude) yalnız izni olan
+    kullanıcıya görünür. `user_id` verilmezse izne bağlı olanlar hiç listelenmez.
+    """
+    return [spec for spec in _providers.values() if _usable(spec, user_id)]
 
 
 def load_providers() -> None:
@@ -126,7 +145,8 @@ def _settings(user_id: int) -> tuple[dict[str, Any], ProviderSpec] | None:
     if not credential:
         return None
     spec = _providers.get(str(credential.get("provider") or ""))
-    if spec is None or (spec.name == FAKE_PROVIDER and not _fake_allowed()):
+    if spec is None or not _usable(spec, user_id):
+        # İzin sonradan kaldırıldıysa kayıtlı ayar durur ama kullanılmaz (yapay zekâ kapalı sayılır).
         return None
     if spec.needs_key and not credential.get("api_key"):
         return None
@@ -301,6 +321,8 @@ def _call(
             _record(user_id, feature, spec, model, LLMCallStatus.CACHED, cache_key=key)
             return LLMText(text=text, provider=spec.name, model=model, cached=True)
 
+    if spec.quota is not None:
+        spec.quota(user_id)
     budget = _budget_of(credential)
     if budget is not None and month_spend(user_id) >= budget:
         raise LLMBudgetExceeded("Aylık LLM bütçesi doldu.")

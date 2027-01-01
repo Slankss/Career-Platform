@@ -111,6 +111,10 @@ def test_only_expected_endpoints_are_public(app):
         "auth.login",
         "auth.logout",
         "auth.register",
+        # Parola adımından sonra, oturum açılmadan önceki iki adımlı doğrulama sayfaları; ikisi de
+        # yalnız parolası doğrulanmış (bekleyen) kullanıcıya yanıt verir.
+        "auth.mfa_setup",
+        "auth.mfa_verify",
         # Yöneticinin ürettiği tek kullanımlık bağlantıyla parola belirleme; belirteç ve deneme sınırı korur.
         "auth.reset_password",
         "system.healthz",

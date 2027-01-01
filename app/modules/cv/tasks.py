@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from app.core.errors import DomainError
 from app.core.tasks import TaskContext
-from app.integrations.llm.base import LLMBudgetExceeded, LLMDisabled, LLMError
+from app.integrations.llm.base import LLMBudgetExceeded, LLMDisabled, LLMError, LLMQuotaExceeded
 from app.modules.cv import imports, service
 
 
@@ -32,6 +32,8 @@ def structure_upload(ctx: TaskContext, upload_id: int) -> None:
     ctx.log("Metin yapay zekâ ile bölümlere ayrılıyor.")
     try:
         imports.structure_with_llm(ctx.user_id, upload_id)
+    except LLMQuotaExceeded as exc:
+        raise DomainError(f"{exc} Kural tabanlı sonuç korundu.") from None
     except LLMBudgetExceeded:
         raise DomainError("Aylık yapay zekâ bütçeniz doldu; kural tabanlı sonuç korundu.") from None
     except LLMDisabled:

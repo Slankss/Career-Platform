@@ -1,0 +1,16 @@
+{% extends "layouts/auth.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Kurtarma kodları{% endblock %}
+
+{% block content %}
+<section class="auth-card" aria-labelledby="auth-title">
+  <p class="overline" aria-hidden="true">// iki adımlı doğrulama</p>
+  <h1 id="auth-title">Kurulum tamamlandı</h1>
+  {% call ui.alert(tone="warning", title="Kurtarma kodlarınızı saklayın", icon="key-round") %}
+  Bu kodlar yalnız şimdi gösterilir. Telefonunuzu kaybederseniz her biri bir kez giriş yapmanızı sağlar. Parola yöneticinize kaydedin ya da yazdırın.
+  {% endcall %}
+  {{ ui.code_block(codes|join("\n"), title="Kurtarma kodları") }}
+  <p class="auth-actions">{{ ui.button("Kodları sakladım, devam et", href=next_url, variant="primary") }}</p>
+</section>
+{% endblock %}

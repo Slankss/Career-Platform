@@ -6,6 +6,7 @@ import zoneinfo
 from functools import lru_cache
 from typing import Any
 
+from flask_login import current_user
 from wtforms import (
     FloatField,
     IntegerField,
@@ -99,6 +100,16 @@ class PasswordForm(BaseForm):
         "Yeni parola (yeniden)",
         validators=[DataRequired(), EqualTo("new_password", message="Parolalar aynı değil.")],
         render_kw={"autocomplete": "new-password"},
+    )
+
+
+class MfaConfirmForm(BaseForm):
+    """İki adımlı doğrulama işlemlerinde kimliği parolayla yeniden doğrular."""
+
+    mfa_password = PasswordField(
+        "Geçerli parola",
+        validators=[DataRequired(), Length(max=PASSWORD_MAX_LENGTH)],
+        render_kw={"autocomplete": "current-password"},
     )
 
 
@@ -237,7 +248,8 @@ class LLMForm(BaseForm):
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
-        self.provider.choices = [(spec.name, spec.label) for spec in llm.providers()]
+        user_id = current_user.id if current_user.is_authenticated else None
+        self.provider.choices = [(spec.name, spec.label) for spec in llm.providers(user_id)]
 
 
 class ZeruhForm(BaseForm):

@@ -7,7 +7,7 @@ from app.core.errors import DomainError
 from app.core.tasks import TaskContext
 from app.core.timeutil import utcnow
 from app.integrations.llm import service as llm
-from app.integrations.llm.base import LLMBudgetExceeded, LLMDisabled, LLMError
+from app.integrations.llm.base import LLMBudgetExceeded, LLMDisabled, LLMError, LLMQuotaExceeded
 from app.modules.settings import data
 
 LLM_TEST_KIND = "settings.llm_test"
@@ -24,6 +24,8 @@ def llm_test_task(ctx: TaskContext) -> None:
     ctx.log("Sağlayıcıya kısa bir sınama isteği gönderiliyor.")
     try:
         result = llm.generate_text(user_id, LLM_TEST_FEATURE, _TEST_SYSTEM, _TEST_PROMPT, max_tokens=20)
+    except LLMQuotaExceeded as exc:
+        raise DomainError(str(exc), code="llm_quota") from exc
     except LLMBudgetExceeded as exc:
         raise DomainError("Aylık bütçe dolduğu için istek gönderilmedi.", code="llm_budget") from exc
     except LLMDisabled as exc:

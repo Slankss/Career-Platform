@@ -166,19 +166,20 @@ class TestCsrf:
 
 
 class TestThrottling:
-    def test_pair_is_locked_after_repeated_failures(self, client, user, frozen_time):
+    def test_pair_is_locked_after_repeated_failures(self, client, frozen_time):
+        # Kayıtlı olmayan adres: hesap kilidi devreye girmez, yalnız süreli deneme sınırı işler.
         for _ in range(ratelimit.PAIR_THRESHOLD):
-            assert _post_login(client, user.email, "yanlis-parola-123").status_code == 401
-        response = _post_login(client, user.email, DEFAULT_PASSWORD)
+            assert _post_login(client, "yok@example.com", "yanlis-parola-123").status_code == 401
+        response = _post_login(client, "yok@example.com", "yanlis-parola-123")
         assert response.status_code == 429
         assert int(response.headers["Retry-After"]) > 0
         assert "Çok fazla hatalı deneme" in response.get_data(as_text=True)
 
-    def test_lock_expires(self, client, user, frozen_time):
+    def test_lock_expires(self, client, frozen_time):
         for _ in range(ratelimit.PAIR_THRESHOLD):
-            _post_login(client, user.email, "yanlis-parola-123")
+            _post_login(client, "yok@example.com", "yanlis-parola-123")
         frozen_time.tick(ratelimit.BASE_LOCK + timedelta(seconds=1))
-        assert _post_login(client, user.email, DEFAULT_PASSWORD).status_code == 302
+        assert _post_login(client, "yok@example.com", "yanlis-parola-123").status_code == 401
 
     def test_lock_grows_with_more_failures(self, app, frozen_time):
         for _ in range(ratelimit.PAIR_THRESHOLD):
@@ -193,12 +194,12 @@ class TestThrottling:
             ratelimit.record("10.1.1.1", "a@example.com", False)
         assert ratelimit.check("10.1.1.1", "a@example.com").retry_after <= ratelimit.MAX_LOCK.total_seconds()
 
-    def test_attempts_during_lock_are_not_recorded(self, client, user, frozen_time):
+    def test_attempts_during_lock_are_not_recorded(self, client, frozen_time):
         for _ in range(ratelimit.PAIR_THRESHOLD):
-            _post_login(client, user.email, "yanlis-parola-123")
+            _post_login(client, "yok@example.com", "yanlis-parola-123")
         before = db.session.scalar(select(func.count()).select_from(LoginAttempt))
         for _ in range(5):
-            assert _post_login(client, user.email, "yanlis-parola-123").status_code == 429
+            assert _post_login(client, "yok@example.com", "yanlis-parola-123").status_code == 429
         assert db.session.scalar(select(func.count()).select_from(LoginAttempt)) == before
 
     def test_other_ip_is_not_locked_by_pair_limit(self, app, frozen_time):

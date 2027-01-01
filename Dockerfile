@@ -15,6 +15,25 @@ RUN apt-get update \
     && groupadd --gid 10001 app \
     && useradd --uid 10001 --gid app --home-dir /app --shell /usr/sbin/nologin app
 
+# İsteğe bağlı: sunucuda oturumu açık Claude Code ile yapay zekâ (bkz. README, "Sunucudaki Claude").
+# Yalnız INSTALL_CLAUDE_CLI=1 ile derlenirse kurulur; resmî kurucu imaja bir kez indirilir ve araç
+# kendini güncellemez (sürümü yenilemek için imajı yeniden derleyin).
+ARG INSTALL_CLAUDE_CLI=0
+ARG CLAUDE_CLI_VERSION=stable
+RUN if [ "$INSTALL_CLAUDE_CLI" = "1" ]; then \
+        apt-get update \
+        && apt-get install -y --no-install-recommends curl ca-certificates \
+        && mkdir -p /opt/claude \
+        && curl -fsSL https://claude.ai/install.sh -o /tmp/claude-install.sh \
+        && HOME=/opt/claude bash /tmp/claude-install.sh "$CLAUDE_CLI_VERSION" \
+        && rm -f /tmp/claude-install.sh \
+        && chmod -R a+rX /opt/claude \
+        && ln -s /opt/claude/.local/bin/claude /usr/local/bin/claude \
+        && apt-get purge -y curl \
+        && apt-get autoremove -y \
+        && rm -rf /var/lib/apt/lists/*; \
+    fi
+
 WORKDIR /app
 
 COPY requirements.txt .

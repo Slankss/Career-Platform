@@ -60,9 +60,52 @@ def users_list() -> None:
         return
     for user in rows:
         flags = ", ".join(
-            flag for flag, on in (("yönetici", user.is_admin), ("pasif", not user.is_active)) if on
+            flag
+            for flag, on in (
+                ("yönetici", user.is_admin),
+                ("pasif", not user.is_active),
+                ("kilitli", user.locked_at is not None),
+                ("doğrulama yok", not user.mfa_enabled),
+                ("terminal yz", user.ai_terminal_allowed),
+            )
+            if on
         )
         click.echo(f"{user.id}\t{user.email}\t{user.display_name}\t{flags}")
+
+
+@users_cli.command("unlock")
+@click.argument("email")
+def users_unlock(email: str) -> None:
+    """Hatalı giriş denemeleri yüzünden kilitlenen hesabın kilidini kaldırır.
+
+    Tek yönetici kilitlendiğinde arayüzden açacak kimse kalmaz; bu komut sunucuda çalıştırılır.
+    """
+    from app.core import audit
+    from app.modules.auth import service
+
+    user = service.get_user_by_email(email)
+    if user is None:
+        raise click.ClickException("Bu e-posta adresiyle kullanıcı yok.")
+    service.unlock(user)
+    audit.record("admin.account_unlocked", target_type="user", target_id=user.id, data={"via": "cli"})
+    db.session.commit()
+    click.echo(f"Kilit kaldırıldı: {user.email}")
+
+
+@users_cli.command("reset-mfa")
+@click.argument("email")
+def users_reset_mfa(email: str) -> None:
+    """İki adımlı doğrulamayı sıfırlar; kullanıcı sonraki girişinde yeniden kurar."""
+    from app.core import audit
+    from app.modules.auth import service
+
+    user = service.get_user_by_email(email)
+    if user is None:
+        raise click.ClickException("Bu e-posta adresiyle kullanıcı yok.")
+    service.mfa_clear(user)
+    audit.record("admin.mfa_reset", target_type="user", target_id=user.id, data={"via": "cli"})
+    db.session.commit()
+    click.echo(f"İki adımlı doğrulama sıfırlandı: {user.email}")
 
 
 @users_cli.command("set-password")

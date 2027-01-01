@@ -24,9 +24,10 @@ from flask import (
     redirect,
     render_template,
     request,
+    session,
     url_for,
 )
-from flask_login import current_user
+from flask_login import current_user, logout_user
 from flask_wtf.csrf import CSRFError
 from werkzeug.exceptions import HTTPException
 from werkzeug.routing import BuildError, IntegerConverter, Map
@@ -373,7 +374,13 @@ def init_app(app: Flask) -> None:
         if endpoint is None or is_public_endpoint(endpoint):
             return None
         if current_user.is_authenticated:
-            return None
+            if not current_app.config["MFA_REQUIRED"] or current_user.mfa_enabled:
+                return None
+            # İki adımlı doğrulama zorunlu: kurulumu olmayan (ya da yöneticinin sıfırladığı) hesabın
+            # açık oturumu kapatılır; kurulum girişin bir adımıdır.
+            logout_user()
+            session.clear()
+            flash("İki adımlı doğrulama zorunlu. Yeniden giriş yapıp kurulumu tamamlayın.", "warning")
         return _login_redirect()
 
     @app.errorhandler(DomainError)

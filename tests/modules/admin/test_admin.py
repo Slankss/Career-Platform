@@ -58,6 +58,9 @@ class TestGate:
             f"/admin/users/{user.id}/admin?value=1",
             f"/admin/users/{other_user.id}/sessions",
             f"/admin/users/{other_user.id}/reset-link",
+            f"/admin/users/{other_user.id}/unlock",
+            f"/admin/users/{other_user.id}/mfa-reset",
+            f"/admin/users/{user.id}/ai?value=1",
             "/admin/invites",
             f"/admin/invites/{invite.id}/revoke",
             "/admin/job-sources/jooble/key",
@@ -70,6 +73,7 @@ class TestGate:
         assert db.session.get(User, other_user.id).is_active
         assert db.session.get(User, other_user.id).session_nonce == nonce
         assert not db.session.get(User, user.id).is_admin
+        assert not db.session.get(User, user.id).ai_terminal_allowed
         assert db.session.get(Invite, invite.id) is not None
         assert credentials.get_system_setting("jobs.jooble") is None
 
@@ -80,6 +84,9 @@ class TestGate:
             f"/admin/users/{user.id}/admin",
             f"/admin/users/{user.id}/sessions",
             f"/admin/users/{user.id}/reset-link",
+            f"/admin/users/{user.id}/unlock",
+            f"/admin/users/{user.id}/mfa-reset",
+            f"/admin/users/{user.id}/ai",
             "/admin/invites/1/revoke",
             "/admin/job-sources/jooble/key",
         ):

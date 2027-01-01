@@ -1,0 +1,29 @@
+{% extends "layouts/auth.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}İki adımlı doğrulamayı kur{% endblock %}
+
+{% block content %}
+<section class="auth-card" aria-labelledby="auth-title">
+  <p class="overline" aria-hidden="true">// iki adımlı doğrulama</p>
+  <h1 id="auth-title">İki adımlı doğrulamayı kurun</h1>
+  {% call ui.alert(tone="warning", title="Kurulum zorunlu", icon="shield-alert") %}
+  Bu kurulum tamamlanmadan giriş yapılamaz. <span class="mono">{{ account }}</span> hesabı için parolanız doğrulandı; son adım bu.
+  {% endcall %}
+  <ol>
+    <li>Telefonunuza bir doğrulama uygulaması kurun (Google Authenticator, Microsoft Authenticator, Authy, 1Password vb.).</li>
+    <li>Uygulamada “hesap ekle”yi seçip aşağıdaki karekodu okutun.</li>
+    <li>Uygulamanın gösterdiği 6 haneli kodu yazın.</li>
+  </ol>
+  <p><img src="{{ qr }}" width="220" height="220" alt="Doğrulama uygulamasına okutulacak karekod"></p>
+  <p class="auth-note">Karekodu okutamıyorsanız uygulamaya bu anahtarı elle girin (zamana dayalı, 6 hane):</p>
+  {{ ui.code_block(secret, title="Kurulum anahtarı") }}
+  {% if error %}{{ ui.alert(error, tone="danger", role="alert", class_="form-error") }}{% endif %}
+  <form method="post" action="{{ url_for('auth.mfa_setup') }}" novalidate class="auth-form">
+    {{ form.hidden_tag() }}
+    {{ ui.field(form.code, attrs={"autofocus": True, "inputmode": "numeric"}, mono=True, label="Uygulamadaki 6 haneli kod") }}
+    {{ ui.button("Kurulumu tamamla", type="submit", variant="primary", icon="shield-check", class_="btn-block") }}
+  </form>
+  <p class="auth-alt"><a href="{{ url_for('auth.login') }}">Vazgeç, giriş sayfasına dön</a></p>
+</section>
+{% endblock %}

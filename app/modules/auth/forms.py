@@ -24,6 +24,15 @@ class LoginForm(BaseForm):
     next = HiddenField()
 
 
+class MfaCodeForm(BaseForm):
+    code = StringField(
+        "Doğrulama kodu",
+        validators=[DataRequired(), Length(max=40)],
+        filters=[strip],
+        render_kw={"autocomplete": "one-time-code", "autocapitalize": "none", "spellcheck": "false"},
+    )
+
+
 class ResetPasswordForm(BaseForm):
     password = PasswordField(
         "Yeni parola",

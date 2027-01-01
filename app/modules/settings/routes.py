@@ -22,6 +22,7 @@ from app.modules.settings.forms import (
     DeleteAccountForm,
     EmailForm,
     LLMForm,
+    MfaConfirmForm,
     PasswordForm,
     ProfileForm,
     ZeruhForm,
@@ -29,7 +30,7 @@ from app.modules.settings.forms import (
 from app.modules.system import service as system_service
 from app.web import endpoint_exists
 
-Page = Response | tuple[str, int] | str
+Page = Response | tuple[str, int] | tuple[str, int, dict[str, str]] | str
 SKILLS_PER_PAGE = 50
 
 #: Tercihi başka modülde duran ayarlar: (uç adı, etiket, açıklama, ikon). Uç yoksa satır gizlenir.
@@ -402,9 +403,48 @@ def security() -> Page:
             _keep_session(user)
             flash("Parolanız değişti. Diğer cihazlardaki oturumlarınız kapatıldı.", "success")
             return redirect(url_for("settings.security"))
+    return _security_page(form, MfaConfirmForm(formdata=None)), status
+
+
+def _security_page(form: BaseForm, mfa_form: BaseForm) -> str:
     return render_template(
-        "settings/security.html", form=form, sign_ins=service.recent_sign_ins(current_user.id)
-    ), status
+        "settings/security.html",
+        form=form,
+        mfa_form=mfa_form,
+        mfa=service.mfa_status(current_user.id),
+        sign_ins=service.recent_sign_ins(current_user.id),
+    )
+
+
+@bp.post("/security/mfa/codes")
+def mfa_codes() -> Page:
+    """Kurtarma kodlarını yeniler ve yalnız bu yanıtta gösterir."""
+    mfa_form = MfaConfirmForm()
+    if not mfa_form.validate_on_submit():
+        return _security_page(PasswordForm(formdata=None), mfa_form), 400
+    try:
+        codes = service.renew_recovery_codes(current_user.id, mfa_form.mfa_password.data, request.remote_addr)
+    except DomainError as error:
+        status = _reject(mfa_form, error, {}, "mfa_password")
+        return _security_page(PasswordForm(formdata=None), mfa_form), status
+    return render_template("settings/mfa_codes.html", codes=codes), 200, {"Cache-Control": "no-store"}
+
+
+@bp.post("/security/mfa/reset")
+def mfa_reset() -> Page:
+    """Doğrulama kurulumunu siler; kullanıcı çıkış yapar ve sonraki girişte yeniden kurar."""
+    mfa_form = MfaConfirmForm()
+    if not mfa_form.validate_on_submit():
+        return _security_page(PasswordForm(formdata=None), mfa_form), 400
+    try:
+        service.reset_own_mfa(current_user.id, mfa_form.mfa_password.data, request.remote_addr)
+    except DomainError as error:
+        status = _reject(mfa_form, error, {}, "mfa_password")
+        return _security_page(PasswordForm(formdata=None), mfa_form), status
+    logout_user()
+    session.clear()
+    flash("İki adımlı doğrulama kurulumunuz silindi. Giriş yapıp yeniden kurun.", "success")
+    return redirect(url_for("auth.login"))
 
 
 @bp.post("/security/sessions")

@@ -22,6 +22,10 @@ class LLMBudgetExceeded(LLMDisabled):
     """Aylık bütçe doldu; çağıran bunu "LLM kapalı" gibi ele alabilir."""
 
 
+class LLMQuotaExceeded(LLMBudgetExceeded):
+    """Sağlayıcının kendi kullanım sınırı doldu (ör. günlük istek sayısı); iletisi kullanıcıya gösterilir."""
+
+
 @dataclass(frozen=True, slots=True)
 class LLMUsage:
     input_tokens: int = 0

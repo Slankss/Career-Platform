@@ -13,6 +13,16 @@
   Yapay zekâya yalnız sizin başlattığınız işlerde, o işin metni (örneğin ilan ve CV'niz) gönderilir.
 {% endcall %}
 
+{% if settings.terminal_allowed %}
+  {% call ui.alert(tone="info", title="Sunucudaki Claude size açık", icon="terminal") %}
+  Yönetici, bu sunucuda oturumu açık Claude hesabını kullanmanıza izin verdi. Sağlayıcı olarak “Sunucudaki Claude”yı seçerseniz API anahtarı gerekmez; istekler yöneticinin aboneliğinden gider ve metinleriniz o hesap üzerinden işlenir.
+  Aşağıdaki kullanım tutarları bu sağlayıcıda tahminidir; sizden ücret kesilmez. Aylık bütçe yine sınır olarak uygulanır.
+  {% endcall %}
+{% endif %}
+{% if settings.configured and not settings.usable and not settings.unreadable %}
+  {{ ui.alert("Kayıtlı sağlayıcı artık kullanılamıyor (yönetici izni kaldırılmış ya da sağlayıcı bu kurulumda kapatılmış olabilir). Başka bir sağlayıcı seçene kadar yapay zekâ özellikleri kapalıdır.", tone="warning", title="Sağlayıcı kullanılamıyor", role="alert") }}
+{% endif %}
+
 {% if settings.unreadable %}
   {{ ui.alert("Kayıtlı ayar çözülemedi (uygulama anahtarı değişmiş olabilir). Sağlayıcıyı ve API anahtarını yeniden girin.", tone="danger", title="Ayar okunamıyor", role="alert") }}
 {% endif %}

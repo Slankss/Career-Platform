@@ -59,6 +59,29 @@ def user_sessions(id: int) -> Response:
     return _back("admin.index")
 
 
+@bp.post("/users/<int:id>/unlock")
+def user_unlock(id: int) -> Response:
+    user = service.unlock_account(current_user.id, id)
+    flash(f"{user.email} hesabının kilidi kaldırıldı.", "success")
+    return _back("admin.index")
+
+
+@bp.post("/users/<int:id>/mfa-reset")
+def user_mfa_reset(id: int) -> Response:
+    user = service.reset_mfa(current_user.id, id)
+    flash(f"{user.email} için iki adımlı doğrulama sıfırlandı. Sonraki girişinde yeniden kuracak.", "success")
+    return _back("admin.index")
+
+
+@bp.post("/users/<int:id>/ai")
+def user_ai(id: int) -> Response:
+    allowed = _flag("value")
+    user = service.set_ai_terminal(current_user.id, id, allowed)
+    outcome = "artık sunucudaki Claude oturumunu kullanabilir" if allowed else "için terminal izni kaldırıldı"
+    flash(f"{user.email} {outcome}.", "success")
+    return _back("admin.index")
+
+
 @bp.post("/users/<int:id>/reset-link")
 def user_reset_link(id: int) -> str:
     """Parola sıfırlama bağlantısını bir kez gösterir; yönetici bağlantıyı kullanıcıya kendisi iletir."""

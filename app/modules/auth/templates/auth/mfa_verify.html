@@ -1,0 +1,21 @@
+{% extends "layouts/auth.html" %}
+{% import "components/ui.html" as ui %}
+
+{% block title %}Doğrulama kodu{% endblock %}
+
+{% block content %}
+<section class="auth-card" aria-labelledby="auth-title">
+  <p class="overline" aria-hidden="true">// iki adımlı doğrulama</p>
+  <h1 id="auth-title">Doğrulama kodu</h1>
+  <p><span class="mono">{{ account }}</span> için doğrulama uygulamanızdaki 6 haneli kodu girin.</p>
+  {% if error %}{{ ui.alert(error, tone="danger", role="alert", class_="form-error") }}{% endif %}
+  <form method="post" action="{{ url_for('auth.mfa_verify') }}" novalidate class="auth-form">
+    {{ form.hidden_tag() }}
+    {{ ui.field(form.code, attrs={"autofocus": True}, mono=True) }}
+    {{ ui.button("Doğrula ve giriş yap", type="submit", variant="primary", class_="btn-block") }}
+  </form>
+  <p class="auth-alt">Telefonunuz yanınızda değilse kurulumda verilen kurtarma kodlarından birini yazın; her kod bir kez kullanılır.</p>
+  <p class="auth-alt">Kurtarma kodunuz da yoksa yöneticinizden iki adımlı doğrulamanızı sıfırlamasını isteyin.</p>
+  <p class="auth-alt"><a href="{{ url_for('auth.login') }}">Başka hesapla giriş yap</a></p>
+</section>
+{% endblock %}

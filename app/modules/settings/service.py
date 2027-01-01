@@ -125,6 +125,42 @@ def change_password(user_id: int, current_password: str, new_password: str, ip: 
     return user
 
 
+@dataclass(frozen=True, slots=True)
+class MfaStatus:
+    enabled: bool
+    enabled_at: Any = None
+    codes_left: int = 0
+
+
+def mfa_status(user_id: int) -> MfaStatus:
+    user = get_user(user_id)
+    if not user.mfa_enabled:
+        return MfaStatus(enabled=False)
+    return MfaStatus(
+        enabled=True, enabled_at=user.mfa_enabled_at, codes_left=auth_service.recovery_codes_left(user)
+    )
+
+
+def renew_recovery_codes(user_id: int, password: str, ip: str | None = None) -> list[str]:
+    """Kurtarma kodlarını yeniler (parola ister); eski kodlar geçersiz olur."""
+    user = get_user(user_id)
+    confirm_password(user, password, ip)
+    return auth_service.mfa_regenerate_codes(user, ip)
+
+
+def reset_own_mfa(user_id: int, password: str, ip: str | None = None) -> User:
+    """Doğrulama uygulamasını değiştirmek için kurulumu siler (parola ister); tüm oturumlar kapanır.
+
+    Doğrulama zorunlu olduğundan kullanıcı sonraki girişinde yeniden kurar.
+    """
+    user = get_user(user_id)
+    confirm_password(user, password, ip)
+    auth_service.mfa_clear(user)
+    audit.record("settings.mfa_reset", user_id=user.id, target_type="user", target_id=user.id, ip=ip)
+    db.session.commit()
+    return user
+
+
 def end_all_sessions(user_id: int) -> User:
     """Kullanıcının tüm oturumlarını geçersiz kılar (çağıran isterse geçerli oturumu yeniden kurar)."""
     user = get_user(user_id)
@@ -355,6 +391,10 @@ class LLMSettings:
     configured: bool = False
     #: Kayıt var ama çözülemiyor; yeniden girilmesi gerekir.
     unreadable: bool = False
+    #: Kayıtlı sağlayıcı bu kullanıcı için kullanılabilir mi (izne bağlı sağlayıcıda izin kalkmış olabilir).
+    usable: bool = True
+    #: Sunucudaki Claude oturumu bu kullanıcıya açık mı (yönetici izni + kurulum ayarı).
+    terminal_allowed: bool = False
     provider: str = ""
     provider_label: str = ""
     key_mask: str = ""
@@ -364,12 +404,16 @@ class LLMSettings:
     monthly_budget_usd: float | None = None
 
 
+#: İzne bağlı sağlayıcının adı (`integrations/llm/claude_cli.py`).
+TERMINAL_PROVIDER = "claude_cli"
+
+
 def _llm_credential(user_id: int) -> dict[str, Any] | None:
     return credentials.get_credential(user_id, llm.CREDENTIAL_SERVICE)
 
 
-def _provider_spec(name: str) -> llm.ProviderSpec | None:
-    return next((spec for spec in llm.providers() if spec.name == name), None)
+def _provider_spec(name: str, user_id: int | None = None) -> llm.ProviderSpec | None:
+    return next((spec for spec in llm.providers(user_id) if spec.name == name), None)
 
 
 def _budget(raw: Any) -> float | None:
@@ -388,12 +432,15 @@ def llm_settings(user_id: int) -> LLMSettings:
         stored = _llm_credential(user_id)
     except credentials.CredentialError:
         return LLMSettings(unreadable=True)
+    terminal = _provider_spec(TERMINAL_PROVIDER, user_id) is not None
     if not stored:
-        return LLMSettings()
+        return LLMSettings(terminal_allowed=terminal)
     provider = str(stored.get("provider") or "")
-    spec = _provider_spec(provider)
+    spec = _provider_spec(provider, user_id)
     return LLMSettings(
         configured=True,
+        usable=spec is not None,
+        terminal_allowed=terminal,
         provider=provider,
         provider_label=spec.label if spec else provider,
         key_mask=crypto.mask_secret(str(stored.get("api_key") or "")),
@@ -415,8 +462,9 @@ def save_llm_settings(
     monthly_budget_usd: float | None = None,
 ) -> None:
     """Kimlik bilgisini ("llm") sözleşmedeki biçimde yazar. Boş anahtar, sağlayıcı aynıysa korunur."""
-    spec = _provider_spec(provider)
+    spec = _provider_spec(provider, user_id)
     if spec is None:
+        # İzne bağlı sağlayıcı (sunucudaki Claude) izni olmayan kullanıcı için "yok" sayılır.
         raise DomainError("Geçerli bir sağlayıcı seçin.", code="llm_provider")
     try:
         stored = _llm_credential(user_id) or {}

@@ -6,7 +6,7 @@ import logging
 from datetime import timedelta
 from functools import lru_cache
 
-from sqlalchemy import select, update
+from sqlalchemy import or_, select, update
 from sqlalchemy.exc import IntegrityError
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -17,7 +17,7 @@ from app.core.text import is_valid_email, normalize_email, normalize_ws
 from app.core.timeutil import utcnow
 from app.extensions import db
 from app.models.user import PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, Invite, User
-from app.security import ratelimit
+from app.security import crypto, mfa, ratelimit
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +28,25 @@ _MIN_DISTINCT_CHARS = 5
 
 class InvalidCredentials(DomainError):
     """E-posta ya da parola hatalı (hangisi olduğu söylenmez)."""
+
+    status_code = 401
+
+
+class AccountLocked(DomainError):
+    """Art arda hatalı giriş yüzünden kilitlenen hesap; kilidi yalnız yönetici kaldırır."""
+
+    status_code = 403
+
+    def __init__(self) -> None:
+        super().__init__(
+            "Bu hesap art arda hatalı giriş denemeleri yüzünden kilitlendi. Kilidi yalnız yönetici "
+            "kaldırabilir; yöneticinize başvurun.",
+            code="account_locked",
+        )
+
+
+class MfaError(DomainError):
+    """Doğrulama kodu hatalı ya da doğrulama bilgisi kullanılamıyor."""
 
     status_code = 401
 
@@ -144,18 +163,48 @@ def _dummy_hash() -> str:
     return generate_password_hash("kullanılmayan-yer-tutucu-parola", method="scrypt")
 
 
-def authenticate(email: str, password: str, ip: str | None) -> User:
-    """Girişi doğrular. Başarısızsa `InvalidCredentials`, kilitliyse `LoginThrottled` fırlatır.
+#: Art arda bu kadar hatalı denemeden (parola ya da doğrulama kodu) sonra hesap kilitlenir.
+MAX_FAILED_LOGINS = 5
+_MFA_SECRET_PURPOSE = "mfa-totp"  # noqa: S105 - şifreleme amacı etiketi, parola değil
+_MFA_RECOVERY_PURPOSE = "mfa-recovery"
 
-    Yalnız e-posta anahtarı kilitliyken (dağıtık deneme) parola yine denetlenir: doğruysa giriş
-    yapılır, yanlışsa kilit iletisi döner. Hesap sahibi başkasının denemeleri yüzünden dışarıda kalmaz.
+
+def _count_failure(user: User, ip: str | None) -> bool:
+    """Hatalı denemeyi sayar; sınır aşıldıysa hesabı kilitler. Kilitlendiyse True döner."""
+    # Sayaç veritabanında artırılır: eşzamanlı denemeler birbirinin sayımını ezmesin.
+    db.session.execute(update(User).where(User.id == user.id).values(failed_logins=User.failed_logins + 1))
+    db.session.flush()
+    db.session.refresh(user)
+    if user.failed_logins >= MAX_FAILED_LOGINS and user.locked_at is None:
+        user.locked_at = utcnow()
+        audit.record(
+            "auth.account_locked",
+            user_id=user.id,
+            target_type="user",
+            target_id=user.id,
+            ip=ip,
+            data={"failed_logins": user.failed_logins},
+        )
+    db.session.commit()
+    return user.locked_at is not None
+
+
+def check_password_step(email: str, password: str, ip: str | None) -> User:
+    """Girişin parola adımı. Oturumu başlatmaz; ardından doğrulama kodu adımı ve `finish_login` gelir.
+
+    Başarısızsa `InvalidCredentials`, çok denemede `LoginThrottled`, hesap kilitliyse `AccountLocked`.
+    Yalnız e-posta anahtarı kısıtlıyken (dağıtık deneme) parola yine denetlenir.
     """
     email_norm = normalize_email(email)
+    user = get_user_by_email(email_norm)
+    if user is not None and user.locked_at is not None:
+        # Kilitli hesapta parola denetlenmez; süre harcansın diye boş bir karşılaştırma yapılır.
+        check_password_hash(_dummy_hash(), password or "")
+        raise AccountLocked
     state = ratelimit.check(ip, email_norm)
     if not state.allowed and not state.soft:
         raise LoginThrottled(state.retry_after)
 
-    user = get_user_by_email(email_norm)
     if user is None:
         # Var olmayan hesapta da aynı süre harcansın; yanıt süresinden hesap varlığı anlaşılmasın.
         check_password_hash(_dummy_hash(), password or "")
@@ -165,14 +214,161 @@ def authenticate(email: str, password: str, ip: str | None) -> User:
 
     ratelimit.record(ip, email_norm, valid)
     if not valid or user is None:
+        if user is not None and user.is_active and _count_failure(user, ip):
+            raise AccountLocked
         if state.soft:
             raise LoginThrottled(state.retry_after)
         raise InvalidCredentials("E-posta ya da parola hatalı.")
+    return user
 
+
+def finish_login(user: User, ip: str | None) -> User:
+    """Giriş tamamlandı (parola ve gerekiyorsa kod doğru): sayaç sıfırlanır, giriş kaydedilir."""
+    user.failed_logins = 0
     user.last_login_at = utcnow()
     audit.record("auth.login", user_id=user.id, ip=ip)
     db.session.commit()
     return user
+
+
+def authenticate(email: str, password: str, ip: str | None) -> User:
+    """Parolayla tek adımda giriş (doğrulama kodu adımı olmayan akışlar için)."""
+    return finish_login(check_password_step(email, password, ip), ip)
+
+
+# --- İki adımlı doğrulama ---------------------------------------------------------------------------
+
+
+def _mfa_secret(user: User) -> str:
+    if not user.mfa_secret_enc:
+        raise MfaError("Bu hesapta iki adımlı doğrulama kurulu değil.", code="mfa_missing")
+    try:
+        return crypto.decrypt_text(user.mfa_secret_enc, _MFA_SECRET_PURPOSE)
+    except crypto.CryptoError:
+        raise MfaError(
+            "Doğrulama bilgisi okunamadı. Yöneticinizden iki adımlı doğrulamanızı sıfırlamasını isteyin.",
+            code="mfa_unreadable",
+        ) from None
+
+
+def _recovery_hashes(user: User) -> list[str]:
+    if not user.mfa_recovery_enc:
+        return []
+    try:
+        stored = crypto.decrypt_json(user.mfa_recovery_enc, _MFA_RECOVERY_PURPOSE)
+    except crypto.CryptoError:
+        return []
+    codes = stored.get("codes") if isinstance(stored, dict) else None
+    return [str(item) for item in codes] if isinstance(codes, list) else []
+
+
+def _store_recovery(user: User, hashes: list[str]) -> None:
+    user.mfa_recovery_enc = crypto.encrypt_json({"codes": hashes}, _MFA_RECOVERY_PURPOSE)
+
+
+def recovery_codes_left(user: User) -> int:
+    return len(_recovery_hashes(user))
+
+
+def mfa_enroll(user: User, secret: str, code: str, ip: str | None) -> list[str]:
+    """Kurulumu tamamlar: uygulamanın ürettiği kod doğruysa anahtarı kaydeder, kurtarma kodlarını döner.
+
+    Kodlar yalnız bu dönüşte düz metindir; veritabanında özetleri durur.
+    """
+    step = mfa.verify(secret, code)
+    if step is None:
+        raise MfaError("Kod hatalı ya da süresi dolmuş. Uygulamadaki güncel kodu girin.", code="mfa_code")
+    codes = mfa.new_recovery_codes()
+    user.mfa_secret_enc = crypto.encrypt_text(secret, _MFA_SECRET_PURPOSE)
+    user.mfa_enabled_at = utcnow()
+    user.mfa_last_step = step
+    _store_recovery(user, [mfa.hash_recovery_code(item) for item in codes])
+    audit.record("auth.mfa_enabled", user_id=user.id, target_type="user", target_id=user.id, ip=ip)
+    db.session.commit()
+    return codes
+
+
+def mfa_check(user: User, code: str, ip: str | None) -> None:
+    """Girişin ikinci adımı: uygulama kodu ya da kurtarma kodu. Hatalı kod hesap kilidine sayılır."""
+    # Bekleyen adım başladıktan sonra başka bir istek hesabı kilitlemiş ya da kodu kullanmış olabilir.
+    db.session.refresh(user)
+    if user.locked_at is not None:
+        raise AccountLocked
+    secret = _mfa_secret(user)
+    state = ratelimit.check(ip, user.email)
+    if not state.allowed and not state.soft:
+        raise LoginThrottled(state.retry_after)
+    step = mfa.verify(secret, code, last_step=user.mfa_last_step)
+    if step is not None:
+        # Zaman dilimi veritabanında koşullu olarak sahiplenilir: aynı kodu aynı anda gönderen iki
+        # istekten yalnız biri geçer.
+        claimed = db.session.execute(
+            update(User)
+            .where(User.id == user.id, or_(User.mfa_last_step.is_(None), User.mfa_last_step < step))
+            .values(mfa_last_step=step)
+        ).rowcount
+        db.session.commit()
+        if claimed:
+            return
+    hashes = _recovery_hashes(user)
+    candidate = mfa.hash_recovery_code(code)
+    if step is None and not mfa.is_totp_shaped(code) and candidate in hashes:
+        hashes.remove(candidate)
+        previous = user.mfa_recovery_enc
+        # Kurtarma kodu da koşullu yazılır: liste bu arada değiştiyse (kod kullanıldıysa) reddedilir.
+        claimed = db.session.execute(
+            update(User)
+            .where(User.id == user.id, User.mfa_recovery_enc == previous)
+            .values(mfa_recovery_enc=crypto.encrypt_json({"codes": hashes}, _MFA_RECOVERY_PURPOSE))
+        ).rowcount
+        if not claimed:
+            db.session.rollback()
+            ratelimit.record(ip, user.email, False)
+            if _count_failure(user, ip):
+                raise AccountLocked
+            raise MfaError("Kod hatalı ya da süresi dolmuş.", code="mfa_code")
+        audit.record(
+            "auth.mfa_recovery_used",
+            user_id=user.id,
+            target_type="user",
+            target_id=user.id,
+            ip=ip,
+            data={"left": len(hashes)},
+        )
+        db.session.commit()
+        return
+    ratelimit.record(ip, user.email, False)
+    if _count_failure(user, ip):
+        raise AccountLocked
+    raise MfaError("Kod hatalı ya da süresi dolmuş.", code="mfa_code")
+
+
+def mfa_regenerate_codes(user: User, ip: str | None = None) -> list[str]:
+    """Kurtarma kodlarını yeniler; eskileri geçersiz olur."""
+    _mfa_secret(user)
+    codes = mfa.new_recovery_codes()
+    _store_recovery(user, [mfa.hash_recovery_code(item) for item in codes])
+    audit.record("auth.mfa_codes_renewed", user_id=user.id, target_type="user", target_id=user.id, ip=ip)
+    db.session.commit()
+    return codes
+
+
+def mfa_clear(user: User) -> None:
+    """Doğrulamayı kaldırır ve tüm oturumları kapatır; sonraki girişte yeniden kurulum istenir.
+
+    Denetim kaydını ve `commit`'i çağıran yapar (kullanıcının kendisi ya da yönetici).
+    """
+    user.mfa_secret_enc = None
+    user.mfa_recovery_enc = None
+    user.mfa_enabled_at = None
+    user.mfa_last_step = None
+    user.rotate_session_nonce()
+
+
+def unlock(user: User) -> None:
+    """Hesap kilidini ve hatalı deneme sayacını sıfırlar (denetim kaydı ve `commit` çağırandadır)."""
+    user.locked_at = None
+    user.failed_logins = 0
 
 
 # --- Girişsiz eylemlerde deneme sınırı --------------------------------------------------------------
