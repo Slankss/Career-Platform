@@ -1350,6 +1350,14 @@ textarea.form-control {
   padding: var(--sp-0) var(--sp-6);
 }
 
+.status-version {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--sp-0) var(--sp-6);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .status-bar a,
 .status-button {
   display: inline-flex;

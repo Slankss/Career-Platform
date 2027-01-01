@@ -33,6 +33,7 @@ yoktur, yalnız verisini içe aktaran bir komut vardır (bkz. [Eski araçtan ver
   - [Sunucudaki Claude](#sunucudaki-claude)
 - [E-posta güvenliği](#e-posta-güvenliği)
 - [Yedekleme](#yedekleme)
+- [Sürümler](#sürümler)
 - [Yükseltme](#yükseltme)
 - [Eski araçtan veri aktarma](#eski-araçtan-veri-aktarma)
 - [Sorun giderme](#sorun-giderme)
@@ -642,6 +643,12 @@ Kalıcı verinin tamamı `DATA_DIR` klasöründedir (Compose kurulumunda depo k�
 
 Her kullanıcı kendi verisini **Ayarlar > Verilerim** sayfasından ZIP arşivi (JSON ve dosyalar) olarak dışa
 aktarabilir ve hesabını silebilir. Bu, sunucu yedeğinin yerine geçmez.
+
+## Sürümler
+
+Uygulamanın sürümü `BÜYÜK.KÜÇÜK.YAMA` biçimindedir (örnek: 2.4.0) ve sitenin alt çubuğunda, giriş sayfasında
+da sayfanın altında görünür. Büyük sayı elle adım isteyen değişiklikte, küçük sayı yeni özellikte, yama sayısı
+hata düzeltmesinde artar. Her sürümde ne değiştiği [CHANGELOG.md](CHANGELOG.md) dosyasında yazar.
 
 ## Yükseltme
 

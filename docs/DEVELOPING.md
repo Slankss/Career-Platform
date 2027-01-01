@@ -129,6 +129,18 @@ klasörüdür (çalışma dizininden bağımsız bulunur, imajda `/app/migration
 
 Sorun giderme: zsh'ta döngü değişkenine `path` adı vermeyin (`PATH`'i ezer).
 
+### Sürüm numarası
+
+Sürümün tek kaynağı `app/version.py` dosyasıdır (`BÜYÜK.KÜÇÜK.YAMA`). Kullanıcıya görünen bir değişiklik
+gönderirken üç yer birlikte güncellenir; `tests/foundation/test_version.py` eşleşmeyi denetler:
+
+1. `app/version.py` içindeki `__version__`: hata düzeltmesinde YAMA, yeni özellikte KÜÇÜK (YAMA sıfırlanır),
+   uyumu bozan ya da güncellerken elle adım isteyen değişiklikte BÜYÜK (diğerleri sıfırlanır) artar.
+2. `pyproject.toml` içindeki `version`.
+3. `CHANGELOG.md` başına yeni sürüm başlığı ve değişenlerin kısa dökümü.
+
+Gönderilen sürüm `vX.Y.Z` adıyla etiketlenir (`git tag v2.4.0`).
+
 ## 2. Testler ve kod denetimi
 
 ```bash

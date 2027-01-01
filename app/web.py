@@ -38,6 +38,7 @@ from app.core.errors import DomainError
 from app.core.tenancy import MAX_ID
 from app.core.text import initials, tr_capitalize, tr_lower, tr_title, tr_upper
 from app.extensions import db
+from app.version import __version__
 
 logger = logging.getLogger(__name__)
 
@@ -444,6 +445,7 @@ def init_app(app: Flask) -> None:
     )
     app.jinja_env.globals.update(
         app_name=app.config["APP_NAME"],
+        app_version=__version__,
         nav=nav,
         nav_url=nav_url,
         endpoint_exists=endpoint_exists,

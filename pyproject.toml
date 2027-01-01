@@ -1,6 +1,6 @@
 [project]
 name = "kariyer-workbench"
-version = "0.1.0"
+version = "2.4.0"
 description = "Her meslekten iş arayanlar için çok kullanıcılı iş arama ve başvuru platformu"
 readme = "README.md"
 requires-python = ">=3.12"

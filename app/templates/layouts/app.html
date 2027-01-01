@@ -138,6 +138,7 @@
   <footer class="status-bar" id="status-bar" aria-label="Durum çubuğu">
     <div class="status-live" id="status-live" hx-get="{{ url_for('system.status') }}" hx-trigger="load, status:refresh" hx-swap="innerHTML" data-status-poll="30"></div>
     <div class="status-tools">
+      <span class="status-version" title="Sürüm {{ app_version }}">v{{ app_version }}</span>
       <button type="button" class="status-button" data-dialog-open="shortcuts-dialog" aria-haspopup="dialog">{{ ui.icon("keyboard", size="sm") }}<span>kısayollar</span></button>
       <button type="button" class="status-button" data-toggle-pref="theme" aria-label="Tema: {{ "açık" if ui_theme == "light" else "koyu" }}. Değiştir">{{ ui.icon("sun" if ui_theme == "light" else "moon", size="sm") }}<span data-pref-label="theme">{{ "açık" if ui_theme == "light" else "koyu" }}</span></button>
       <button type="button" class="status-button density-button" data-toggle-pref="density" aria-label="Yoğunluk: {{ "sıkı" if ui_density == "compact" else "rahat" }}. Değiştir">{{ ui.icon("rows-3" if ui_density == "compact" else "rows-2", size="sm") }}<span data-pref-label="density">{{ "sıkı" if ui_density == "compact" else "rahat" }}</span></button>

@@ -16,6 +16,7 @@
     {% block content %}{% endblock %}
   </main>
   <footer class="auth-footer">
+    <span class="status-version" title="Sürüm {{ app_version }}">v{{ app_version }}</span>
     <button type="button" class="status-button" data-toggle-pref="theme" aria-label="Tema: {{ "açık" if ui_theme == "light" else "koyu" }}. Değiştir">{{ ui.icon("sun" if ui_theme == "light" else "moon", size="sm") }}<span data-pref-label="theme">{{ "açık" if ui_theme == "light" else "koyu" }}</span></button>
   </footer>
 </div>
